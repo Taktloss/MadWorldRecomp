@@ -83,14 +83,17 @@
   Hilfe dabei: Das Testprogramm füllt Jacks Leben und Versuche auf, Jack starb trotzdem 8-mal. Ohne diese Hilfe: offen.
   Speichern nach dem Sieg geprüft: Nach einem Neustart mit diesem Spielstand zeigt das Spiel Ranking 98 (vorher 256) und Spielzeit 00:18;
   300.000 stehen in `save.dat`. Auf der Karte ist trotzdem nur "Central Station" wählbar (alle vier Richtungen probiert).
-  Vermutet: weil der Lauf per Levelsprung begann und "Central Station" nie beendet wurde. Freischalten auf normalem Weg: offen
+  Vermutet: weil der Lauf per Levelsprung begann und "Central Station" nie beendet wurde. Nach dem Sieg über Little Eddie wird "Downtown" frei (siehe unten)
 - "Central Station", Teile einzeln geprüft (Testhilfen: Tutorial per Debug beendet, Leben und Versuche aufgefüllt, Punkte gesetzt):
   - Kämpfen mit Punkten bis 184.800 ohne gesetzte Punkte; ab 200.000 startet die Bonusrunde "Turbinator" mit Ergebnistafel und Rückkehr ins Level
   - Jack läuft danach zu Fuß in den Bahnhof (Raum 0x103, Eingang bei z = -113)
   - Ab 1.600.000 meldet das Spiel den Bosskampf. Bonusrunde "Rocket Reamer" (vier Runden, Zug, "JACK DIED", Ergebnistafel) läuft.
     Dafür Sprung in Raum 0x103 und Jack in die Halle gesetzt; der Fußweg vom Eingang zur Halle ist offen
-  - Boss-Schalter bei (0, 8, -13.5): Abfrage, Zwischensequenz und Kampf mit Little Eddie laufen (Leben 1500)
-  - Offen: Little Eddie besiegen, danach Ausgang nach "Downtown" (Raum 0x105) und Freischaltung auf der Karte
+  - Boss-Schalter bei (0, 8, -13.5): Abfrage, Zwischensequenz und Kampf mit Little Eddie laufen (Leben 1500).
+    Durch echte Treffer von 1500 auf 1030 gebracht; im Siegeslauf Leben auf 500 gesetzt (Testhilfe), von dort bis 1 erkämpft, dann Finisher,
+    "WINNER", Ranking 178, zurück zur Karte (26.12.2026). Mit vollem Bossleben am Stück: offen
+  - Freischaltung geprüft: Nach Neustart mit diesem Spielstand ist "Downtown" auf der Karte wählbar, das Level lädt und die Zwischensequenz läuft.
+    Der Siegeslauf begann per `ROOM=103`, das ganze Level am Stück ohne Sprung ist offen
   - Tutorial von Hand geprüft bis zum Reifenwurf; Rest (Reifen über Gegner, Schild, Stacheln, Kombo) offen
 - Schwünge der virtuellen Fernbedienung: Ein Schwung, der während eines laufenden kam, ging verloren. Jetzt folgt er direkt danach
   (`virtual_swing.h`, 4 Tests). Die Duelle verlangen schnelles Schütteln von Fernbedienung und Nunchuk; davor gewann das Testprogramm sie nur manchmal,
