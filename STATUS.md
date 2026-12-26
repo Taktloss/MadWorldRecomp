@@ -16,6 +16,13 @@
 - RSO-Import `jkRigEvent__7cEm0480F…` bleibt offen und zeigt wie beim SDK-Lader auf `_unresolved`.
   Einzige Verwendung: Eintrag `+0x74` der Methodentabelle von `cEm0480`
 
+### M2 bisher
+- Laufzeit und Aurora (`224f70b`) bauen unter Linux ohne Fehler (`libmkw_runtime.a`), noch ohne Spielcode und nie gestartet
+- Ersatzfunktionen der Laufzeit sind auf Adressen von Mario Kart Wii ausgelegt. `tools/match_sdk.py` ordnet sie zu:
+  Ergebnis in `projects/rzzp8p/sdk_map.txt`, Gegenprobe 209 von 211 richtig. Ob jede Ersatzfunktion zu MadWorlds
+  SDK-Fassung passt, ist offen
+- SDL ist hier nur mit PipeWire gebaut; die Entwicklerdateien für ALSA und PulseAudio fehlen auf diesem Rechner
+
 ## In M1 behobene Übersetzerfehler
 | Fehler | Wirkung im Spiel |
 |---|---|
@@ -46,6 +53,7 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
 - Nicht unterstützt: `bso`/`bns` (der Übersetzer überspringt solche Funktionen mit Meldung). MadWorld nutzt sie nicht
 - Sieben Testdateien des Übersetzers sind wie im Original ausgeschlossen (`Translator.Tests.csproj`), darunter
   `PpcRuntimeHelperTests.cs`, dessen Testgerüst nicht mehr zur Laufzeit passt
-- Wiicompiled-Laufzeit unter Linux noch nicht gebaut, `aurora-main` fehlt
+- Laufzeit kennt MadWorld noch nicht: `guest_region.h` und der Übersetzer müssen `sdk_map.txt` verwenden, fehlende
+  Funktionen müssen beim Anmelden ausgelassen werden. Auch Adressen von SDK-Variablen sind noch zuzuordnen
 - Audio: `.rsd`/`.rsp` ohne lesbaren Kopf; Archive: `DAT`, `CPK` (Inhalt verschleiert). Aufbau ungeklärt
 - Seitenverhältnis, selbstmodifizierender Code, Fernbedienungs-Lautsprecher

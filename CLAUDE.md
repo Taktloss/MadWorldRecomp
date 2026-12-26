@@ -31,4 +31,6 @@ python3 tools/check_wide_paired.py work/disc/sys/main.dol work/rzzp8p/MAP.txt \
   work/disc/files/dll/Rel/enemyRSO.rso 0x81200000 work/rzzp8p/generated/functions
 python3 -m unittest discover tools/tests             # Gegentests der Werkzeuge
 python3 tools/cputest/run.py work/cputest            # CPU-Vergleich mit Dolphin und qemu, etwa 15 s
+tools/configure_runtime.sh && ninja -C work/build-runtime -j12 mkw_runtime   # Laufzeit ohne Spielcode
+python3 tools/match_sdk.py work/dtk/symbols.txt projects/rzzp8p/sdk_map.txt   # Ersatzfunktionen zuordnen
 ```
