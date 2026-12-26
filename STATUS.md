@@ -118,7 +118,7 @@
   - Freischaltung geprüft: Nach Neustart mit diesem Spielstand startet "Bistro La Lusty Geisha" (Boss Shogun, 2.250.000 Punkte) über die Karte
 - "Bistro La Lusty Geisha" (Raum 0x202): startet, Jack läuft herum, Abfrage vor dem Shogun erscheint. Offen: Nach dem Umsetzen ans Boss-Tor
   bleibt die Umgebung schwarz. Vermutlich eine Folge der Testhilfe (Jack überspringt den Aufzug), noch zu prüfen mit normaler Aufzugfahrt
-  - Tutorial von Hand geprüft bis zum Reifenwurf; Rest (Reifen über Gegner, Schild, Stacheln, Kombo) offen
+- Tutorial von Hand geprüft bis zum Reifenwurf; Rest (Reifen über Gegner, Schild, Stacheln, Kombo) offen
 - Schwünge der virtuellen Fernbedienung: Ein Schwung, der während eines laufenden kam, ging verloren. Jetzt folgt er direkt danach
   (`virtual_swing.h`, 4 Tests). Die Duelle verlangen schnelles Schütteln von Fernbedienung und Nunchuk; davor gewann das Testprogramm sie nur manchmal,
   ob die Änderung die Quote verbessert, ist nicht gemessen
