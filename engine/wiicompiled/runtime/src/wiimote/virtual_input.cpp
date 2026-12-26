@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <map>
@@ -107,6 +108,7 @@ VirtualInputSource::VirtualInputSource() {
 }
 
 // A test program writes the names of the controls to hold down into this file, for example "SUP A".
+// "MOVE=1.5/8/-12/3" puts the player there once; the last number only tells two equal requests apart.
 static uint32_t LiveControls() {
     static const char* const path = std::getenv("WIICOMPILED_INPUT_LIVE");
     uint32_t controls = 0;
@@ -114,6 +116,12 @@ static uint32_t LiveControls() {
     std::ifstream file(path);
     for (std::string word; file >> word;) {
         if (const auto name = kNames.find(word); name != kNames.end()) controls |= name->second;
+        static std::string lastMove;
+        float x = 0, y = 0, z = 0;
+        if (word != lastMove && std::sscanf(word.c_str(), "MOVE=%f/%f/%f", &x, &y, &z) == 3) {
+            lastMove = word;
+            DebugRooms::Move(x, y, z);
+        }
     }
     return controls;
 }

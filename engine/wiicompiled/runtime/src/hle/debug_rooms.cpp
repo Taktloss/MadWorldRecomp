@@ -4,7 +4,11 @@
 #include "ppc_runtime.h"
 #include "runtime_log.h"
 
+#include <array>
 #include <atomic>
+#include <bit>
+#include <mutex>
+#include <optional>
 #include <utility>
 
 namespace DebugRooms {
@@ -26,9 +30,13 @@ constexpr uint32_t kCloseMethod = 0x10;
 // The tutorial starts with scoring and its display switched off. The combo lesson switches them on again.
 constexpr uint32_t kDisplayFlags = 0x80697E38u, kSceneFlags = 0x80697E4Cu, kNoScore = 0x26;
 constexpr uint32_t kClearDisplayFlag = 0x8006F40Cu, kClearSceneFlag = 0x8005BAE0u; // (flags, number)
+constexpr uint32_t kPlacePlayer = 0x80124988u; // (place, direction), used by the scripts, moves the Havok body as well
+constexpr uint32_t kDemoFlags = 0x80603FE0u;   // highest bit: cutscene (IsDemoMode)
 constexpr uint32_t kRoomEntry = 20, kMaxRooms = 64;
 
 std::atomic<uint32_t> g_request{0};
+std::mutex g_moveMutex;
+std::optional<std::array<float, 3>> g_move;
 bool g_endingTutorial = false; // main loop only
 
 template <typename Match> uint32_t FindTask(Match match) {
@@ -69,6 +77,25 @@ void CloseLesson(CpuContext* cpu) {
     InvokeIndirectCpu(Memory::Read32(type + kCloseMethod), &call);
 }
 
+void MovePlayer(CpuContext* cpu) {
+    if ((Memory::Read32(kDemoFlags) >> 31) != 0) return;
+    std::array<float, 3> place;
+    {
+        const std::lock_guard lock(g_moveMutex);
+        if (!g_move) return;
+        place = *g_move;
+        g_move.reset();
+    }
+    RT_LOGF(RT_TAG_OS, "debug: player to %.1f %.1f %.1f\n", place[0], place[1], place[2]);
+    CpuContext call = *cpu;
+    call.gpr[1] -= 0x40; // room for the place above the callee's frame
+    const uint32_t vector = call.gpr[1] + 0x10;
+    for (uint32_t i = 0; i < 3; ++i) Memory::Write32(vector + i * 4, std::bit_cast<uint32_t>(place[i]));
+    call.gpr[3] = vector;
+    call.fpr[1].d = 0.0;
+    InvokeIndirectCpu(kPlacePlayer, &call);
+}
+
 std::string Text(uint32_t address) {
     std::string text;
     while (text.size() < 40) {
@@ -96,8 +123,15 @@ uint32_t Current() { return Memory::Read32(kGameRoom); }
 
 void Request(uint32_t id) { g_request.store(id); }
 
+void Move(float x, float y, float z) {
+    const std::lock_guard lock(g_moveMutex);
+    g_move = {x, y, z};
+}
+
 void Service(CpuContext* cpu) {
-    if ((g_request.load() == 0 && !g_endingTutorial) || Memory::Read32(kGameState) != 1) return;
+    if (Memory::Read32(kGameState) != 1) return;
+    MovePlayer(cpu);
+    if (g_request.load() == 0 && !g_endingTutorial) return;
     if (g_endingTutorial) CloseLesson(cpu);
     if (g_request.load() == 0) return;
     const uint32_t id = g_request.exchange(0);

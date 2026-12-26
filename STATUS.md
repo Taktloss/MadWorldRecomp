@@ -94,6 +94,15 @@
     "WINNER", Ranking 178, zurück zur Karte (26.12.2026). Mit vollem Bossleben am Stück: offen
   - Freischaltung geprüft: Nach Neustart mit diesem Spielstand ist "Downtown" auf der Karte wählbar, das Level lädt und die Zwischensequenz läuft.
     Der Siegeslauf begann per `ROOM=103`, das ganze Level am Stück ohne Sprung ist offen
+- "Downtown" (Raum 0x105), geprüft am 26.12.2026. Testhilfen: Sprung ins Level, Punkte auf 1.750.000 gesetzt, Leben aufgefüllt, Jack mit `MOVE` umgesetzt:
+  - Normaler Start über die Karte mit Zwischensequenz; dort 76.500 Punkte ohne gesetzte Punkte erkämpft
+  - Bonusrunden "Death Press" (startet in der Presse) und "Man Darts" (startet vor der Scheibe, Jack stand bei 45/-62) laufen mit Einführung, Zeit und
+    Ergebnistafel. In der Presse einmal gewertet (10.000 Punkte); ein Treffer auf der Dartscheibe ist offen
+  - Erst nach beiden Runden schaltet das Spiel das Boss-Tor bei (28 / -32,8) ein, dann Abfrage, Gong und Kampf gegen Jude the Dude (Leben 1000)
+  - Sieg: Leben auf 200 gesetzt (Testhilfe), von dort bis 1 erkämpft, dann Finisher, "WINNER", Ranking 124, zurück zur Karte.
+    Mit vollem Bossleben und ohne Testhilfen am Stück: offen
+  - Offen: Auf dem Bild der "WINNER"-Tafel stehen Body Count und beide Bonusrunden auf 0. Ob sie dort noch hochzählen, ist nicht geprüft
+  - Freischaltung geprüft: Nach Neustart mit diesem Spielstand startet "Red Line Highway" über die Karte, Jack fährt und wird angegriffen
   - Tutorial von Hand geprüft bis zum Reifenwurf; Rest (Reifen über Gegner, Schild, Stacheln, Kombo) offen
 - Schwünge der virtuellen Fernbedienung: Ein Schwung, der während eines laufenden kam, ging verloren. Jetzt folgt er direkt danach
   (`virtual_swing.h`, 4 Tests). Die Duelle verlangen schnelles Schütteln von Fernbedienung und Nunchuk; davor gewann das Testprogramm sie nur manchmal,

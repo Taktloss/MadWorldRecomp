@@ -22,6 +22,8 @@ constexpr uint32_t kEndTutorial = 1;
 std::vector<Room> List();
 uint32_t Current(); // 0 before the game has started
 void Request(uint32_t id);
+// Puts the player at a place in the current room, once no cutscene is running.
+void Move(float x, float y, float z);
 // Called by the main loop between two steps, where the game itself may change rooms.
 void Service(CpuContext* cpu);
 
