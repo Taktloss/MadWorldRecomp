@@ -9,7 +9,7 @@
 - Vollständig gegen zwei Listen, die nicht aus der Übersetzung stammen: 22.835 Funktionen aus `MAP.txt` und 3.903 aus den
   Tabellen des RSO. Die 55 weiteren hat der Übersetzer selbst angelegt (Sprungziele und Scheinadressen wie `80120000`)
 - Alle 26.793 Funktionen kompiliert (Clang, 536 Bündel, 0 Fehlschläge, 153 s), keine fehlenden oder doppelten Symbole
-- Übersetzer-Tests: 1.439 von 1.439 bestanden. Gegentests der Werkzeuge (`tools/tests`): 21 von 21
+- Übersetzer-Tests: 1.439 von 1.439 bestanden. Gegentests der Werkzeuge (`tools/tests`): 25 von 25
 - CPU-Vergleich, 199.322 Ergebnisse aus 1.329 Testprogrammen gegen Dolphins Interpreter: 186.970 bitgleich,
   12.352 durch benannte Regeln zugelassen, 0 Fehler. Gegen qemu (75.008): 73.133 bitgleich, 1.875 zugelassen, 0 Fehler
 - Echte Doubles in Paired-Befehlen: 3 Leser im ganzen Spiel, alle in `80306C04`, alle mit voller Genauigkeit
@@ -75,7 +75,14 @@
   Fehlermeldung. Im Weltraum-Boss (403) erkennt es den Gegner nicht: Jack wurde getroffen und starb, schlug aber nicht zurück.
   In 202 liegt der erste Kampf hinter dem Ausgang bei z = -20, über Brücke und Treppe
 - Tod: "Jack died / Continue?" erscheint (106, 301, 403, 404, 406, 503); in 503 ging es danach zurück zur Karte.
-  Weiterspielen mit "Yes" ist nicht geprüft
+  Weiterspielen mit "Yes" geprüft (106, 107): Leben wieder voll, Punkte bleiben, ein Versuch weniger (2, 1, 0); bei 0 zurück zur Karte
+- Highway (106) mehrmals durchgespielt (340.000 bis 500.000 Punkte): das Spiel wechselt danach von selbst in den Bosskampf (107).
+  Boss "Von Twirlenkiller" besiegt: Kettensägen-Duelle, Finisher und der Siegbildschirm "WINNER" erscheinen (Bilder, 26.12.2026).
+  Das war ein Übungslauf: Boss mit gesenktem Leben gestartet, Jacks Leben und Versuche vom Testprogramm aufgefüllt.
+  Highway und Boss am Stück ohne gesenktes Bossleben: offen. Ohne aufgefülltes Leben: offen
+- Schwünge der virtuellen Fernbedienung: Ein Schwung, der während eines laufenden kam, ging verloren. Jetzt folgt er direkt danach
+  (`virtual_swing.h`, 4 Tests). Die Duelle verlangen schnelles Schütteln von Fernbedienung und Nunchuk; davor gewann das Testprogramm sie nur manchmal,
+  ob die Änderung die Quote verbessert, ist nicht gemessen
 - Highway (106) in normalem Tempo: 30 FPS in 8 Bildern über 50 s. Die 24 FPS im Vorlauf kamen vom vierfachen Vorspulen
   Ob die Level durchspielbar sind, ist offen
 - Fotoläufe haben einen eigenen Ordner `work/test` mit frischem Speicherstand; der Spielstand in `work/run/nand` bleibt unberührt.

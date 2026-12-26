@@ -27,8 +27,6 @@ namespace VirtualInputDetail {
 
 constexpr float kDeadZone = 0.2f;
 constexpr float kFlick = 0.7f, kFlickRelease = 0.4f;
-constexpr uint64_t kSwingUs = 260'000;
-constexpr float kSwingG = 4.0f;
 constexpr uint64_t kPressUs = 200'000;
 
 // Extra controls beyond the remote's own buttons.
@@ -72,12 +70,6 @@ const std::map<std::string, uint32_t> kNames = {
 
 float Axis(SDL_Gamepad* pad, SDL_GamepadAxis axis) {
     return std::clamp(SDL_GetGamepadAxis(pad, axis) / 32767.0f, -1.0f, 1.0f);
-}
-
-// One stroke: speeding up, then braking.
-float Stroke(uint64_t elapsedUs) {
-    return elapsedUs >= kSwingUs ? 0.0f
-        : kSwingG * std::sin(2.0f * 3.14159265f * static_cast<float>(elapsedUs) / static_cast<float>(kSwingUs));
 }
 
 } // namespace VirtualInputDetail
@@ -204,18 +196,14 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
         direction.z += swingY / flick;
     }
     m_swingHeld = pressed;
-    if (start && nowUs - m_swingUs >= kSwingUs) {
-        m_swingUs = nowUs;
-        m_swing = direction;
-    }
-    const float remote = m_swingUs != 0 ? Stroke(nowUs - m_swingUs) : 0.0f;
-    input.remote.x += m_swing.x * remote;
-    input.remote.y += m_swing.y * remote;
-    input.remote.z += m_swing.z * remote;
+    const Vec3 swing = m_swing.Update(start, direction, nowUs);
+    input.remote.x += swing.x;
+    input.remote.y += swing.y;
+    input.remote.z += swing.z;
 
     const bool shake = (controls & kNunchukShake) != 0;
-    if (shake && nowUs - m_shakeUs >= kSwingUs) m_shakeUs = nowUs; // repeats while held
-    const float nunchuk = m_shakeUs != 0 ? Stroke(nowUs - m_shakeUs) : 0.0f;
+    if (shake && nowUs - m_shakeUs >= SwingQueue::kStrokeUs) m_shakeUs = nowUs; // repeats while held
+    const float nunchuk = m_shakeUs != 0 ? SwingQueue::Stroke(nowUs - m_shakeUs) : 0.0f;
     input.nunchuk.y += nunchuk;
 
     // The motor runs for the given time only, so renew it while the game keeps it on.
