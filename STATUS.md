@@ -78,8 +78,10 @@
   Weiterspielen mit "Yes" geprüft (106, 107): Leben wieder voll, Punkte bleiben, ein Versuch weniger (2, 1, 0); bei 0 zurück zur Karte
 - Highway (106) mehrmals durchgespielt (340.000 bis 500.000 Punkte): das Spiel wechselt danach von selbst in den Bosskampf (107).
   Boss "Von Twirlenkiller" besiegt: Kettensägen-Duelle, Finisher und der Siegbildschirm "WINNER" erscheinen (Bilder, 26.12.2026).
-  Das war ein Übungslauf: Boss mit gesenktem Leben gestartet, Jacks Leben und Versuche vom Testprogramm aufgefüllt.
-  Highway und Boss am Stück ohne gesenktes Bossleben: offen. Ohne aufgefülltes Leben: offen
+  Highway und Boss am Stück mit vollem Bossleben (1400) geschafft: 300.000 Punkte, Zeit 15:04, danach Zwischensequenz mit Untertiteln
+  und zurück zur Karte; keine Abstürze, keine Nullzeiger-Meldungen (26.12.2026). Einstieg per Levelsprung (`ROOM=106`), Lauf vierfach vorgespult.
+  Hilfe dabei: Das Testprogramm füllt Jacks Leben und Versuche auf, Jack starb trotzdem 8-mal. Ohne diese Hilfe: offen.
+  Welches Level danach freigeschaltet ist und ob der Fortschritt gespeichert wird: offen
 - Schwünge der virtuellen Fernbedienung: Ein Schwung, der während eines laufenden kam, ging verloren. Jetzt folgt er direkt danach
   (`virtual_swing.h`, 4 Tests). Die Duelle verlangen schnelles Schütteln von Fernbedienung und Nunchuk; davor gewann das Testprogramm sie nur manchmal,
   ob die Änderung die Quote verbessert, ist nicht gemessen
