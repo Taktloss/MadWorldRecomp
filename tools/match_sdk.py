@@ -46,6 +46,10 @@ for i in range(len(sk)-K):
 HAND = {
     # None: MadWorld hat kein Gegenstueck. 803244C4 sieht aehnlich aus, ist aber NANDMoveAsync (ruft nandMove 803242B8).
     "NAND::GetLength": None,
+    # Am Maschinencode bestimmt: 80371740 liest eine Liste von Formaten, 80371904 schickt die Register 70/80/90 ab.
+    "GX::SetVtxAttrFmtv": 0x80371740,
+    "__GX::SetVAT": 0x80371904,
+    "GX::GetVtxAttrFmtv": None,
     "GX::SetProjection": 0x80375D74,
     "GX::SetProjectionv": 0x80375DD8,
     "GX::LoadPosMtxImm": 0x80375E24,

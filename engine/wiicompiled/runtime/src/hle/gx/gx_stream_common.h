@@ -371,7 +371,7 @@ inline void EnsureDefaultGxAlphaCompare() {
 // --- Vertex descriptor publication ---------------------------------------
 
 // The three publish sites are NOT semantically identical and are deliberately not merged: only
-// raw-FIFO publishes GX_VA_NBT (includeNbt), and immediate-mode only republishes VAT rows
+// raw-FIFO publishes the GX_VA_NBT descriptor (includeNbt); it and immediate-mode republish VAT rows
 // GX_VA_POS..GX_VA_TEX7 (fmtLoopFirst/Last). Indexed attributes always report GX_DIRECT here since
 // all three sites expand them into the direct stream themselves before aurora sees them.
 struct AuroraVtxPublishOptions {

@@ -41,13 +41,13 @@ int HleGxState::GetExpectedCompCount(GXAttr attr, const VtxAttrFmt& fmt) {
 }
 
 static void ApplyAuroraVtxStateForRawBegin(GXVtxFmt fmt) {
-    // KNOWN DIVERGENCE: this is the only publish site with includeNbt=true, so it also
-    // publishes GX_VA_NBT after GX_VA_NRM, which makes aurora's SETVAT fall-through clobber the
-    // NRM VAT with the default. Raw-FIFO geometry renders correctly with it; do not "fix" without
-    // an in-race A/B run.
+    // Descriptors include GX_VA_NBT, so a binormal flag left over from an earlier draw is cleared.
+    // The format rows must not: GX_VA_NBT shares its VAT bits with GX_VA_NRM, and the table never holds
+    // more than the default there (XYZ/F32, read as NBT/F32). Publishing it made aurora expect 36-byte
+    // normals while 12 were written, which desynchronised the command stream (MadWorld 0x801F1B44).
     PublishAuroraVtxState(fmt, AuroraVtxPublishOptions{/*includeNbt=*/true,
-                                                       /*fmtLoopFirst=*/0,
-                                                       /*fmtLoopLast=*/25});
+                                                       /*fmtLoopFirst=*/static_cast<int>(GX_VA_POS),
+                                                       /*fmtLoopLast=*/static_cast<int>(GX_VA_TEX7)});
 }
 
 // There is deliberately no indexed-aurora path here. Immediate-mode indexed

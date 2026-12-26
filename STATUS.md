@@ -35,7 +35,12 @@
 ### M3 bisher
 - Virtuelle Wii-Fernbedienung mit Nunchuk (`virtual_remote.cpp` Protokoll, `virtual_input.cpp` Eingaben): das Spiel erkennt sie.
   Geprüft nur mit Tastendrücken nach Zeitplan (`WIICOMPILED_INPUT_SCRIPT`). Echtes Gamepad, Tastatur, Schwünge und Rumble: offen
-- Damit erreicht: Titel, Spielstand-Auswahl, "New Game", Spielstand angelegt (`save.dat`, `banner.bin`, `option.dat`), Comic-Vorspann
+- Damit erreicht: Titel, Spielstand-Auswahl, "New Game", Speichern und Laden (`save.dat`), Comic-Vorspann, Hauptmenü,
+  Gebietsauswahl und das erste Level "Central Station" bis ins Tutorial. 200 s ohne Fehlermeldung der Grafikschicht, 48 bis 50 FPS.
+  Dass Jack auf Eingaben reagiert, ist noch nicht geprüft
+- Behoben: Absturz im ersten Level. Die Laufzeit überschrieb vor Zeichenbefehlen das Format der Normalen mit dem Standardwert
+  (`gx_fifo.cpp`, `ApplyAuroraVtxStateForRawBegin`), dadurch 56 statt 32 Byte je Eckpunkt. Auslöser im Spiel: `801F1B44`
+- Behoben: `80371740` (`GXSetVtxAttrFmtv`) fehlte in der Zuordnung, `80371904` (`__GXSetVAT`) war falsch zugeordnet
 - Behoben: `803244C4` ist `NANDMoveAsync`, war aber als `NANDGetLength` zugeordnet; das Speichern wurde dadurch nie fertig
 
 ## In M1 behobene Übersetzerfehler
@@ -68,13 +73,15 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
 - Sieben Testdateien des Übersetzers sind wie im Original ausgeschlossen (`Translator.Tests.csproj`), darunter
   `PpcRuntimeHelperTests.cs`, dessen Testgerüst nicht mehr zur Laufzeit passt
 - Logo-Videos sind eingefroren: beide starten und enden, sichtbar ist nur das erste Einzelbild von `movie/B_US.thp`
-- Untertitel im Vorspann zeigen statt Buchstaben immer dasselbe falsche Zeichen
+- Untertitel zeigen statt Buchstaben eine zuletzt gebundene 32x32-Textur; das Texturobjekt der Schrift hat die Adresse `0x20`,
+  das Feld mit den Texturobjekten ist also leer
+- `80372A44` (`GXGetCullMode`, Aufrufer `802CF7A4`) läuft übersetzt und liest einen Wert, den die Laufzeit nicht pflegt
 - Schwarzer Streifen unten im Bild (etwa 44 bis 58 von 480 Zeilen), bei Videos und Titel auch einer oben
 - Bildrate bei der Fernbedienungs-Meldung: einmal 44 bis 48 gesehen, beim Prüfer 49,5 bis 50
 - Modulprüfung läuft nur beim Freigeben der Interrupts und nach dem ersten Erfolg nie wieder; besser direkt beim Binden
 - Weckt ein zugestellter Interrupt einen wichtigeren Thread, wechselt die Laufzeit erst am nächsten Planungspunkt
 - NAND: Öffnen und Schließen sind ersetzt, Lesen, Schreiben, Anlegen, Verschieben und Löschen laufen übersetzt.
-  Anlegen eines Spielstands klappt, Laden ist ungeprüft
+  Anlegen eines Spielstands und Laden klappen
 - 216 Zuordnungen in `sdk_map.txt` haben keinen unabhängigen Namen als Gegenprobe
 - `801F1D0C` liest einmal über einen Nullzeiger (Adresse `0x45`), Ursache unbekannt
 - `GXLoadTexObj` lehnt zwei leere Texturen der Schattenumgebung ab (`806A1A58`, `806A1B18`), vermutlich harmlos
