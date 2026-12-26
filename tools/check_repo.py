@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Verhindert, dass Spieldaten ins Repo gelangen. Prueft alles, was git verfolgt oder vorgemerkt hat.
+
+check_repo.py            prueft den Index (Exitcode 1 bei Fund)
+check_repo.py --install  richtet das Skript als pre-commit-Hook ein
+"""
+import re, subprocess, sys
+from pathlib import Path
+
+BAD_NAME = re.compile(r"\.(wbfs|wbf\d|iso|rvz|wia|gcz|ciso|dol|rso|rel|sel|thp|rsd|rsp|cpk|brsar|arc|bnr|tpl|wad|nkit.*)$"
+                      r"|(^|/)(ref|work|generated)/|(^|/)func_8[0-9a-f]{7}\.cpp$|(^|/)(keys\.bin|common-key[^/]*)$", re.I)
+# Kopfdaten: DOL, REL/RSO sind kopflos und laufen ueber Name und Groesse. Rest ueber Magie.
+MAGIC = [(0, b"WBFS"), (0, b"RVZ\x01"), (0, b"WIA\x01"), (0, b"CISO"), (0, b"THP\0"), (0, b"CPK "), (0, b"RSAR"), (0, b"Yaz0"),
+         (0, b"U\xaa8-"), (0, b"\0\x20\xaf\x30"), (0x18, b"\x5d\x1c\x9e\xa3"), (0, b"DAT\0")]
+BIG = 2_000_000
+BINARY_OK = ("engine/wiicompiled/",)          # von Upstream, einmalig geprueft; Magie und Namen gelten trotzdem
+SECRET = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----")
+TRANSLATED = re.compile(rb"MKW_TRANSLATED_ENTRY\(func_8[0-9A-F]{7}\)")
+
+
+def problems(name, data):
+    if BAD_NAME.search(name): yield "verbotener Name"
+    for offset, magic in MAGIC:
+        if data[offset:offset + len(magic)] == magic: yield f"Spielformat {magic!r}"
+    if len(data) > 0x100 and data[:4] == b"\0\0\1\0" and data[0x48:0x4a] == b"\x80\0": yield "sieht aus wie ein DOL"
+    if len(data) > BIG and not name.startswith(BINARY_OK): yield f"zu gross ({len(data)} Byte)"
+    if b"\0" in data[:8192] and not name.startswith(BINARY_OK): yield "unbekannte Binaerdatei"
+    if not name.startswith(BINARY_OK) and SECRET.search(data): yield "privater Schluessel"
+    if not name.endswith((".cs", ".py")) and TRANSLATED.search(data): yield "uebersetzter Spielcode"
+
+
+def main():
+    if "--install" in sys.argv:
+        hook = Path(subprocess.check_output(["git", "rev-parse", "--git-path", "hooks/pre-commit"], text=True).strip())
+        hook.write_text('#!/bin/sh\nexec python3 "$(git rev-parse --show-toplevel)/tools/check_repo.py"\n'); hook.chmod(0o755)
+        print("Hook eingerichtet:", hook); return 0
+    top = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip()
+    entries = []
+    for item in subprocess.check_output(["git", "-C", top, "ls-files", "-s", "-z"]).split(b"\0"):
+        if item:
+            meta, name = item.split(b"\t", 1); mode, blob, _ = meta.split()
+            if mode != b"160000": entries.append((blob, name.decode()))
+    # Inhalt aus dem Index lesen, nicht aus dem Arbeitsordner: genau das wird committet.
+    out = subprocess.run(["git", "-C", top, "cat-file", "--batch"], input=b"\n".join(b for b, _ in entries) + b"\n", stdout=subprocess.PIPE, check=True).stdout
+    pos = found = 0
+    for _, name in entries:
+        end = out.index(b"\n", pos); size = int(out[pos:end].split()[2]); data = out[end + 1:end + 1 + size]; pos = end + 2 + size
+        for reason in problems(name, data): print(f"{name}: {reason}"); found += 1
+    print(f"{len(entries)} Dateien geprueft, {found} Funde"); return bool(found)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

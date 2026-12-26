@@ -1,0 +1,13 @@
+diff --git a/translator/src/Translator.Cli/Program.cs b/translator/src/Translator.Cli/Program.cs
+index d675eba..f57ea41 100644
+--- a/translator/src/Translator.Cli/Program.cs
++++ b/translator/src/Translator.Cli/Program.cs
+@@ -1308,6 +1308,8 @@ int RunTranslateRecursive(string? firstCommandArgument)
+                     removedComponent = true;
+                 }
+             } while (removedComponent);
++            // MadWorld M0-Test: Optimierungsstufe abschaltbar, um den Fehler einzugrenzen.
++            if (Environment.GetEnvironmentVariable("RECOMP_DISABLE_STATE_FREE") == "1") eligibleComponents.Clear();
+             var stateFreeAbiFunctions = eligibleComponents
+                 .SelectMany(index => components[index])
+                 .Where(directlyCalledGuestFunctions.Contains)
