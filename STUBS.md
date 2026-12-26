@@ -1,6 +1,6 @@
 # Stubs und bewusste Lücken
 
-Jeder Stub meldet sich zur Laufzeit. Die Stubs der Laufzeit sind per Textsuche nach "stub" in `runtime/src` erfasst;
+Jeder Stub soll sich zur Laufzeit melden; wo das noch fehlt, steht "keine". Die Stubs der Laufzeit sind per Textsuche nach "stub" in `runtime/src` erfasst;
 Lücken, die dort anders heißen, können fehlen.
 
 | Stelle | Was fehlt | Meldung | Betrifft das Spiel |
@@ -26,4 +26,12 @@ Aus dem Quelltext gelesen. Welche davon MadWorld aufruft, zeigt erst der Start.
 | SDK-Funktion `8030FEF4`, `DVDLowPrepareControlRegister` | nicht ersetzt, bräuchte den Befehlspuffer aus `DVDLowInit`; kommt nur bei der Fehlermeldung nach einem Lesefehler dran | `NULL pointer dereference` |
 | `os/os_thread.cpp`, `ExceptionTransferControl_MadWorld` | führt nur den Fänger am Aufgabenende (`8021F310`) aus, jeder andere bricht ab | `[exception] the game caught a C++ exception` |
 | `audio/audio.cpp`, `AISetDSPSampleRate` | 48 kHz: Ausgabe bleibt bei 32 kHz | `AISetDSPSampleRate(48 kHz) (stubbed)` |
+| `os/os_init.cpp`, `PPCMtmmcr0/1`, `PPCMtpmc1-4`, `PPCMthid4`, `PPCDisableSpeculation` | Leistungszähler und Prozessorregister | je Aufruf eine Meldung |
+| `os/os_interrupt.cpp`, `__OSMaskInterrupts`, `OSExceptionInit`, `__OSInterruptInit` | Interrupt-Hardware; die Laufzeit stellt Interrupts selbst zu | je Aufruf eine Meldung |
+| `storage/dvd.cpp`, `DVDCheckDevice` | meldet immer 1 | keine |
+| `sc.cpp`, `SCCheckStatus` | meldet immer 0 (bereit), es wird kein SYSCONF gelesen | keine |
+| `bluetooth/bt_sysconf.cpp`, `SCSetBtDeviceInfoArray`, `SCSetBtCmpDevInfoArray` | melden Erfolg, gespeichert wird nichts; die vier Fernbedienungen sind fest angemeldet | keine |
+| `gx/gx_stubs.cpp`, `__GXInitRevisionBits`, `__GXSetTmemConfig` | Register der Grafikhardware | keine |
+| `os/os_cache.cpp` | Cache-Befehle; auf dem PC nicht nötig | keine |
+| `wiimote/virtual_remote.cpp` | Lautsprecher der virtuellen Fernbedienung, volle Kameradaten (Bericht `3E`/`3F`), Zeiger steht fest in der Bildmitte | `virtual Wii Remote: speaker data (stubbed)`; sonst keine |
 | Adressen ohne Gegenstück in MadWorld | Variablen, die nur Mario Kart Wii hat | `[region] MadWorld has no known counterpart …` (je Adresse einmal) |

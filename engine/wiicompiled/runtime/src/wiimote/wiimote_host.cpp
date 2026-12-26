@@ -3,6 +3,8 @@
 #include "input_bindings.h"
 #include "runtime_config.h"
 #include "runtime_log.h"
+#include "guest_abi/guest_region.h"
+#include "virtual_input.h"
 #include "wiimote_extension.h"
 #include "wiimote_platform.h"
 
@@ -769,6 +771,100 @@ size_t Manager::Waiting() {
 
 bool g_enabled = false;
 
+// MadWorld is only playable with a Wii Remote and Nunchuk. Player 1 gets a virtual pair driven by gamepad and
+// keyboard while no physical remote holds that slot; everything else goes to the Manager unchanged.
+class HostWithVirtualRemote final : public Bluetooth::RemoteHost {
+public:
+    bool IsAttached(size_t slot) const override {
+        if (slot != 0) return TheManager().IsAttached(slot);
+        // Let go of the virtual one first, so the game sees a clean reconnect.
+        return m_virtual ? !TheManager().IsAttached(0) : TheManager().IsAttached(0);
+    }
+    bool ConsumeWake(size_t slot) override {
+        if (slot == 0) {
+            const bool wanted = !TheManager().IsAttached(0);
+            if (wanted != m_virtual) {
+                m_virtual = wanted;
+                m_wake = true;
+            }
+            if (m_virtual) {
+                if (!m_wake && !m_asleep) return false;
+                // The game let go of it: any button wakes it up again.
+                if (m_asleep && m_source.Read(NowUs(), false).buttons == 0) return false;
+                m_wake = m_asleep = false;
+                return true;
+            }
+        }
+        return TheManager().ConsumeWake(slot);
+    }
+    bool PopInputReport(size_t slot, std::vector<uint8_t>& report) override {
+        if (!Virtual(slot)) return TheManager().PopInputReport(slot, report);
+        if (!m_ready) return false;
+        const uint64_t now = NowUs();
+        if (now - m_inputUs >= 2'000) {
+            m_input = m_source.Read(now, m_remote.Rumble());
+            m_inputUs = now;
+        }
+        return m_remote.NextReport(m_input, now, report);
+    }
+    void SendOutputReport(size_t slot, const uint8_t* report, size_t size) override {
+        if (!Virtual(slot)) {
+            TheManager().SendOutputReport(slot, report, size);
+            return;
+        }
+        m_remote.HandleOutput(report, size);
+        if (size >= 1 && report[0] == 0x18 && !m_speakerLogged) {
+            m_speakerLogged = true;
+            RT_LOG(RT_TAG_HLE) << "virtual Wii Remote: speaker data (stubbed): not played" << std::endl;
+        }
+        if (m_remote.KeyRejected() && !m_keyLogged) {
+            m_keyLogged = true;
+            RT_LOG(RT_TAG_HLE) << "virtual Wii Remote: unknown Nunchuk encryption key, sending plain data" << std::endl;
+        }
+    }
+    void OnLinkStateChanged(size_t slot, Bluetooth::LinkState state) override {
+        if (!Virtual(slot)) {
+            TheManager().OnLinkStateChanged(slot, state);
+            return;
+        }
+        m_ready = state == Bluetooth::LinkState::Ready;
+        if (m_ready) {
+            RT_LOG(RT_TAG_HLE) << "virtual Wii Remote with Nunchuk connected to the game" << std::endl;
+        } else if (state == Bluetooth::LinkState::Down) {
+            m_wake = true;
+        }
+        if (state != Bluetooth::LinkState::Ready) m_remote.Reset();
+    }
+    void OnGuestDisconnect(size_t slot) override {
+        if (!Virtual(slot)) {
+            TheManager().OnGuestDisconnect(slot);
+            return;
+        }
+        RT_LOG(RT_TAG_HLE) << "the game disconnected the virtual Wii Remote" << std::endl;
+        m_wake = false;
+        m_asleep = true;
+    }
+    void OnGuestInquiry(bool active) override { TheManager().OnGuestInquiry(active); }
+    const char* DeviceName(size_t slot) const override {
+        return Virtual(slot) ? "Nintendo RVL-CNT-01" : TheManager().DeviceName(slot);
+    }
+
+private:
+    bool Virtual(size_t slot) const { return slot == 0 && m_virtual; }
+    static uint64_t NowUs() {
+        return static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::microseconds>(Clock::now().time_since_epoch()).count());
+    }
+
+    // Emulation thread only, like every call into a RemoteHost.
+    VirtualRemote m_remote;
+    VirtualInputSource m_source;
+    VirtualInput m_input;
+    uint64_t m_inputUs = 0;
+    bool m_virtual = true, m_wake = true, m_asleep = false, m_ready = false;
+    bool m_speakerLogged = false, m_keyLogged = false;
+};
+
 } // namespace HostDetail
 
 using namespace HostDetail;
@@ -798,6 +894,10 @@ void Shutdown() {
 }
 
 Bluetooth::RemoteHost& Host() {
+    if (::GuestRegion::Current() == ::GuestRegion::Id::Rzzp8p) {
+        static HostWithVirtualRemote* host = new HostWithVirtualRemote();
+        return *host;
+    }
     return TheManager();
 }
 

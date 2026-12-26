@@ -1,14 +1,15 @@
 # STATUS
 
 **Meilenstein M1:** Vom unabhängigen Prüfer am 26.12.2026 im zweiten Anlauf abgenommen (Commit `f858a8c`).
-**Meilenstein M2:** in Arbeit. Das Programm startet und zeigt eigene Bilder des Spiels (26.12.2026), noch nicht vom Prüfer abgenommen.
+**Meilenstein M2:** Vom unabhängigen Prüfer am 26.12.2026 angenommen, mit Nacharbeiten (unten unter "Offen").
+**Meilenstein M3:** begonnen mit der virtuellen Fernbedienung.
 
 ## Geprüft (selbst ausgeführt)
 - `main.dol` und `enemyRSO.rso` übersetzt: 26.793 Funktionen (22.885 + 3.908), Abschluss ohne Fehler
 - Vollständig gegen zwei Listen, die nicht aus der Übersetzung stammen: 22.835 Funktionen aus `MAP.txt` und 3.903 aus den
   Tabellen des RSO. Die 55 weiteren hat der Übersetzer selbst angelegt (Sprungziele und Scheinadressen wie `80120000`)
 - Alle 26.793 Funktionen kompiliert (Clang, 536 Bündel, 0 Fehlschläge, 153 s), keine fehlenden oder doppelten Symbole
-- Übersetzer-Tests: 1.436 von 1.436 bestanden. Gegentests der Werkzeuge (`tools/tests`): 16 von 16
+- Übersetzer-Tests: 1.436 von 1.436 bestanden. Gegentests der Werkzeuge (`tools/tests`): 17 von 17
 - CPU-Vergleich, 199.322 Ergebnisse aus 1.329 Testprogrammen gegen Dolphins Interpreter: 186.970 bitgleich,
   12.352 durch benannte Regeln zugelassen, 0 Fehler. Gegen qemu (75.008): 73.133 bitgleich, 1.875 zugelassen, 0 Fehler
 - Echte Doubles in Paired-Befehlen: 3 Leser im ganzen Spiel, alle in `80306C04`, alle mit voller Genauigkeit
@@ -19,17 +20,23 @@
 ### M2 bisher
 - `tools/build_game.sh` baut das Programm mit allem übersetzten Code (4 Kerne, etwa 4 Minuten ganz neu)
 - Beobachtet: OS-Init, 4 Spiel-Threads, Disc-Dateien, GX, VI, WPAD/KPAD, AI und AX starten. Ton wurde nicht angehört
-- Bilder (`tools/run_game.sh foto`): Sicherheitshinweis nach 5, 9 und 12 s, danach zwei Logo-Videos (`intoMovieMode` und
-  `outMovieMode` je zweimal), ab spätestens 30 s TV-Rauschen mit der Meldung "Communications with the Wii Remote have been interrupted"
+- Bilder (`tools/run_game.sh foto`): Sicherheitshinweis bis etwa 14 s, Standbild statt der zwei Logo-Videos (15 bis 23 s),
+  "A Nunchuk is required to play" (24 bis 26 s), danach TV-Rauschen mit "Communications … interrupted". Läuft 5 Minuten ohne Absturz
 - `enemyRSO.rso` lädt und bindet das Spiel selbst. Adresse in 4 Starts gleich: Modul `0x81549860`, BSS `0x817E4860`.
   Die Laufzeit bricht ab, wenn es woanders liegt
 - Spiel-Unterbrechungen werden beim Freigeben der Interrupts zugestellt (`os_interrupt.cpp`), sonst hängt die Pad-Abfrage
 - MadWorld beendet Aufgaben mit einer C++-Ausnahme. Der Sprung in deren Fänger ist ersetzt (`os_thread.cpp`,
-  `ExceptionTransferControl_MadWorld`). Weitere 235 Funktionen haben Fänger; sie brechen mit Meldung ab
+  `ExceptionTransferControl_MadWorld`). Über 200 weitere Funktionen haben Fänger (eigene Zählung 235, Prüfer 228); sie brechen mit Meldung ab
 - Ersatzfunktionen der Laufzeit sind auf Adressen von Mario Kart Wii ausgelegt. `tools/match_sdk.py` ordnet sie zu:
   Ergebnis in `projects/rzzp8p/sdk_map.txt`, Gegenprobe 215 richtig, 1 falsch, 36 offen. Ob jede Ersatzfunktion zu MadWorlds
   SDK-Fassung passt, ist offen
 - SDL ist hier nur mit PipeWire gebaut; die Entwicklerdateien für ALSA und PulseAudio fehlen auf diesem Rechner
+
+### M3 bisher
+- Virtuelle Wii-Fernbedienung mit Nunchuk (`virtual_remote.cpp` Protokoll, `virtual_input.cpp` Eingaben): das Spiel erkennt sie.
+  Geprüft nur mit Tastendrücken nach Zeitplan (`WIICOMPILED_INPUT_SCRIPT`). Echtes Gamepad, Tastatur, Schwünge und Rumble: offen
+- Damit erreicht: Titel, Spielstand-Auswahl, "New Game", Spielstand angelegt (`save.dat`, `banner.bin`, `option.dat`), Comic-Vorspann
+- Behoben: `803244C4` ist `NANDMoveAsync`, war aber als `NANDGetLength` zugeordnet; das Speichern wurde dadurch nie fertig
 
 ## In M1 behobene Übersetzerfehler
 | Fehler | Wirkung im Spiel |
@@ -60,11 +67,15 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
 - Nicht unterstützt: `bso`/`bns` (der Übersetzer überspringt solche Funktionen mit Meldung). MadWorld nutzt sie nicht
 - Sieben Testdateien des Übersetzers sind wie im Original ausgeschlossen (`Translator.Tests.csproj`), darunter
   `PpcRuntimeHelperTests.cs`, dessen Testgerüst nicht mehr zur Laufzeit passt
-- Logo-Videos: Bilder nach 16 und 22 s sind fast ganz dunkelgrau, nur rechts am Rand ein paar farbige Streifen
+- Logo-Videos sind eingefroren: beide starten und enden, sichtbar ist nur das erste Einzelbild von `movie/B_US.thp`
+- Untertitel im Vorspann zeigen statt Buchstaben immer dasselbe falsche Zeichen
 - Schwarzer Streifen unten im Bild (etwa 44 bis 58 von 480 Zeilen), bei Videos und Titel auch einer oben
-- Bildrate fällt bei der Fernbedienungs-Meldung auf 44 bis 48, Ursache nicht untersucht
-- Eingabe: Die Laufzeit kennt nur echte Wii-Fernbedienungen per Bluetooth. Für Gamepad und Tastatur fehlt eine virtuelle
-  Fernbedienung mit Nunchuk; ohne sie kommt das Spiel nicht über die Meldung hinaus
+- Bildrate bei der Fernbedienungs-Meldung: einmal 44 bis 48 gesehen, beim Prüfer 49,5 bis 50
+- Modulprüfung läuft nur beim Freigeben der Interrupts und nach dem ersten Erfolg nie wieder; besser direkt beim Binden
+- Weckt ein zugestellter Interrupt einen wichtigeren Thread, wechselt die Laufzeit erst am nächsten Planungspunkt
+- NAND: Öffnen und Schließen sind ersetzt, Lesen, Schreiben, Anlegen, Verschieben und Löschen laufen übersetzt.
+  Anlegen eines Spielstands klappt, Laden ist ungeprüft
+- 216 Zuordnungen in `sdk_map.txt` haben keinen unabhängigen Namen als Gegenprobe
 - `801F1D0C` liest einmal über einen Nullzeiger (Adresse `0x45`), Ursache unbekannt
 - `GXLoadTexObj` lehnt zwei leere Texturen der Schattenumgebung ab (`806A1A58`, `806A1B18`), vermutlich harmlos
 - Audio: `.rsd`/`.rsp` ohne lesbaren Kopf; Archive: `DAT`, `CPK` (Inhalt verschleiert). Aufbau ungeklärt

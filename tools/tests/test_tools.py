@@ -7,6 +7,7 @@ import io
 import struct
 import sys
 import tempfile
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -152,6 +153,19 @@ class RegionTable(unittest.TestCase):
             region.build([["80343744", "80301B00", "x"]], [["80343740", "80343E07", "8070B608"]], set())
         with self.assertRaises(ValueError):
             region.build([["801A9E84", "80301B00", "x"], ["801A9E88", "80301B00", "y"]], [], set())
+
+
+class VirtualRemote(unittest.TestCase):
+    def test_protocol(self):
+        root = Path(__file__).resolve().parents[2]
+        runtime = root / "engine/wiicompiled/runtime"
+        with tempfile.TemporaryDirectory() as folder:
+            program = Path(folder) / "test"
+            subprocess.run(["clang++", "-std=c++20", "-Wall", "-Wextra", "-fsanitize=address,undefined", f"-I{runtime / 'include'}",
+                            str(root / "tools/tests/virtual_remote_test.cpp"), str(runtime / "src/wiimote/virtual_remote.cpp"),
+                            str(runtime / "src/wiimote/wiimote_ext_crypto.cpp"), "-o", str(program)], check=True)
+            result = subprocess.run([str(program)], capture_output=True, text=True)
+            self.assertEqual((result.returncode, result.stdout.strip()), (0, "ok"), result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

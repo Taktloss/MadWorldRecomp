@@ -39,6 +39,7 @@ python3 tools/refs.py <Adresse|Name>                 # Datenzugriffe und Aufrufe
 tools/build_game.sh [Kerne|alle]                     # alles übersetzen und Programm nach work/build-game bauen, sonst 4 Kerne
 tools/run_game.sh [Sekunden]                         # Programm starten, Protokoll in work/run/letzter_lauf.log
 tools/run_game.sh foto 5 9                           # ohne Fenster, Bilder nach 5 und 9 s: work/run/bild_5.png …
+WIICOMPILED_INPUT_SCRIPT="36:A 42:SRIGHT/2" tools/run_game.sh foto 50   # Tasten nach Zeitplan (Sekunde:Taste/Dauer), Namen in virtual_input.cpp
 tools/build_and_photo.sh 5 9                         # bauen, starten, Bilder und gefiltertes Protokoll
 tools/stack.sh [Sekunden]                            # Aufrufketten des laufenden Programms: work/run/stack.txt
 python3 tools/guest_threads.py <mem1.bin>            # Spiel-Threads mit Aufrufketten aus einem Speicherabbild

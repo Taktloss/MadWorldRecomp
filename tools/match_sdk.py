@@ -44,6 +44,8 @@ for i in range(len(sk)-K):
         while i+n<len(sk) and j+n<len(sw) and sk[i+n]==sw[j+n]: n+=1
         for k in range(n): vote[i+k][j+k]=max(vote[i+k][j+k],n)
 HAND = {
+    # None: MadWorld hat kein Gegenstueck. 803244C4 sieht aehnlich aus, ist aber NANDMoveAsync (ruft nandMove 803242B8).
+    "NAND::GetLength": None,
     "GX::SetProjection": 0x80375D74,
     "GX::SetProjectionv": 0x80375DD8,
     "GX::LoadPosMtxImm": 0x80375E24,
@@ -139,7 +141,8 @@ if __name__=="__main__":
     for i, (a, n) in enumerate(mk):
         if a not in nat: continue
         direct = [name[x] for x in names(n) if x in name and re.match(r"_*(EXI|init_hardware)", n.replace("RVL::", ""))]
-        if n in HAND: rows.append((a, HAND[n], n, "Hand"))
+        if n in HAND and HAND[n] is None: missing.append((a, n))
+        elif n in HAND: rows.append((a, HAND[n], n, "Hand"))
         elif i in base: rows.append((a, mw[base[i][0]][0], n, base[i][1]))
         elif direct: rows.append((a, direct[0], n, "Name"))
         else: missing.append((a, n))
