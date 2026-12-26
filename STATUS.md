@@ -9,7 +9,7 @@
 - Vollständig gegen zwei Listen, die nicht aus der Übersetzung stammen: 22.835 Funktionen aus `MAP.txt` und 3.903 aus den
   Tabellen des RSO. Die 55 weiteren hat der Übersetzer selbst angelegt (Sprungziele und Scheinadressen wie `80120000`)
 - Alle 26.793 Funktionen kompiliert (Clang, 536 Bündel, 0 Fehlschläge, 153 s), keine fehlenden oder doppelten Symbole
-- Übersetzer-Tests: 1.436 von 1.436 bestanden. Gegentests der Werkzeuge (`tools/tests`): 17 von 17
+- Übersetzer-Tests: 1.438 von 1.438 bestanden. Gegentests der Werkzeuge (`tools/tests`): 17 von 17
 - CPU-Vergleich, 199.322 Ergebnisse aus 1.329 Testprogrammen gegen Dolphins Interpreter: 186.970 bitgleich,
   12.352 durch benannte Regeln zugelassen, 0 Fehler. Gegen qemu (75.008): 73.133 bitgleich, 1.875 zugelassen, 0 Fehler
 - Echte Doubles in Paired-Befehlen: 3 Leser im ganzen Spiel, alle in `80306C04`, alle mit voller Genauigkeit
@@ -37,7 +37,8 @@
   Geprüft nur mit Tastendrücken nach Zeitplan (`WIICOMPILED_INPUT_SCRIPT`). Echtes Gamepad, Tastatur, Schwünge und Rumble: offen
 - Damit erreicht: Titel, Spielstand-Auswahl, "New Game", Speichern und Laden (`save.dat`), Comic-Vorspann, Hauptmenü,
   Gebietsauswahl und das erste Level "Central Station" bis ins Tutorial. 225 s ohne Fehler im Aurora-Befehlsstrom, 48 bis 50 FPS.
-  Jack läuft mit dem Stick (Tastenplan, Bilder); ob A einen Schlag auslöst, ist offen, der Hinweis blieb stehen
+  Jack läuft mit dem Stick (Tastenplan, Bilder); A löst Schläge aus, das Tutorial erkennt die Combo und verlangt danach
+  den Aufwärtshaken per Schwung (Bilder, 26.12.2026). Schwünge: offen
 - Behoben: Logo-Videos (SEGA, PlatinumGames) standen still. Das Spiel lädt eine Textur nicht neu, wenn am Platz schon dieselbe
   Adresse liegt (`8025686C`), und verlässt sich auf `GXInvalidateTexAll`. Aurora übersprang das bei Texturen, deren Objekt
   neu angelegt wurde. Korrektur: `patches/aurora/0001-…`, mit Test (vorher rot, danach 54 von 54 grün; mit eigenem kleinen
@@ -45,6 +46,14 @@
 - Behoben: Untertitel der Zwischensequenzen zeigten falsche Zeichen. Der Ladebildschirm gab beim Abbau (`802353C8`) die Schrift frei,
   die gerade im gemeinsamen Platz stand, und das war schon die der Untertitel. Mit 8 MB/s Lesetempo tritt es auch ohne Korrektur nicht auf.
   Ersatz: `hle/loading_screen.cpp`, gibt nur die eigene Schrift frei
+- Behoben: Jack versank im Boden. Eine Funktion gab ihr Gleitkomma-Ergebnis (`f1`) je nach Weg als gepacktes Paar oder als
+  einfachen Wert zurück; Aufrufer über Zeiger können das nicht wissen. Die Animationskurve `8007E37C` lieferte so 0,01 statt 1,04
+  als Hüfthöhe. Jetzt wandelt der Übersetzer `f1` vor jeder Rückkehr. 2 neue Tests (vorher rot); im Tutorial 27 s lang gemessen
+- Verdacht: `f1` bis `f8` als Argumente bei Aufrufen über Zeiger könnten dasselbe Problem haben, nicht untersucht
+- B überspringt die Eröffnungsszene des Levels (`8016D08C`), Plus und Minus tun das nicht
+- Virtuelle Fernbedienung mit den WiiBrew-Seiten zu Wiimote und Nunchuk verglichen: Aufbau der Tasten- und Bewegungsdaten gleich.
+  Berichtsarten `0x3E`/`0x3F` fehlen; ob das Spiel sie nutzt, ist nicht geprüft
+- `tools/run_game.sh foto` läuft stumm (`SDL_AUDIO_DRIVER=dummy`)
 - Achtung: Ein anderes Lesetempo ab Programmstart verschiebt `enemyRSO.rso` (gemessen: `80D34D20` statt `81549860`), dann passt die Übersetzung nicht
 - Behoben: Absturz im ersten Level. Die Laufzeit überschrieb vor Zeichenbefehlen das Format der Normalen mit dem Standardwert
   (`gx_fifo.cpp`, `ApplyAuroraVtxStateForRawBegin`), dadurch 56 statt 32 Byte je Eckpunkt. Auslöser im Spiel: `801F1B44`
@@ -83,6 +92,12 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
 - Logo-Videos: Ton und Gleichlauf mit dem Bild nicht geprüft. `movie/mw_arcade.thp` wurde noch nicht gesehen
 - `80372A44` (`GXGetCullMode`, Aufrufer `802CF7A4`) läuft übersetzt und liest einen Wert, den die Laufzeit nicht pflegt
 - Nullzeiger-Zugriff in `801F1D0C`/`8008F1AC` (Lesen von `0x45`), einmal je Lauf vor dem Vorspann; Ursache offen, das Spiel läuft weiter
+- `/dev/es` Befehl 27 fehlt in der Laufzeit, das Spiel ruft ihn einmal beim Start auf; laut [WiiBrew](https://wiibrew.org/wiki//dev/es)
+  ist das `ES_DiGetTicketView` (Lizenzdaten der Disc). Aufrufer und Folgen noch nicht geprüft, das Spiel läuft weiter
+- Startwerte im Systemspeicher weichen von der [Memory Map](https://wiibrew.org/wiki/Memory_map) ab (Speicherabbild aus dem Tutorial):
+  Video-Norm `0x800000CC` ist 0 (NTSC) statt 1 (PAL), App-Typ `0x80003184` 0 statt `0x80`, `0x80003194` enthält die
+  Spielkennung statt des Partitionstyps 0. `main.dol` enthält Lesezugriffe darauf (nur statisch gesucht); ob sie im Lauf
+  erreicht werden und etwas bewirken, ist offen
 - `GXLoadTexObj` lehnt Texturobjekte `806A1A58` und `806A1B18` ab (`no-metadata`), etwa 64 Meldungen je Lauf, danach schweigt das Protokoll; Ursache offen
 - Schwarzer Streifen unten im Bild (etwa 44 bis 58 von 480 Zeilen), bei Videos und Titel auch einer oben
 - Bildrate bei der Fernbedienungs-Meldung: einmal 44 bis 48 gesehen, beim Prüfer 49,5 bis 50
@@ -91,7 +106,7 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
 - NAND: Öffnen und Schließen sind ersetzt, Lesen, Schreiben, Anlegen, Verschieben und Löschen laufen übersetzt.
   Anlegen eines Spielstands und Laden klappen
 - 216 Zuordnungen in `sdk_map.txt` haben keinen unabhängigen Namen als Gegenprobe
-- `801F1D0C` liest einmal über einen Nullzeiger (Adresse `0x45`), Ursache unbekannt
+
 - `GXLoadTexObj` lehnt zwei leere Texturen der Schattenumgebung ab (`806A1A58`, `806A1B18`), vermutlich harmlos
 - Audio: `.rsd`/`.rsp` ohne lesbaren Kopf; Archive: `DAT`, `CPK` (Inhalt verschleiert). Aufbau ungeklärt
 - Seitenverhältnis, selbstmodifizierender Code, Fernbedienungs-Lautsprecher

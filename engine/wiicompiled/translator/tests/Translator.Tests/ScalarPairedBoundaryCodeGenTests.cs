@@ -73,6 +73,8 @@ public class ScalarPairedBoundaryCodeGenTests
         var conversion = target is "PPC_Fadds" or "PPC_Fsubs" or "PPC_Fmuls" or "PPC_Fdivs"
             ? "PpcGetPs0Inline(fpr_pair_1)"
             : "PPC_PsToScalarInline(f1.d)";
+        // f1 is still a pair at the end, so the return hands it over as a scalar; only the operands count here.
+        code = code.Replace("f1.d = PPC_PsToScalarInline(f1.d);", string.Empty, StringComparison.Ordinal);
         Assert.Equal(
             argumentCount,
             code.Split(conversion, StringSplitOptions.None).Length - 1);

@@ -217,4 +217,69 @@ public sealed class PairedFlowCodeGenTests
 
         Assert.Contains("SetCRFloatResident(cr, 0, PPC_PsToScalarInline(f5.d), f1.d);", code, StringComparison.Ordinal);
     }
+
+    // An indirect caller (function pointer, tail-dispatched jump table) cannot know that the callee
+    // left a packed pair in f1, so the callee has to hand the return value over as a scalar.
+    [Fact]
+    public void PairedReturnValueLeavesTheFunctionAsScalar()
+    {
+        var function = new IrFunction("paired_return", "entry", new[]
+        {
+            new IrBasicBlock("entry", new IrInstruction[]
+            {
+                new IrCall("f1", "PPC_PsMul", new[] { IrValue.Register("f2"), IrValue.Register("f3") }),
+                new IrReturn(null)
+            })
+        });
+
+        var code = EmitReturnFunction(0x80006010, function);
+
+        AssertScalarF1BeforeReturn(code, "PpcMulPairInline");
+    }
+
+    // One path returns a scalar, the other a pair, and both meet in the block that returns. Nothing in
+    // the function reads f1 afterwards, but the caller does.
+    [Fact]
+    public void MixedReturnPathsNormalizeF1OnTheEdgeToTheReturnBlock()
+    {
+        var function = new IrFunction("mixed_return", "entry", new[]
+        {
+            new IrBasicBlock("entry", new IrInstruction[] { new IrBranch("beq", "paired", "scalar") }),
+            new IrBasicBlock("paired", new IrInstruction[]
+            {
+                new IrCall("f1", "PPC_PsMul", new[] { IrValue.Register("f2"), IrValue.Register("f3") }),
+                new IrJump("merge")
+            }),
+            new IrBasicBlock("scalar", new IrInstruction[]
+            {
+                new IrAssign("f1", IrValue.Register("f4")),
+                new IrJump("merge")
+            }),
+            new IrBasicBlock("merge", new IrInstruction[] { new IrReturn(null) })
+        });
+
+        var code = EmitReturnFunction(0x80006014, function);
+
+        AssertScalarF1BeforeReturn(code, "PpcMulPairInline");
+    }
+
+    private static string EmitReturnFunction(uint address, IrFunction function)
+    {
+        var types = new RepresentationEnvironment(Enumerable.Range(0, 8)
+            .ToDictionary(index => $"f{index}", _ => (ValueRepresentation)ValueRepresentation.Float64));
+        return new CxxLinearCodeGenerator().Emit(
+            address, new SsaTransformer().Convert(function),
+            new FunctionAbiClassification(function.Name, ValueRepresentation.Void), types);
+    }
+
+    private static void AssertScalarF1BeforeReturn(string code, string pairedOperation)
+    {
+        var operation = code.IndexOf(pairedOperation, StringComparison.Ordinal);
+        if (operation < 0) operation = code.IndexOf("PPC_PsMul", StringComparison.Ordinal);
+        var normalize = code.IndexOf("f1.d = PPC_PsToScalarInline(f1.d);", StringComparison.Ordinal);
+        var flush = code.LastIndexOf("ctx->fpr[1] = f1;", StringComparison.Ordinal);
+        Assert.True(operation >= 0, code);
+        Assert.True(normalize > operation, code);
+        Assert.True(flush > normalize, code);
+    }
 }

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Startet das gebaute Spiel. Einstellungen, NAND und Protokolle liegen in work/run, nicht im Benutzerordner.
 # run_game.sh [Sekunden, nach denen es beendet wird]; Ausgabe zusaetzlich in work/run/letzter_lauf.log
-# run_game.sh foto SEK [SEK ...]: ohne Fenster (gamescope), Bilder nach SEK Sekunden in work/run/bild_SEK.png
+# run_game.sh foto SEK [SEK ...]: ohne Fenster (gamescope) und stumm, Bilder nach SEK Sekunden in work/run/bild_SEK.png
 cd "$(dirname "$0")/.."
 D=$PWD/work/run/WiiCompiled; mkdir -p "$D"
 [ -f "$D/Config.toml" ] || cat > "$D/Config.toml" <<T
@@ -27,6 +27,8 @@ if [ "${1:-}" = foto ]; then
   shift
   [[ "$*" =~ ^[0-9]+(\ [0-9]+)*$ ]] || { echo "foto: nur ganze Sekunden, zum Beispiel: foto 5 9"; exit 2; }
   export EXE ZEITEN="$*" ZIEL=$PWD/work/run WIICOMPILED_NO_FATAL_POPUP=1
+  # Stumm: SDL nimmt den Ton im gleichen Takt ab, gibt ihn aber nicht aus. Mit Ton: SDL_AUDIO_DRIVER= vorher selbst setzen
+  export SDL_AUDIO_DRIVER="${SDL_AUDIO_DRIVER-dummy}"
   rm -f work/run/bild_*.png
   exec > work/run/letzter_lauf.log 2>&1
   timeout -k 5 $(( $(printf '%s\n' "$@" | sort -n | tail -1) + 20 )) \

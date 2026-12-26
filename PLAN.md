@@ -94,3 +94,10 @@ Gleiche Position und Größe sind ein starkes Indiz, kein Beweis. Vor Verwendung
 5. CPU-Tests gegen Referenzwerte, einschließlich Paired Singles und `fres`/`frsqrte`.
 
 Parallel sinnvoll: in Dolphin Bildrate, RSO-Adresse und Referenzbilder der EU-Version aufnehmen.
+
+## 8. Steuerung (Wunsch vom 26.12.2026, Umsetzung später)
+
+- Echte Wiimote mit Nunchuk bleibt als Steuerung möglich, zusätzlich zu Gamepad und Tastatur. Code dafür ist in der
+  Laufzeit vorhanden (`wiimote_host.cpp`), mit MadWorld noch nicht getestet.
+- Sinnvolle Standardbelegung für Gamepad und Tastatur, auch für Kettensäge, Schwünge und Finisher. Gemeinsam festlegen.
+- Belegung im Einstellungsmenü frei änderbar, für Gamepad und Tastatur.

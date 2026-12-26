@@ -345,11 +345,13 @@ public sealed partial class CxxLinearCodeGenerator
             inlineGuestThunksKeepTags: resumableBody);
         var pairedIn = pairedFlow.In;
         var pairedOut = pairedFlow.Out;
+        // f1 is read by the caller after every return (see EmitScalarReturnRegister), so its
+        // representation has to agree on every edge that leads to one.
         var pairedEdgeLiveness = ComputeRegisterLiveness(
             func, cfg,
             new LeafRegisterCache(
                 new SortedSet<int>(), new SortedSet<int>(Enumerable.Range(0, 32)),
-                new SortedSet<int>(), new SortedSet<int>()),
+                new SortedSet<int>(), new SortedSet<int> { 1 }),
             _guestAbiProvider);
         // A resume can jump to any label from any continuation call site. Each
         // label keeps the paired state its CFG predecessors give it, and the
@@ -637,6 +639,7 @@ public sealed partial class CxxLinearCodeGenerator
                             break;
 
                         case IrReturn ret:
+                            EmitScalarReturnRegister(body, "    ", localPaired);
                             AppendExitFlush(body, "    ");
                             body.AppendLine("    return;");
                             break;
@@ -1291,6 +1294,23 @@ public sealed partial class CxxLinearCodeGenerator
                 ? $"{pad}{regExpr} = PPC_PsFromScalarInline({regExpr});"
                 : $"{pad}{regExpr} = PPC_PsToScalarInline({regExpr});");
         }
+    }
+
+    /// <summary>
+    /// Hands f1, the floating-point return register, to the caller as a scalar. Every caller reads
+    /// it that way, and one that arrives through a function pointer or a tail-dispatched jump table
+    /// cannot know which callee left a packed pair behind.
+    /// </summary>
+    private static void EmitScalarReturnRegister(
+        StringBuilder sb,
+        string pad,
+        IReadOnlyDictionary<string, bool> localPaired)
+    {
+        if (!localPaired.TryGetValue("f1", out var paired) || !paired)
+            return;
+
+        var f1 = _activeResidency is null ? "ctx->fpr[1].d" : _activeResidency.FprScalar(1, written: true);
+        sb.AppendLine($"{pad}{f1} = PPC_PsToScalarInline({f1});");
     }
 
     private static void EmitNormalizePairedStateOnEdge(
