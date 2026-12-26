@@ -1,6 +1,6 @@
 # PLAN: MadWorld nativ (Stand M0, 26.12.2026)
 
-Wartet auf Freigabe. Vorher beginnt M1 nicht. Belege stehen in `STATUS.md`.
+Freigegeben am 26.12.2026. Abschnitte 1 bis 6 geben den Wissensstand aus M0 wieder, der aktuelle Stand steht in `STATUS.md`.
 
 ## 1. Die Disc
 
@@ -81,10 +81,10 @@ Gleiche Position und Größe sind ein starkes Indiz, kein Beweis. Vor Verwendung
    sind meist unbenannt. Gegenmittel: Signaturvergleich, dazu die Hash-Methode aus wii-recomp.
 2. **Grafik:** EFB-Kopien für Konturen und Nachbearbeitung. Gegenmittel: Dolphin-FIFO-Vergleich ab dem ersten Bild.
 3. **Modul-Adresse des RSO** könnte schwanken, siehe Abschnitt 3.
-4. **Optimierungsfehler im Übersetzer:** bei `0x801126D4`. Ohne diese Stufe wird der Code vermutlich langsamer.
+4. **Optimierungsfehler im Übersetzer:** bei `0x801126D4`. In M1 behoben.
 5. **Upstream ändert sich täglich:** Wir legen einen Commit fest (`c097908`) und übernehmen Änderungen gezielt.
 
-## 7. Nächste Schritte (M1)
+## 7. Schritte in M1
 
 1. Git-Repo anlegen, Prüfskript gegen Spieldaten, Rollen in `.claude/agents/`.
 2. Wiicompiled mit festem Commit übernehmen, Fehler bei `0x801126D4` an der Ursache beheben.
