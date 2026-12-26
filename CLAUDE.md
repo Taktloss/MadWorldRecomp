@@ -12,6 +12,7 @@ Auftrag: `MadWorld-Recomp-Prompt.md`. Stand: `STATUS.md`. Reihenfolge: `PLAN.md`
 - Nach drei erfolglosen Versuchen stoppen und Befunde aufschreiben.
 - Code ohne klare Lizenz nicht kopieren. Fremdes in `THIRD_PARTY.md` eintragen.
 - Der nächste Meilenstein beginnt erst nach Abnahme durch den Prüfer (`.claude/agents/pruefer.md`).
+- Rechenlast begrenzen: Bauen und Testen auf höchstens 4 Kernen (`taskset -c 0-3 nice -n 15 …`), der Rechner wird nebenbei benutzt.
 
 ## Aufbau
 - `engine/wiicompiled/`: übernommener Übersetzer (C#) und Laufzeit (C++20), mit eigenen Änderungen
@@ -26,11 +27,24 @@ dotnet test tests/Translator.Tests/Translator.Tests.csproj -c Release --no-build
 python3 tools/make_function_map.py work/dtk/symbols.txt work/disc/sys/main.dol projects/rzzp8p/keine_funktionen.txt work/rzzp8p/MAP.txt
 dotnet engine/wiicompiled/translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll \
   translate-recursive 0x800062F0 --project projects/rzzp8p/recomp.yml
-python3 tools/compile_translated.py work/rzzp8p 10 work/disc/files/dll/Rel/enemyRSO.rso 0x81200000   # alles, etwa 3 Minuten
+python3 tools/compile_translated.py work/rzzp8p 10 work/disc/files/dll/Rel/enemyRSO.rso 0x81549860   # alles, etwa 3 Minuten
 python3 tools/check_wide_paired.py work/disc/sys/main.dol work/rzzp8p/MAP.txt \
-  work/disc/files/dll/Rel/enemyRSO.rso 0x81200000 work/rzzp8p/generated/functions
+  work/disc/files/dll/Rel/enemyRSO.rso 0x81549860 work/rzzp8p/generated/functions
 python3 -m unittest discover tools/tests             # Gegentests der Werkzeuge
 python3 tools/cputest/run.py work/cputest            # CPU-Vergleich mit Dolphin und qemu, etwa 15 s
 tools/configure_runtime.sh && ninja -C work/build-runtime -j12 mkw_runtime   # Laufzeit ohne Spielcode
 python3 tools/match_sdk.py work/dtk/symbols.txt projects/rzzp8p/sdk_map.txt   # Ersatzfunktionen zuordnen
+python3 tools/make_region_table.py                   # sdk_map, sdk_data, nicht_ersetzen -> guest_versions.inc
+python3 tools/refs.py <Adresse|Name>                 # Datenzugriffe und Aufrufe einer Funktion
+tools/build_game.sh [Kerne|alle]                     # alles übersetzen und Programm nach work/build-game bauen, sonst 4 Kerne
+tools/run_game.sh [Sekunden]                         # Programm starten, Protokoll in work/run/letzter_lauf.log
+tools/run_game.sh foto 5 9                           # ohne Fenster, Bilder nach 5 und 9 s: work/run/bild_5.png …
+tools/build_and_photo.sh 5 9                         # bauen, starten, Bilder und gefiltertes Protokoll
+tools/stack.sh [Sekunden]                            # Aufrufketten des laufenden Programms: work/run/stack.txt
+python3 tools/guest_threads.py <mem1.bin>            # Spiel-Threads mit Aufrufketten aus einem Speicherabbild
 ```
+
+## Ersatzfunktionen (natives)
+- Angemeldet wird mit der Adresse von Mario Kart Wii PAL; `sdk_map.txt` übersetzt sie nach MadWorld
+- Funktionen, die nur MadWorld hat: Schlüssel `F0xxxxxx` für MadWorlds `80xxxxxx`
+- FPS-Anzeige und stehendes Bild beweisen nicht, dass das Spiel läuft: `tools/guest_threads.py` zeigt, ob es wartet
