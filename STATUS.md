@@ -126,9 +126,14 @@
   - Sieg gegen Yokozuna mit vollem Leben (1595 bis 0 nur durch Treffer, Schlusskampf, "WINNER", Spielzeit 14:10); Testhilfe: Jacks Leben aufgefüllt
   - Schneller Lauf mit Yokozuna auf 2 Leben: "WINNER", Ranking 53, gespeichert, danach Zwischensequenz (Raum 0xB08)
   - Freischaltung geprüft: Nach Neustart startet "Courtyard" (Mad Castle, Raum 0x301) über die Karte. Sieg ohne aufgefülltes Leben: offen
+- "Courtyard" (Mad Castle, Raum 0x301), geprüft am 27.12.2026:
+  - Normal gespielt (Jacks Leben aufgefüllt): Gegner, Wertung (0 bis 114.000 Punkte) und Zwischenszenen laufen
+  - Boss "The Shamans" (weißer Werwolf mit Rudel) besiegt, Schlusskampf mit Motorrad, "WINNER", Ranking 49, gespeichert. Testhilfen: Punkte gesetzt,
+    Jack ans Boss-Tor gesetzt, Jacks Leben aufgefüllt, Boss und Rudel geschwächt. Sieg gegen den ungeschwächten Boss: offen
+  - Freischaltung geprüft: Nach Neustart startet die Szene vor "The Dungeon" (Boss Frank, 2.650.000 Punkte) über die Karte; Level selbst noch offen
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
-  - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Boss selbst dort noch nicht gestartet
+  - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Bosskampf von dort aus noch nicht gestartet
   - Offen: Klick auf den Menüeintrag selbst; Räume ohne solches Tor (reine Bosskämpfe) warten bis zum Verlassen des Levels
 - Tutorial von Hand geprüft bis zum Reifenwurf; Rest (Reifen über Gegner, Schild, Stacheln, Kombo) offen
 - Schwünge der virtuellen Fernbedienung: Ein Schwung, der während eines laufenden kam, ging verloren. Jetzt folgt er direkt danach
