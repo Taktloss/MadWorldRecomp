@@ -16,6 +16,7 @@ import check_wide_paired  # noqa: E402
 import compile_translated  # noqa: E402
 import generate as g  # noqa: E402
 import make_function_map  # noqa: E402
+import make_region_table as region
 import run as cputest  # noqa: E402
 
 BLR = 0x4E800020
@@ -136,6 +137,21 @@ class Excuse(unittest.TestCase):
     def test_flushed_inputs_keep_the_sign(self):
         row = struct.pack(">3Q", 0x800FFFFFFFFFFFFF, 0x0010000000000000, 1)
         self.assertEqual(g.flushed("f64", row), struct.pack(">3Q", 1 << 63, 0x0010000000000000, 0))
+
+
+
+class RegionTable(unittest.TestCase):
+    def test_functions_and_data(self):
+        text = region.build([["801A9E84", "80301B00", "OS::CreateThread"], ["80242D7C", "--------", "x"], ["8016ED94", "803723F8", "y"]],
+                            [["80343740", "80343E07", "8070B608"]], {0x8016ED94})
+        self.assertEqual(text, "MKW_REGION_RANGE(Rzzp8p, 801A9E84, 801A9E84, +0x157C7C)\n"
+                               "MKW_REGION_RANGE(Rzzp8p, 80343740, 80343E07, +0x3C7EC8)\n")
+
+    def test_overlap_and_double_target_are_rejected(self):
+        with self.assertRaises(ValueError):
+            region.build([["80343744", "80301B00", "x"]], [["80343740", "80343E07", "8070B608"]], set())
+        with self.assertRaises(ValueError):
+            region.build([["801A9E84", "80301B00", "x"], ["801A9E88", "80301B00", "y"]], [], set())
 
 
 if __name__ == "__main__":

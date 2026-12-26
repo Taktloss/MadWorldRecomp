@@ -11,6 +11,7 @@ public sealed class GuestAddressTableTests
     [InlineData("RMCP01", GuestRegion.Pal)]
     [InlineData("RMCE01", GuestRegion.NtscU)]
     [InlineData("rmcj01", GuestRegion.NtscJ)]
+    [InlineData("RZZP8P", GuestRegion.Rzzp8p)]
     [InlineData("RECOMPGEN", GuestRegion.Pal)]
     [InlineData(null, GuestRegion.Pal)]
     public void RegionFollowsTheGameId(string? gameId, GuestRegion expected) =>
@@ -76,6 +77,29 @@ public sealed class GuestAddressTableTests
             });
     }
 
+    // MadWorld is another game: what it does not have is left out instead of failing the build.
+    [Fact]
+    public void IndexForMadWorldLeavesOutEntriesWithoutCounterpart()
+    {
+        GuestAbiContract Calls(uint target) => new(0, 0, 0, 0, 0, 0, 0, 0, false, false, false, false, false, false,
+            GuestCallBoundaryFlags.None, [target]);
+        var index = new RuntimeNativeIndex(
+            [new RuntimeNativeRegistration(0x801A9E84, "Known", "os.cpp", false, true),
+             new RuntimeNativeRegistration(0x8023BD38, "Unknown", "egg.cpp", false, true),
+             new RuntimeNativeRegistration(0xF0314C50, "OwnOnly", "audio.cpp", false, true)],
+            [new RuntimeNativeAbiEntry(0x801A9E84, ["r3"], []), new RuntimeNativeAbiEntry(0x8023BD38, ["r3"], [])],
+            [new RuntimeNativeEffectEntry(0x801A9E84, Calls(0x801A9E84), true),
+             new RuntimeNativeEffectEntry(0x801A9E85, Calls(0x8023BD38), true)]);
+        WithTable("MKW_REGION_RANGE(Rzzp8p, 801A9E84, 801A9E85, +0x157C7C)\n", table =>
+        {
+            var ours = index.ForRegion(table, GuestRegion.Rzzp8p);
+            Assert.Equal([0x80301B00u, 0x80314C50u], ours.Registrations.Select(entry => entry.Address));
+            Assert.DoesNotContain(index.ForRegion(table, GuestRegion.Pal).Registrations, entry => entry.Symbol == "OwnOnly");
+            Assert.Equal(0x80301B00u, ours.VoidStubAbis.Single().Address);
+            Assert.Equal(0x80301B00u, ours.Effects.Single().Address);
+        });
+    }
+
     // Every address the runtime registers must have a counterpart, or a regional build cannot place it.
     [Fact]
     public void RepositoryMapCoversEveryRuntimeRegistration()
@@ -85,8 +109,13 @@ public sealed class GuestAddressTableTests
         var table = GuestAddressTable.Load(GuestAddressTable.DefaultPath(sources));
         var index = RuntimeNativeIndexBuilder.Build(sources);
         Assert.NotEmpty(index.Registrations);
-        foreach (var region in Enum.GetValues<GuestRegion>())
-            Assert.Equal(index.Registrations.Length, index.ForRegion(table, region).Registrations.Length);
+        foreach (var region in Enum.GetValues<GuestRegion>().Where(static region => region != GuestRegion.Rzzp8p))
+            Assert.Equal(index.Registrations.Count(entry => !GuestAddressTable.IsMadWorldOnly(entry.Address)),
+                index.ForRegion(table, region).Registrations.Length);
+        // MadWorld shares only the SDK. Each address keeps one native; a shrinking count means a lost mapping.
+        var madWorld = index.ForRegion(table, GuestRegion.Rzzp8p).Registrations;
+        Assert.InRange(madWorld.Length, 300, index.Registrations.Length - 1);
+        Assert.All(madWorld, entry => Assert.InRange(entry.Address, 0x80004000u, 0x8052B5DFu));
     }
 
     // Every function both MAPs name uniquely, and every verified data address, must port exactly.

@@ -172,7 +172,8 @@ public sealed class RuntimeNativeIndexTests
         {
             var contracts = refined.ForRegion(table, region).ToGuestEffectSet().Contracts;
             Assert.True(contracts[table.Map(0x8017315C, region)].IsCallbackFreeLeaf);
-            Assert.True(contracts[table.Map(0x801A65D4, region)].IsCallbackFreeLeaf);
+            // OSRestoreInterrupts may deliver pending guest interrupts, so callers must not assume a leaf.
+            Assert.False(contracts[table.Map(0x801A65D4, region)].IsCallbackFreeLeaf);
             Assert.False(contracts[table.Map(0x80172F64, region)].IsCallbackFreeLeaf);
         }
 

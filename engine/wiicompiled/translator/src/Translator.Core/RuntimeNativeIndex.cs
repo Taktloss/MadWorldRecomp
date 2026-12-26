@@ -116,19 +116,32 @@ public sealed record RuntimeNativeIndex(
 
     /// <summary>
     /// The index is keyed by the PAL addresses the runtime sources name; this is the same index
-    /// keyed by <paramref name="region"/>'s addresses. Every address must have a counterpart in that region.
+    /// keyed by <paramref name="region"/>'s addresses. Every address must have a counterpart in a Mario Kart Wii region.
     /// </summary>
-    public RuntimeNativeIndex ForRegion(GuestAddressTable table, GuestRegion region) => new(
-        Registrations.Select(entry => entry with { Address = table.Map(entry.Address, region) }).ToArray(),
-        VoidStubAbis.Select(entry => entry with { Address = table.Map(entry.Address, region) }).ToArray(),
-        Effects.Select(entry => entry with
-        {
-            Address = table.Map(entry.Address, region),
-            Contract = entry.Contract with
-            {
-                DirectCallTargets = entry.Contract.DirectCallTargets.Select(target => table.Map(target, region)).ToArray()
-            }
-        }).ToArray());
+    /// <remarks>
+    /// MadWorld is a different game, so natives without a counterpart there are left out, matching the
+    /// runtime, which does not register them. An effect that calls an address without a counterpart is
+    /// left out too, which makes callers assume the worst.
+    /// </remarks>
+    public RuntimeNativeIndex ForRegion(GuestAddressTable table, GuestRegion region)
+    {
+        bool Keep(uint pal) => 
+            region != GuestRegion.Rzzp8p && !GuestAddressTable.IsMadWorldOnly(pal) || table.TryMap(pal, region, out _);
+        return new RuntimeNativeIndex(
+            Registrations.Where(entry => Keep(entry.Address))
+                .Select(entry => entry with { Address = table.Map(entry.Address, region) }).ToArray(),
+            VoidStubAbis.Where(entry => Keep(entry.Address))
+                .Select(entry => entry with { Address = table.Map(entry.Address, region) }).ToArray(),
+            Effects.Where(entry => Keep(entry.Address) && entry.Contract.DirectCallTargets.All(Keep))
+                .Select(entry => entry with
+                {
+                    Address = table.Map(entry.Address, region),
+                    Contract = entry.Contract with
+                    {
+                        DirectCallTargets = entry.Contract.DirectCallTargets.Select(target => table.Map(target, region)).ToArray()
+                    }
+                }).ToArray());
+    }
 }
 
 public static class RuntimeNativeIndexBuilder

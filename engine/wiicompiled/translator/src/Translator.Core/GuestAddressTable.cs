@@ -9,6 +9,8 @@ public enum GuestRegion
     Pal = 0,
     NtscU = 1,
     NtscJ = 2,
+    /// <summary>MadWorld PAL. Another game: only SDK functions have a counterpart.</summary>
+    Rzzp8p = 3,
 }
 
 public static class GuestRegions
@@ -22,6 +24,7 @@ public static class GuestRegions
         "RMCE01" => GuestRegion.NtscU,
         "RMCJ01" => GuestRegion.NtscJ,
         "RMCP01" => GuestRegion.Pal,
+        "RZZP8P" => GuestRegion.Rzzp8p,
         { } id when id.StartsWith("RMC", StringComparison.Ordinal) =>
             throw new InvalidDataException($"Mario Kart Wii release '{gameId}' is not supported."),
         _ => GuestRegion.Pal,
@@ -87,10 +90,23 @@ public sealed partial class GuestAddressTable
         return new GuestAddressTable(ranges.ToDictionary(static pair => pair.Key, static pair => pair.Value.ToArray()), path);
     }
 
-    public uint Map(uint pal, GuestRegion region)
+    public uint Map(uint pal, GuestRegion region) => TryMap(pal, region, out var address)
+        ? address
+        : throw new InvalidDataException($"PAL address 0x{pal:X8} has no {region} address in {SourcePath}.");
+
+    /// <summary>0xF0xxxxxx registers a native for MadWorld's own 0x80xxxxxx (guest_region.h, IsMadWorldOnly).</summary>
+    public static bool IsMadWorldOnly(uint pal) => pal >= 0xF0000000;
+
+    public bool TryMap(uint pal, GuestRegion region, out uint address)
     {
+        if (IsMadWorldOnly(pal))
+        {
+            address = pal - 0x70000000;
+            return region == GuestRegion.Rzzp8p;
+        }
+        address = pal;
         if (region == GuestRegion.Pal)
-            return pal;
+            return true;
         if (_ranges.TryGetValue(region, out var ranges))
         {
             var lo = 0;
@@ -102,9 +118,12 @@ public sealed partial class GuestAddressTable
                 else lo = mid + 1;
             }
             if (lo > 0 && pal <= ranges[lo - 1].Last)
-                return (uint)(pal + (long)ranges[lo - 1].Delta);
+            {
+                address = (uint)(pal + (long)ranges[lo - 1].Delta);
+                return true;
+            }
         }
-        throw new InvalidDataException($"PAL address 0x{pal:X8} has no {region} address in {SourcePath}.");
+        return false;
     }
 
     [GeneratedRegex(@"^\s*MKW_REGION_RANGE\(\s*(?<region>\w+)\s*,\s*(?<first>[0-9A-Fa-f]{8})\s*,\s*(?<last>[0-9A-Fa-f]{8})\s*,\s*(?<sign>[+-])0x(?<delta>[0-9A-Fa-f]{1,8})\s*\)\s*(//.*)?$", RegexOptions.CultureInvariant)]

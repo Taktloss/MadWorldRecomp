@@ -28,7 +28,7 @@ def names(n):
     for x in list(c):
         if "::" in x:
             ns,_,r=x.rpartition("::"); u=re.match(r"_*",r)[0]
-            c|={ns+r,u+ns+r[len(u):],ns.replace("::","")+r,u+ns.replace("::","")+r[len(u):],r}
+            c|={ns+"_"+r,ns+r,u+ns+r[len(u):],ns.replace("::","")+r,u+ns.replace("::","")+r[len(u):],r}
     return c
 # Diagonalen mit Luecken: Saat = 6 gleiche Groessen (nicht alle klein), dann DP-Verlaengerung
 seed=collections.defaultdict(list); K=5
@@ -68,6 +68,15 @@ HAND = {
     "AICheckInit": 0x80314C9C,
     "AIGetDSPSampleRate": 0x80314D1C,
     "AIInit": 0x80314D30,
+    # DVDLow: jede Funktion nennt sich in ihrem eigenen Fehlertext
+    "DVD::LowStopMotor": 0x8030EE3C,
+    "DVD::LowRequestError": 0x8030F138,
+    "0x80165d20": 0x8030F2AC, # DVDLowReset
+    "DVD::LowAudioBufferConfig": 0x8030F428,
+    "DVD::LowSetMaximumRotation": 0x8030F750,
+    "DVD::LowPrepareCoverRegister": 0x8030FC24,
+    "DVD::LowPrepareStatusRegister": 0x8030FD8C,
+    "DVD::LowClearCoverInterrupt": 0x80310078,
 }
 
 LO,HI=0x802F2000,0x8037E000
@@ -124,8 +133,8 @@ if __name__=="__main__":
                 if not g: bad.append((mk[i][1],hex(mw[r[i][0]][0]),hex(mw[j][0]),r[i][1]))
     print("8-fache Gegenprobe",dict(st)); print(bad)
     nat=collections.defaultdict(set)
-    for f in glob.glob("engine/wiicompiled/runtime/src/**/*.cpp",recursive=True):
-        for m in re.finditer(r"\b[A-Za-z_]\w*?_(8[0-9a-fA-F]{7})\b",open(f,errors="ignore").read()): nat[int(m[1],16)].add(f.split("src/")[1])
+    for f in glob.glob("engine/wiicompiled/runtime/src/**/*.cpp",recursive=True)+glob.glob("engine/wiicompiled/runtime/src/**/*.h",recursive=True)+glob.glob("engine/wiicompiled/runtime/include/**/*.h",recursive=True):
+        for m in re.finditer(r"(?<![0-9a-fA-F])(8[0-9a-fA-F]{7})(?![0-9a-fA-F])",open(f,errors="ignore").read()): nat[int(m[1],16)].add(f)
     rows, missing = [], []
     for i, (a, n) in enumerate(mk):
         if a not in nat: continue

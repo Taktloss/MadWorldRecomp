@@ -18,10 +18,12 @@ inputs:
   rel:
     path: work/disc/files/dll/Rel/enemyRSO.rso
     sha256: 1fd690da94fbd35d84f0a8659d780a377cc970a7c25174e6e2280edb94e3bbe5
-    # VORLAEUFIG: Das Spiel legt Modul und BSS zur Laufzeit in g_GlobalHeapMem1 an
-    # (fn_800DA3E0 laedt, fn_8011CAE4 holt das BSS und bindet). In M2 messen und festnageln.
-    load_address: 0x81200000
+    # Gemessen in vier Starts (26.12.2026), immer gleich: Das Spiel legt Modul und BSS in g_GlobalHeapMem1 an
+    # (fn_800DA3E0 laedt, fn_8011CAE4 holt das BSS und bindet). Die Laufzeit vergleicht beim Laden
+    # (kMadWorldModule in guest_region.h) und bricht bei Abweichung ab.
+    load_address: 0x81549860
     rso:
+      bss_address: 0x817E4860
       export_list:
         path: work/disc/files/dll/Rel/Jack.sel
         sha256: 5c44a99b6c5d47f578dd3059a683ed8be00d68c5c3e222340b54bb13eb17d0fd
@@ -37,6 +39,7 @@ translation:
     path: work/rzzp8p/MAP.txt
   allow_unsupported_instructions: false
 runtime:
+  native_registration_root: engine/wiicompiled/runtime/src
   native_abi_directories: []
 output:
   root: work/rzzp8p/generated

@@ -3155,9 +3155,10 @@ int RunGenerateDataInit()
     RuntimeConfigGenerator.GenerateConfigHeader(
         dataInitSda1Base, dataInitSda2Base, runtimeConfigOutput, loadedProject.Identity.DisplayName);
 
-    // Load the REL file for runtime embedding (apply relocations since runtime does not OSLink)
+    // Load the REL file for runtime embedding (apply relocations since runtime does not OSLink).
+    // An RSO is left out: the game loads and links it itself.
     RelImage? relImage = null;
-    if (!string.IsNullOrWhiteSpace(relPath) && loadedProject.Inputs.Rel is { } configuredRel && TrackedFs.FileExists(relPath))
+    if (!string.IsNullOrWhiteSpace(relPath) && loadedProject.Inputs.Rel is { Rso: null } configuredRel && TrackedFs.FileExists(relPath))
     {
         relImage = relFile.Value!.BuildImage(
             configuredRel.LoadAddress,

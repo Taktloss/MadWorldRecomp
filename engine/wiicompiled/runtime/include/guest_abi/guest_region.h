@@ -8,7 +8,7 @@
 //   MKW_GADDR_CT(801A9E84)    same, as a constant expression; translated code only
 //
 // guest_versions.inc maps PAL ranges to the other regions. A PAL address outside every range
-// of a region does not compile.
+// of a Mario Kart Wii region does not compile. For MadWorld it yields UnmappedMarker and is logged.
 
 #include <cstddef>
 #include <cstdint>
@@ -19,8 +19,20 @@ enum class Id : uint8_t {
     Pal = 0,
     NtscU = 1,
     NtscJ = 2,
+    // MadWorld PAL (RZZP8P). A different game: only the SDK parts have a counterpart.
+    Rzzp8p = 3,
 };
-inline constexpr size_t kCount = 3;
+inline constexpr size_t kCount = 4;
+
+// What a PAL address without a MadWorld counterpart becomes: unique per address (so constant
+// expressions stay distinct) and never a mapped guest address.
+// 0x70xxxxxx, because 0x00xxxxxx is the physical view of MEM1 and would alias game code.
+constexpr uint32_t UnmappedMarker(uint32_t pal) { return 0x70000000u | (pal & 0x00FFFFFFu); }
+constexpr bool IsUnmapped(uint32_t address) { return (address >> 24) == 0x70u; }
+
+// Natives for functions only MadWorld has are registered as 0xF0xxxxxx, meaning its 0x80xxxxxx.
+// Mario Kart Wii regions leave them out. The translator applies the same rule (GuestAddressTable.cs).
+constexpr bool IsMadWorldOnly(uint32_t pal) { return pal >= 0xF0000000u; }
 
 struct Row {
     uint32_t address[kCount];
@@ -66,6 +78,9 @@ struct Mapping {
 };
 
 constexpr Mapping Map(uint32_t pal, Id region) {
+    if (IsMadWorldOnly(pal)) {
+        return {region == Id::Rzzp8p, pal - 0x70000000u};
+    }
     if (region == Id::Pal) {
         return {true, pal};
     }
@@ -92,7 +107,8 @@ constexpr Mapping Map(uint32_t pal, Id region) {
 constexpr Row RowOf(uint32_t pal) {
     const Mapping ntscU = Map(pal, Id::NtscU);
     const Mapping ntscJ = Map(pal, Id::NtscJ);
-    return ntscU.found && ntscJ.found ? Row{{pal, ntscU.address, ntscJ.address}}
+    const Mapping madWorld = Map(pal, Id::Rzzp8p);
+    return ntscU.found && ntscJ.found ? Row{{pal, ntscU.address, ntscJ.address, madWorld.found ? madWorld.address : UnmappedMarker(pal)}}
                                       : throw "PAL address outside guest_abi/guest_versions.inc";
 }
 
@@ -105,10 +121,18 @@ namespace GuestRegion {
 
 inline Id Current() noexcept { return static_cast<Id>(kMkwGuestRegion); }
 
+// Logs once per address that the runtime names something MadWorld has no known counterpart for.
+void ReportUnmapped(uint32_t pal, const char* what) noexcept;
+
 template <uint32_t Pal>
 inline uint32_t Address() noexcept {
     constexpr Row row = RowOf(Pal);
-    if constexpr (row.address[1] == Pal && row.address[2] == Pal) {
+    if constexpr (IsUnmapped(row.address[3])) {
+        if (Current() == Id::Rzzp8p) {
+            ReportUnmapped(Pal, "address");
+        }
+        return row.In(Current());
+    } else if constexpr (row.address[1] == Pal && row.address[2] == Pal && row.address[3] == Pal) {
         return Pal;
     } else {
         return row.In(Current());
@@ -119,20 +143,30 @@ inline uint32_t Address() noexcept {
 template <uint32_t Pal>
 inline bool Is(uint32_t target) noexcept {
     constexpr Row row = RowOf(Pal);
-    return (target == row.address[0] || target == row.address[1] || target == row.address[2]) &&
+    return (target == row.address[0] || target == row.address[1] || target == row.address[2] ||
+            target == row.address[3]) &&
            target == row.In(Current());
 }
 
 [[noreturn]] void FatalUnknownAddress(uint32_t pal) noexcept;
 
-// For hand-written registrations, which name the PAL address.
+// For hand-written registrations, which name the PAL address. UnmappedMarker: do not register.
 inline uint32_t Translate(uint32_t pal) noexcept {
     const Mapping mapping = Map(pal, Current());
     if (!mapping.found) {
+        if (Current() == Id::Rzzp8p || IsMadWorldOnly(pal)) {
+            return UnmappedMarker(pal);
+        }
         FatalUnknownAddress(pal);
     }
     return mapping.address;
 }
+
+// Where MadWorld's heap places enemyRSO.rso and its BSS. The module is translated for exactly these
+// addresses (projects/rzzp8p/recomp.yml: load_address, bss_address).
+inline constexpr uint32_t kMadWorldModule = 0x81549860u;
+inline constexpr uint32_t kMadWorldModuleBss = 0x817E4860u;
+inline constexpr uint32_t kMadWorldModulePtr = 0x8060BC6Cu; // the BSS pointer follows at +4
 
 struct Facts {
     const char* gameId;
@@ -146,12 +180,26 @@ struct Facts {
     const char* productCode;
     const char* video;
     const char* gameRegion;
+    // Disc header bytes 4..7: maker, disc number, version
+    uint32_t discMaker;
+    uint32_t entryPoint;
+    uint32_t iosVersion;
+    uint32_t iosDate;
+    // The game's own __start runs its constructors; the runtime must not run them first.
+    bool guestRunsConstructors;
 };
 
 inline constexpr Facts kFacts[kCount] = {
-    {"RMCP01", 'P', 0x524D4350u, 1u, 0x80399180u, "EUR", "RVL-001(EUR)", "LEH", "PAL", "EU"},
-    {"RMCE01", 'E', 0x524D4345u, 0u, 0x80394E00u, "USA", "RVL-001(USA)", "LU", "NTSC", "US"},
-    {"RMCJ01", 'J', 0x524D434Au, 0u, 0x80398B00u, "JPN", "RVL-001(JPN)", "LJ", "NTSC", "JP"},
+    {"RMCP01", 'P', 0x524D4350u, 1u, 0x80399180u, "EUR", "RVL-001(EUR)", "LEH", "PAL", "EU",
+     0x30310100u, 0x800060A4u, 0x00240E18u, 0x00030110u, false},
+    {"RMCE01", 'E', 0x524D4345u, 0u, 0x80394E00u, "USA", "RVL-001(USA)", "LU", "NTSC", "US",
+     0x30310100u, 0x800060A4u, 0x00240E18u, 0x00030110u, false},
+    {"RMCJ01", 'J', 0x524D434Au, 0u, 0x80398B00u, "JPN", "RVL-001(JPN)", "LJ", "NTSC", "JP",
+     0x30310100u, 0x800060A4u, 0x00240E18u, 0x00030110u, false},
+    {"RZZP8P", 'P', 0x525A5A50u, 1u, 0x8072B2C0u, "EUR", "RVL-001(EUR)", "LEH", "PAL", "EU",
+     // IOS53 comes from the disc's TMD, revision 0x1011 is what its apploader demands (0x81200420).
+     // The date is only printed; it is still IOS36's (unverified).
+     0x38500000u, 0x800062F0u, 0x00351011u, 0x00030110u, true},
 };
 
 inline const Facts& CurrentFacts() noexcept { return kFacts[static_cast<size_t>(Current())]; }
