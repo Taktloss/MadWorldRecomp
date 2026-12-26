@@ -43,6 +43,7 @@ tools/run_game.sh [Sekunden]                         # Programm starten, Protoko
 tools/run_game.sh foto 5 9                           # ohne Fenster, eigener Speicherstand, Bilder nach 5 und 9 s: work/run/bild_5.png …, Protokoll work/test/lauf.log
 WIICOMPILED_INPUT_SCRIPT="36:A 42:SRIGHT/2" tools/run_game.sh foto 50   # Tasten nach Zeitplan (Sekunde:Taste/Dauer), Namen in virtual_input.cpp
 VORSPULEN=190 tools/run_game.sh foto 195              # bis Spielsekunde 190 vierfach schnell (TEMPO=4); Bilder und Tastenplan zählen Spielsekunden, Laden dauert darin länger
+WIICOMPILED_INPUT_SCRIPT="26:A 30:PLUS 36:A 42:A 46:A 56:A 61:A 66:ROOM=201" tools/run_game.sh foto 90   # direkt in ein Level (Nummern: F10 → Debug)
 tools/build_and_photo.sh 5 9                         # bauen, starten, Bilder und gefiltertes Protokoll
 tools/stack.sh [Sekunden]                            # Aufrufketten des laufenden Programms: work/run/stack.txt
 python3 tools/guest_threads.py <mem1.bin>            # Spiel-Threads mit Aufrufketten aus einem Speicherabbild

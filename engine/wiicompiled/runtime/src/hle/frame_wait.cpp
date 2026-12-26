@@ -1,3 +1,4 @@
+#include "debug_rooms.h"
 #include "hle_stubs.h"
 #include "memory.h"
 #include "ppc_runtime.h"
@@ -36,6 +37,7 @@ extern "C" void FrameWait_MadWorld(CpuContext* cpu)
         std::this_thread::sleep_for(500us);
     }
     Memory::Write32(kAlarmsPassed, 0);
+    DebugRooms::Service(cpu);
     cpu->gpr[3] = 0x806A0000u;
     cpu->gpr[4] = wanted;
 }

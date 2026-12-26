@@ -61,6 +61,10 @@
   auf die Straße und der erste Kampf: Schläge, Lebensbalken, FINISH-Anzeige und Finisher mit A.
   Finisher mit B und A samt Schwüngen, Packen, Mitschleifen und Werfen nimmt das Tutorial an (Testprogramm `work/bot.py`, nur lokal);
   nächste Aufgabe dort: Reifen als Waffe. Längster Lauf: etwa 500 Spielsekunden im Level ohne Absturz. Echte Schwünge mit Gamepad oder Wiimote: offen
+- Levelsprung zum Testen (`hle/debug_rooms.cpp`): ruft den Raumwechsel des Spiels auf (`80200A10`, Raumnummer in `g_Game+0xC0`).
+  Im Menü F10 → Debug mit echter Maus geprüft, in Testläufen `66:ROOM=201` im Tastenplan. Raumtabelle mit Namen: `805A3A98`
+- Alle 20 Einzelspieler-Räume (103 bis 503) laden und zeigen Vorspann oder Spiel (Bilder, je etwa 30 Spielsekunden, 26.12.2026).
+  Gespielt ist davon nur 104; ob die anderen durchspielbar sind, ist offen
 - Fotoläufe haben einen eigenen Ordner `work/test` mit frischem Speicherstand; der Spielstand in `work/run/nand` bleibt unberührt.
   `WIICOMPILED_INPUT_LIVE` nennt eine Datei mit den gerade gehaltenen Tasten, für Testprogramme
 - Vorspulen für Testläufe (`VORSPULEN`, `tools/zeitraffer.c`): Uhr und Pausen vierfach schneller, gemessen 120 Schritte pro Sekunde.

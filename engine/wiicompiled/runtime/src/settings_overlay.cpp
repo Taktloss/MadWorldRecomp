@@ -5,6 +5,7 @@
 #include "aurora_events.h"
 #include "controller_button_names.h"
 #include "controller_mapping_wizard.h"
+#include "debug_rooms.h"
 #include "input_bindings.h"
 #include "motion_trick.h"
 #include "game_graphics_options.h"
@@ -1974,6 +1975,22 @@ float DrawTopBar() {
     if (beginMenu(audioMenuLabel.c_str())) {
         DrawAudioSettings();
         DrawRebindPrompt();
+        ImGui::EndMenu();
+    }
+
+    ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, 0.0f), ImVec2(FLT_MAX, viewport->Size.y * 0.75f));
+    if (beginMenu("Debug")) {
+        ImGui::TextUnformatted("Jump to a level (for testing, progress in the current one is lost)");
+        ImGui::Separator();
+        const uint32_t current = DebugRooms::Current();
+        for (const DebugRooms::Room& room : DebugRooms::List()) {
+            char label[64];
+            std::snprintf(label, sizeof(label), "%03X  %s", room.id, room.name.c_str());
+            if (ImGui::MenuItem(label, nullptr, room.id == current)) {
+                DebugRooms::Request(room.id);
+                SetTopBarVisible(false);
+            }
+        }
         ImGui::EndMenu();
     }
 
