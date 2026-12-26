@@ -9,6 +9,9 @@ using Translator.Core.Loading;
 
 namespace Translator.Core.Parsing.Rel;
 
+/// <summary>A resolved patch: the target is absolute or counts from the module's base.</summary>
+public readonly record struct ModuleFixup(uint Offset, RelocationType Type, bool IsAbsolute, uint Target);
+
 public sealed class RelFile
 {
     private readonly byte[] _raw;
@@ -26,6 +29,12 @@ public sealed class RelFile
 
     private readonly IReadOnlyList<RelImportEntry> _imports;
     private readonly uint _totalSize;
+    private IReadOnlyList<ModuleFixup> _fixups = [];
+
+    /// <summary>A module of another format whose relocations are already resolved.</summary>
+    public static RelFile FromFixups(
+        byte[] raw, IReadOnlyList<RelSection> sections, IReadOnlyList<ModuleFixup> fixups, uint totalSize) =>
+        new(raw, sections, [], totalSize) { _fixups = fixups };
 
     public uint FileSize => (uint)_raw.Length;
     public IReadOnlyList<RelSection> Sections { get; }
@@ -193,8 +202,44 @@ public sealed class RelFile
         return new RelImage(buffer, baseAddress);
     }
     
+    private static void Patch(byte[] memory, int memIndex, RelocationType type, uint dst, uint target)
+    {
+        switch (type)
+        {
+            // StaticR.rel and enemyRSO.rso use exactly these relocation types; any
+            // other encoding reaches the default arm and fails loudly.
+            case RelocationType.R_PPC_NONE:
+            case RelocationType.R_RVL_NONE:
+                break;
+            case RelocationType.R_PPC_ADDR32:
+                WriteUInt32(memory, memIndex, target);
+                break;
+            case RelocationType.R_PPC_ADDR16_LO:
+                WriteUInt16(memory, memIndex, (ushort)(target & 0xFFFF));
+                break;
+            case RelocationType.R_PPC_ADDR16_HA:
+                WriteUInt16(memory, memIndex, (ushort)(((target + 0x8000) >> 16) & 0xFFFF));
+                break;
+            case RelocationType.R_PPC_REL24:
+                {
+                    var distance = unchecked((int)(target - dst));
+                    if (distance is < -0x02000000 or > 0x01FFFFFC || (distance & 3) != 0)
+                        throw new InvalidDataException($"Branch at 0x{dst:X8} cannot reach 0x{target:X8}.");
+                    var orig = ReadUInt32(memory, memIndex);
+                    WriteUInt32(memory, memIndex, (orig & 0xFC000003) | (unchecked((uint)distance) & 0x03FFFFFC));
+                    break;
+                }
+            default:
+                throw new NotSupportedException($"Unhandled relocation type {type} at 0x{dst:X8}");
+        }
+    }
+
     private void ApplyRelocations(byte[] memory, uint baseAddress, uint dolBaseAddress)
     {
+        foreach (var fixup in _fixups)
+            Patch(memory, checked((int)fixup.Offset), fixup.Type, baseAddress + fixup.Offset,
+                fixup.IsAbsolute ? fixup.Target : baseAddress + fixup.Target);
+
         foreach (var import in _imports)
         {
             uint currentOffset = 0;
@@ -251,33 +296,7 @@ public sealed class RelFile
                 }
 
                 var memIndex = checked((int)(dst - baseAddress));
-                var orig = ReadUInt32(memory, memIndex);
-
-                switch (type)
-                {
-                    // StaticR.rel uses exactly these five relocation types; any
-                    // other encoding reaches the default arm and fails loudly.
-                    case RelocationType.R_RVL_NONE:
-                        break;
-                    case RelocationType.R_PPC_ADDR32:
-                        WriteUInt32(memory, memIndex, target);
-                        break;
-                    case RelocationType.R_PPC_ADDR16_LO:
-                        WriteUInt16(memory, memIndex, (ushort)(target & 0xFFFF));
-                        break;
-                    case RelocationType.R_PPC_ADDR16_HA:
-                        WriteUInt16(memory, memIndex, (ushort)(((target + 0x8000) >> 16) & 0xFFFF));
-                        break;
-                    case RelocationType.R_PPC_REL24:
-                        {
-                            var disp = (target - dst) & 0x03FFFFFC;
-                            var patched = (orig & 0xFC000003) | disp;
-                            WriteUInt32(memory, memIndex, patched);
-                            break;
-                        }
-                    default:
-                        throw new NotSupportedException($"Unhandled relocation type {type} at 0x{dst:X8}");
-                }
+                Patch(memory, memIndex, type, dst, target);
             }
         }
     }

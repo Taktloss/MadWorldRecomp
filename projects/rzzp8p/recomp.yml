@@ -1,0 +1,46 @@
+# MadWorld PAL (RZZP8P, Rev 0). Eingaben und Ausgaben liegen in work/ und kommen nie ins Repo.
+schema_version: 1
+workspace_root: ../..
+project:
+  id: madworld-rzzp8p
+  display_name: MadWorld (PAL)
+  game_id: RZZP8P
+  region: P
+memory:
+  base: 0x80000000
+  size: 0x01800000
+  sda_base: 0x8071F720
+  sda2_base: 0x80720720
+inputs:
+  dol:
+    path: work/disc/sys/main.dol
+    sha256: b8cba249d101d37fd556e18ce59b3525b8b9a08a40c7d0e428ca467d4bffa945
+  rel:
+    path: work/disc/files/dll/Rel/enemyRSO.rso
+    sha256: 1fd690da94fbd35d84f0a8659d780a377cc970a7c25174e6e2280edb94e3bbe5
+    # VORLAEUFIG: Das Spiel legt Modul und BSS zur Laufzeit in g_GlobalHeapMem1 an
+    # (fn_800DA3E0 laedt, fn_8011CAE4 holt das BSS und bindet). In M2 messen und festnageln.
+    load_address: 0x81200000
+    rso:
+      export_list:
+        path: work/disc/files/dll/Rel/Jack.sel
+        sha256: 5c44a99b6c5d47f578dd3059a683ed8be00d68c5c3e222340b54bb13eb17d0fd
+      # Aus symbols.txt und Jack.sel bestimmt: je Sektion derselbe Wert fuer alle Namen.
+      program_sections:
+        1: 0x80004000 # .init
+        2: 0x800592A0 # .text
+        5: 0x8052BC80 # .rodata
+        6: 0x80594FC0 # .data
+        7: 0x80602540 # .bss
+translation:
+  function_map:
+    path: work/rzzp8p/MAP.txt
+  allow_unsupported_instructions: false
+runtime:
+  native_abi_directories: []
+output:
+  root: work/rzzp8p/generated
+  functions: functions
+  runtime_config: RuntimeConfig.h
+  data_initializer: data_sections_init.cpp
+  base_manifest: base/base_manifest.json

@@ -28,6 +28,7 @@ using Translator.Core.IO;
 using Translator.Core.Parsing.Kamek;
 using Translator.Core.Parsing.Dol;
 using Translator.Core.Parsing.Rel;
+using Translator.Core.Parsing.Rso;
 using Translator.Core.Translation;
 
 // All formats here (YAML, JSON, hex, hashes) are culture-invariant. Under Turkish locale, YamlDotNet's
@@ -86,6 +87,14 @@ if (profile is not null)
 var functionMap = project?.Translation.FunctionMapPath is { } functionMapPath
     ? FunctionMap.Load(functionMapPath)
     : null;
+// An RSO names its own functions, so the module's starts come from the module, not from the map file.
+var linkedRso = new Lazy<LinkedRso?>(LinkRso);
+if (!helpRequested && functionMap is not null && linkedRso.Value is { } rsoModule)
+{
+    var rsoBase = project!.Inputs.Rel!.LoadAddress;
+    functionMap = functionMap.With(rsoModule.FunctionStarts.Select(
+        start => KeyValuePair.Create(checked(rsoBase + start.Key), start.Value)));
+}
 if (functionMap is not null)
 {
     GuestSaveRestoreThunks.Current = GuestSaveRestoreThunks.FromFunctionMap(functionMap);
@@ -3150,7 +3159,7 @@ int RunGenerateDataInit()
     RelImage? relImage = null;
     if (!string.IsNullOrWhiteSpace(relPath) && loadedProject.Inputs.Rel is { } configuredRel && TrackedFs.FileExists(relPath))
     {
-        relImage = RelFile.Load(relPath).BuildImage(
+        relImage = relFile.Value!.BuildImage(
             configuredRel.LoadAddress,
             applyRelocations: true);
     }
@@ -4079,7 +4088,21 @@ DolFile LoadDol()
 
 RelFile? LoadRel()
 {
-    return RequireProject().Inputs.Rel is { } rel ? RelFile.Load(rel.Path) : null;
+    return RequireProject().Inputs.Rel is not { } rel ? null
+        : rel.Rso is null ? RelFile.Load(rel.Path)
+        : linkedRso.Value!.Module;
+}
+
+LinkedRso? LinkRso()
+{
+    if (project?.Inputs.Rel is not { Rso: { } link } rel) return null;
+    var linked = RsoFile.Load(rel.Path).Link(
+        RsoFile.Load(link.ExportList.Path),
+        link.ProgramSections,
+        link.BssAddress is { } bss ? checked(bss - rel.LoadAddress) : null);
+    foreach (var name in linked.UnresolvedImports)
+        Console.WriteLine($"[translator] RSO import without a provider, bound to _unresolved: {name}");
+    return linked;
 }
 
 static uint ParseAddress(string text) => GuestTargetParser.ParseHexAddress(text);

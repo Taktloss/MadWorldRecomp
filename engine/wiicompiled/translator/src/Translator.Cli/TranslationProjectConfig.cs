@@ -126,7 +126,16 @@ internal sealed class TranslationProjectConfig
             rel = new ProjectRelInput(
                 relInput.Path,
                 relInput.Sha256,
-                ParseUInt32(relDto.LoadAddress, null, "inputs.rel.load_address"));
+                ParseUInt32(relDto.LoadAddress, null, "inputs.rel.load_address"),
+                relDto.Rso is { } rsoDto
+                    ? new ProjectRsoLink(
+                        ResolveInput(workspaceRoot, rsoDto.ExportList ?? throw new InvalidDataException(
+                            "Translation project requires inputs.rel.rso.export_list."), "inputs.rel.rso.export_list"),
+                        (rsoDto.ProgramSections ?? []).ToDictionary(
+                            static pair => pair.Key,
+                            static pair => ParseUInt32(pair.Value, null, $"inputs.rel.rso.program_sections.{pair.Key}")),
+                        ParseOptionalUInt32(rsoDto.BssAddress, "inputs.rel.rso.bss_address"))
+                    : null);
         }
 
         var entryPoints = (dto.Translation?.EntryPoints ?? [])
@@ -253,6 +262,7 @@ internal sealed class TranslationProjectConfig
         if (Inputs.Rel is not null)
         {
             ValidateInput(Inputs.Rel, "REL");
+            if (Inputs.Rel.Rso is { } rso) ValidateInput(rso.ExportList, "RSO export list");
         }
         if (Translation.FunctionMapPath is { } functionMapPath && !TrackedFs.FileExists(functionMapPath))
         {
@@ -440,6 +450,15 @@ internal sealed class TranslationProjectConfig
     private sealed class RelInputDto : BinaryInputDto
     {
         public string? LoadAddress { get; init; }
+        public RsoLinkDto? Rso { get; init; }
+    }
+
+    // Present when the module is an RSO, which is bound by name to the program's export list.
+    private sealed class RsoLinkDto
+    {
+        public BinaryInputDto? ExportList { get; init; }
+        public Dictionary<uint, string>? ProgramSections { get; init; }
+        public string? BssAddress { get; init; }
     }
 
     // Translation behaviour (state-free ABI, register residency, leaf inlining, flat guest memory) is
@@ -513,7 +532,9 @@ internal sealed record ProjectIdentity(
     string BaseManifestStem);
 internal sealed record ProjectMemory(uint Base, int Size, uint? SdaBase = null, uint? Sda2Base = null);
 internal record ProjectBinaryInput(string Path, string? Sha256);
-internal sealed record ProjectRelInput(string Path, string? Sha256, uint LoadAddress) : ProjectBinaryInput(Path, Sha256);
+internal sealed record ProjectRelInput(string Path, string? Sha256, uint LoadAddress, ProjectRsoLink? Rso = null) : ProjectBinaryInput(Path, Sha256);
+internal sealed record ProjectRsoLink(
+    ProjectBinaryInput ExportList, IReadOnlyDictionary<uint, uint> ProgramSections, uint? BssAddress);
 internal sealed record ProjectInputs(ProjectBinaryInput Dol, ProjectRelInput? Rel);
 internal sealed record ProjectTranslation(
     IReadOnlyList<uint> EntryPoints,

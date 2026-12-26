@@ -68,6 +68,21 @@ public sealed class FunctionMap
         return family;
     }
 
+    /// <summary>This map plus function starts found elsewhere, such as in a module's export list.</summary>
+    public FunctionMap With(IEnumerable<KeyValuePair<uint, string?>> starts)
+    {
+        var names = new Dictionary<uint, string>(_namesByAddress);
+        var byName = new Dictionary<string, uint>(_addressesByName, StringComparer.Ordinal);
+        var addresses = new HashSet<uint>(_addresses);
+        foreach (var (address, name) in starts)
+        {
+            addresses.Add(address);
+            if (name is null || !names.TryAdd(address, name)) continue;
+            byName.TryAdd(name, address);
+        }
+        return new FunctionMap(SourcePath, addresses.Order().ToArray(), names, byName);
+    }
+
     public static FunctionMap Load(string path)
     {
         if (!TrackedFs.FileExists(path))
