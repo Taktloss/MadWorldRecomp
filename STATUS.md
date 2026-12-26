@@ -81,7 +81,9 @@
   Highway und Boss am Stück mit vollem Bossleben (1400) geschafft: 300.000 Punkte, Zeit 15:04, danach Zwischensequenz mit Untertiteln
   und zurück zur Karte; keine Abstürze, keine Nullzeiger-Meldungen (26.12.2026). Einstieg per Levelsprung (`ROOM=106`), Lauf vierfach vorgespult.
   Hilfe dabei: Das Testprogramm füllt Jacks Leben und Versuche auf, Jack starb trotzdem 8-mal. Ohne diese Hilfe: offen.
-  Welches Level danach freigeschaltet ist und ob der Fortschritt gespeichert wird: offen
+  Speichern nach dem Sieg geprüft: Nach einem Neustart mit diesem Spielstand zeigt das Spiel Ranking 98 (vorher 256) und Spielzeit 00:18;
+  300.000 stehen in `save.dat`. Auf der Karte ist trotzdem nur "Central Station" wählbar (alle vier Richtungen probiert).
+  Vermutet: weil der Lauf per Levelsprung begann und "Central Station" nie beendet wurde. Freischalten auf normalem Weg: offen
 - Schwünge der virtuellen Fernbedienung: Ein Schwung, der während eines laufenden kam, ging verloren. Jetzt folgt er direkt danach
   (`virtual_swing.h`, 4 Tests). Die Duelle verlangen schnelles Schütteln von Fernbedienung und Nunchuk; davor gewann das Testprogramm sie nur manchmal,
   ob die Änderung die Quote verbessert, ist nicht gemessen

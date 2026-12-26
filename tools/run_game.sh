@@ -4,6 +4,7 @@
 # run_game.sh foto SEK [SEK ...]: ohne Fenster (gamescope) und stumm, Bilder nach SEK Sekunden in work/run/bild_SEK.png
 #   Eigener Ordner work/test mit frischem Speicherstand (Kopie von work/run/nand_grund); der Spielstand in work/run/nand
 #   bleibt unberuehrt. Ausgabe in work/test/lauf.log, Prozessnummer in work/test/pid
+#   SPIELSTAND=ORDNER: anderer Speicherstand als Vorlage (Ordner in work/run)
 #   VORSPULEN=SEK: bis zu dieser Spielsekunde schneller (TEMPO, sonst 4), Bilder und Tastenplan zaehlen weiter in Spielsekunden
 cd "$(dirname "$0")/.."
 HEIM=$PWD/work/run
@@ -32,7 +33,9 @@ if [ "${1:-}" = foto ]; then
   shift
   [[ "$*" =~ ^[0-9]+(\ [0-9]+)*$ ]] || { echo "foto: nur ganze Sekunden, zum Beispiel: foto 5 9"; exit 2; }
   # Frischer Speicherstand fuer jeden Testlauf
-  [ -d work/run/nand_grund ] && rsync -a --delete work/run/nand_grund/ work/test/nand/
+  STAND=work/run/${SPIELSTAND:-nand_grund}
+  [ -z "${SPIELSTAND:-}" ] || [ -d "$STAND" ] || { echo "Spielstand fehlt: $STAND"; exit 2; }
+  [ -d "$STAND" ] && rsync -a --delete "$STAND/" work/test/nand/
   export EXE HEIM ZEITEN="$*" ZIEL=$PWD/work/run WIICOMPILED_NO_FATAL_POPUP=1
   # Stumm: SDL nimmt den Ton im gleichen Takt ab, gibt ihn aber nicht aus. Mit Ton: SDL_AUDIO_DRIVER= vorher selbst setzen
   export SDL_AUDIO_DRIVER="${SDL_AUDIO_DRIVER-dummy}"
