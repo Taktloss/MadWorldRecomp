@@ -76,6 +76,9 @@ Gleiche Position und Größe sind ein starkes Indiz, kein Beweis. Vor Verwendung
 - Zwischenbilder sind der richtige Weg. Schnellere Logik ist fast aussichtslos, weil Animationen und Gegner-Timer
   in Bildern zählen (laut Notizen in madworldsource, nicht selbst geprüft).
 
+**Nachtrag 26.12.2026:** Die Vermutung mit 25 Schritten war falsch. Die EU-Version zählt nicht die Bilder, sondern einen eigenen
+60-Hz-Wecker (`8026F300`, `8026F2EC`) und macht 30 Schritte pro Sekunde. Eine 50-Hz-Option für das Tempo ist nicht nötig.
+
 ## 6. Größte Risiken
 
 1. **Ersatzfunktionen neu zuordnen:** 557 Stellen, viele davon nur für Mario Kart nötig. SDK-Funktionen in MadWorld

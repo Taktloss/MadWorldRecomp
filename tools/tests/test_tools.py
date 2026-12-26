@@ -14,6 +14,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(TOOLS), str(TOOLS / "cputest")]
 import check_wide_paired  # noqa: E402
+import find_spin_loops as spin  # noqa: E402
 import compile_translated  # noqa: E402
 import generate as g  # noqa: E402
 import make_function_map  # noqa: E402
@@ -153,6 +154,22 @@ class RegionTable(unittest.TestCase):
             region.build([["80343744", "80301B00", "x"]], [["80343740", "80343E07", "8070B608"]], set())
         with self.assertRaises(ValueError):
             region.build([["801A9E84", "80301B00", "x"], ["801A9E88", "80301B00", "y"]], [], set())
+
+
+class SpinLoops(unittest.TestCase):
+    # lwz r0,0x4134(r3); cmplw r0,r4; blt zum Anfang
+    WAIT = [0x80034134, 0x7C002040, 0x4180FFF8]
+
+    def find(self, words):
+        return list(spin.find(b"".join(w.to_bytes(4, "big") for w in words), 0x80000000))
+
+    def test_wait_on_foreign_memory_is_found(self):
+        self.assertEqual(self.find([0x60000000] + self.WAIT), [(0x80000004, 0x8000000C)])
+
+    def test_loops_that_make_progress_are_not(self):
+        self.assertEqual(self.find([0x80630004, 0x28030000, 0x4082FFF8]), [])  # lwz r3,4(r3): Liste ablaufen
+        self.assertEqual(self.find([0x80034134, 0x90050000, 0x7C002040, 0x4180FFF4]), [])  # schreibt
+        self.assertEqual(self.find([0x7C002040, 0x4180FFFC]), [])  # liest nichts
 
 
 class VirtualRemote(unittest.TestCase):

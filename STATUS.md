@@ -9,7 +9,7 @@
 - Vollständig gegen zwei Listen, die nicht aus der Übersetzung stammen: 22.835 Funktionen aus `MAP.txt` und 3.903 aus den
   Tabellen des RSO. Die 55 weiteren hat der Übersetzer selbst angelegt (Sprungziele und Scheinadressen wie `80120000`)
 - Alle 26.793 Funktionen kompiliert (Clang, 536 Bündel, 0 Fehlschläge, 153 s), keine fehlenden oder doppelten Symbole
-- Übersetzer-Tests: 1.438 von 1.438 bestanden. Gegentests der Werkzeuge (`tools/tests`): 17 von 17
+- Übersetzer-Tests: 1.438 von 1.438 bestanden. Gegentests der Werkzeuge (`tools/tests`): 19 von 19
 - CPU-Vergleich, 199.322 Ergebnisse aus 1.329 Testprogrammen gegen Dolphins Interpreter: 186.970 bitgleich,
   12.352 durch benannte Regeln zugelassen, 0 Fehler. Gegen qemu (75.008): 73.133 bitgleich, 1.875 zugelassen, 0 Fehler
 - Echte Doubles in Paired-Befehlen: 3 Leser im ganzen Spiel, alle in `80306C04`, alle mit voller Genauigkeit
@@ -38,7 +38,7 @@
 - Damit erreicht: Titel, Spielstand-Auswahl, "New Game", Speichern und Laden (`save.dat`), Comic-Vorspann, Hauptmenü,
   Gebietsauswahl und das erste Level "Central Station" bis ins Tutorial. 225 s ohne Fehler im Aurora-Befehlsstrom, 48 bis 50 FPS.
   Jack läuft mit dem Stick (Tastenplan, Bilder); A löst Schläge aus, das Tutorial erkennt die Combo und verlangt danach
-  den Aufwärtshaken per Schwung (Bilder, 26.12.2026). Schwünge: offen
+  den Aufwärtshaken per Schwung (Bilder, 26.12.2026)
 - Behoben: Logo-Videos (SEGA, PlatinumGames) standen still. Das Spiel lädt eine Textur nicht neu, wenn am Platz schon dieselbe
   Adresse liegt (`8025686C`), und verlässt sich auf `GXInvalidateTexAll`. Aurora übersprang das bei Texturen, deren Objekt
   neu angelegt wurde. Korrektur: `patches/aurora/0001-…`, mit Test (vorher rot, danach 54 von 54 grün; mit eigenem kleinen
@@ -49,6 +49,14 @@
 - Behoben: Jack versank im Boden. Eine Funktion gab ihr Gleitkomma-Ergebnis (`f1`) je nach Weg als gepacktes Paar oder als
   einfachen Wert zurück; Aufrufer über Zeiger können das nicht wissen. Die Animationskurve `8007E37C` lieferte so 0,01 statt 1,04
   als Hüfthöhe. Jetzt wandelt der Übersetzer `f1` vor jeder Rückkehr. 2 neue Tests (vorher rot); im Tutorial 27 s lang gemessen
+- Behoben: Das Spiel lief 1,6-mal zu schnell (49 statt 30 Schritte pro Sekunde). Es wartet in `8026F2AC` in einer Leseschleife auf zwei
+  Klingelzeichen eines 60-Hz-Weckers; Clang hat die Schleife entfernt, weil sie keine Nebenwirkung hat (im Maschinencode nachgesehen).
+  Ersatz: `hle/frame_wait.cpp`. Danach gemessen: 30,0 Schritte pro Sekunde, Anzeige 30 FPS. Frühere Angaben von 48 bis 50 FPS sind damit überholt
+- `tools/find_spin_loops.py` findet 58 solche Stellen. Sicher im Spielcode liegt nur `8026F2AC`, `804711FC` ist harmlos (liest Daten).
+  Die übrigen liegen in SDK-Routinen; welche davon übersetzt laufen, ist nicht geprüft
+- Wer A länger als 8 Spielschritte hält, greift statt zu schlagen (`802C5D98`). Bei zu hohem Tempo war das Fenster zu kurz
+- Schwünge der Fernbedienung wirken (Tastenplan, Bilder, 26.12.2026): Das Tutorial nimmt Aufwärtshaken, Rückhand und die Kettensäge
+  mit B senkrecht und waagerecht an, dazu den Rückwärtssalto per Nunchuk-Schwung. Nächste Aufgabe dort: Sprung mit Z, noch nicht getestet. Echte Schwünge mit Gamepad oder Wiimote: offen
 - Verdacht: `f1` bis `f8` als Argumente bei Aufrufen über Zeiger könnten dasselbe Problem haben, nicht untersucht
 - B überspringt die Eröffnungsszene des Levels (`8016D08C`), Plus und Minus tun das nicht
 - Virtuelle Fernbedienung mit den WiiBrew-Seiten zu Wiimote und Nunchuk verglichen: Aufbau der Tasten- und Bewegungsdaten gleich.
@@ -77,7 +85,6 @@ Die genauen Regeln und Anzahlen gibt `tools/cputest/run.py` aus. Ungeklärt gege
 winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von Dolphin mit dieser Eingabe oder mit 0 gleichen), und Ergebnisse genau auf der kleinsten normalen Zahl.
 
 ## Vermutet
-- EU-Logik läuft mit 25 Schritten pro Sekunde (aus Code und Videotabelle gelesen, nicht gemessen)
 - Pointer wird nicht gebraucht (Aussage von MadWorldDecomp, nicht nachgeprüft)
 - RSO-Weg funktioniert zur Laufzeit (madworldsource berichtet das für die US-Version)
 
