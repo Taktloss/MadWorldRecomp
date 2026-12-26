@@ -160,7 +160,7 @@ public sealed partial class CxxLinearCodeGenerator
                         localPaired.TryGetValue(GetRegisterBaseName(store.Source.RegisterName), out var sourceIsPaired) &&
                         sourceIsPaired)
                     {
-                        srcExpr = $"PPC_PsToScalarInline({srcExpr})";
+                        srcExpr = ToScalarFloatExpression(store.Source, types, localPaired);
                     }
 
                     // Both forms below trust the constant a static def produced: the
@@ -199,7 +199,7 @@ public sealed partial class CxxLinearCodeGenerator
                         // stfd writes ps0 as a double. Stack slots above keep the raw bits: they are
                         // spills, and the matching lfd restores both lanes from them.
                         if (IsPairedFloatValue(store.Source, localPaired))
-                            srcExpr = $"PPC_PsToScalarInline({srcExpr})";
+                            srcExpr = ToScalarFloatExpression(store.Source, types, localPaired);
                         sb.AppendLine($"{pad}{FlatAccessCall(StoreHelper(8, isFloat: true), store.Address, RemapAddress(store.Address, types, localConstants, linkedAddressRemap), types, srcExpr)};");
                     }
                     else
@@ -255,7 +255,7 @@ public sealed partial class CxxLinearCodeGenerator
                                        IsFloatRegister(store.Source.RegisterName);
                     if (isFloatStore && store.SizeBytes == 4 && store.Source.RegisterName is not null &&
                         localPaired.TryGetValue(GetRegisterBaseName(store.Source.RegisterName), out var sourceIsPaired) && sourceIsPaired)
-                        srcExpr = $"PPC_PsToScalarInline({srcExpr})";
+                        srcExpr = ToScalarFloatExpression(store.Source, types, localPaired);
                     var address = RemapAddress(store.OriginalAddress, types, localConstants, linkedAddressRemap);
                     var helper = isFloatStore ? $"Float{Bits(store.SizeBytes)}" : Bits(store.SizeBytes).ToString();
                     if (isFloatStore && store.SizeBytes == 4 && _nativeFprs?.Read(store.Source, paired: false) is { } native)

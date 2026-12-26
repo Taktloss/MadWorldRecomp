@@ -3,12 +3,25 @@
 
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 
 namespace {
 
 // Broadway Manual 12.2: FEX (bit 1) and VX (bit 2) are status summaries derived
 // from the other bits; mtfsf/mtfsfi cannot set them explicitly.
 constexpr uint32_t kFpscrReadOnlySummaryMask = 0x60000000u;
+
+// Only FPSCR[NI] reaches the host. Arithmetic always rounds to nearest, so a guest that selects another
+// mode in FPSCR[RN] gets wrong results: say so instead of ignoring it (STUBS.md).
+void ApplyFpscr(uint32_t fpscr) {
+    static thread_local uint32_t reported = 0;
+    const uint32_t rounding = fpscr & 3u;
+    if (rounding != 0 && (reported & (1u << rounding)) == 0) {
+        reported |= 1u << rounding;
+        std::fprintf(stderr, "[stub] FPSCR[RN]=%u requested; only round-to-nearest is implemented\n", rounding);
+    }
+    MkwApplyHostNiMode(fpscr);
+}
 
 double RoundNearestEven(double value) {
     const double floor_value = std::floor(value);
@@ -44,7 +57,7 @@ extern "C" void PPC_Mtfsf(uint32_t fieldMask, double source) {
     if (fieldMask == 0xFFu) {
         cpu->fpscr = (cpu->fpscr & kFpscrReadOnlySummaryMask) |
                      (incoming & ~kFpscrReadOnlySummaryMask);
-        MkwApplyHostNiMode(cpu->fpscr);
+        ApplyFpscr(cpu->fpscr);
         return;
     }
 
@@ -64,7 +77,7 @@ extern "C" void PPC_Mtfsf(uint32_t fieldMask, double source) {
 
         cpu->fpscr = (cpu->fpscr & ~mask) | (incoming & mask);
     }
-    MkwApplyHostNiMode(cpu->fpscr);
+    ApplyFpscr(cpu->fpscr);
 }
 
 extern "C" void PPC_Mtfsb1(uint32_t bit) {
@@ -79,7 +92,7 @@ extern "C" void PPC_Mtfsb1(uint32_t bit) {
 
     const uint32_t shift = 31u - bit;
     cpu->fpscr |= (1u << shift);
-    MkwApplyHostNiMode(cpu->fpscr);
+    ApplyFpscr(cpu->fpscr);
 }
 
 extern "C" void PPC_Mtfsb0(uint32_t bit) {
@@ -89,7 +102,7 @@ extern "C" void PPC_Mtfsb0(uint32_t bit) {
 
     const uint32_t shift = 31u - bit;
     cpu->fpscr &= ~(1u << shift);
-    MkwApplyHostNiMode(cpu->fpscr);
+    ApplyFpscr(cpu->fpscr);
 }
 
 extern "C" void PPC_Mtfsfi(uint32_t field, uint32_t value) {
@@ -103,7 +116,7 @@ extern "C" void PPC_Mtfsfi(uint32_t field, uint32_t value) {
     }
 
     cpu->fpscr = (cpu->fpscr & ~mask) | ((value & 0xFu) << shift);
-    MkwApplyHostNiMode(cpu->fpscr);
+    ApplyFpscr(cpu->fpscr);
 }
 
 extern "C" double PPC_Mffs() {

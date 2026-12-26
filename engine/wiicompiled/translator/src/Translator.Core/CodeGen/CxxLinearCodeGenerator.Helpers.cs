@@ -168,6 +168,7 @@ public sealed partial class CxxLinearCodeGenerator
         RepresentationEnvironment types,
         IReadOnlyDictionary<string, bool> localPaired)
     {
+        if (MovedWideScalar(value) is { } wide) return wide;
         var expression = ToExpression(value, types);
         return IsPairedFloatValue(value, localPaired)
             ? $"PPC_PsToScalarInline({expression})"

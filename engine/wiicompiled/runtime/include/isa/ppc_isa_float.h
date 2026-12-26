@@ -1038,6 +1038,11 @@ inline double PPC_PsFromScalarNoNiInline(double value)
     return PpcPackPairedInline(single, single);
 }
 
+inline double PpcReplacePs0Inline(double pair, float ps0)
+{
+    return PpcPackPairedInline(ps0, PpcGetPs1Inline(pair));
+}
+
 inline double PPC_PsToScalarInline(double value)
 {
     return static_cast<double>(PpcGetPs0Inline(value));

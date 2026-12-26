@@ -499,6 +499,7 @@ public sealed partial class CxxLinearCodeGenerator
                     RecordEmittedLocalLabel(label);
                     _activeResidency?.BeginBlock(block.Label);
                     _nativeFprs?.BeginBlock(blockIndex);
+                    ResetWideScalars();
                     body.AppendLine($"{label}:");
                     body.AppendLine("{");
                     if (!resumableBody && !emitStateFreeLeafVariant && linkedAddressRemap is null)
@@ -547,6 +548,7 @@ public sealed partial class CxxLinearCodeGenerator
                             {
                                 localPaired[reg] = true;
                             }
+                            ResetWideScalars();
                             RecordEmittedLocalLabel(continuationLabel);
                             body.AppendLine($"{continuationLabel}: ;");
                         }
@@ -604,6 +606,7 @@ public sealed partial class CxxLinearCodeGenerator
                             var depth = i <= stackFallbackEnd ? 2 : 1;
                             EmitInstruction(block.Label, directCallOrdinal, block.Instructions[i], body, bufferBaseLength, depth, cfg, labelNames, types, signature, localPaired, _guestAbiProvider, knownConstants, localConstants, linkedAddressRemap, nonReturningCallTargets, lrContinuationCallTargets, stackFacts, inlineGuestThunkStackBase, localFallthroughLr, guestAbiContracts, stateFreeAbiContracts, stateFreeCallSymbols, stateFreeCallSiteVariants, modOverridableCallTargets, shareLrContinuationDispatch, resumeLabelPairedStates, stackRanges,
                                 i > 0 ? block.Instructions[i - 1] as IrBinary : null);
+                            TrackWideScalars(block.Instructions[i]);
                         }
                         finally
                         {

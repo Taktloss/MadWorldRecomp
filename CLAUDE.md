@@ -23,9 +23,12 @@ Auftrag: `MadWorld-Recomp-Prompt.md`. Stand: `STATUS.md`. Reihenfolge: `PLAN.md`
 ```bash
 cd engine/wiicompiled/translator && dotnet build Translator.sln -c Release
 dotnet test tests/Translator.Tests/Translator.Tests.csproj -c Release --no-build
-python3 tools/make_function_map.py work/dtk/symbols.txt work/rzzp8p/MAP.txt
+python3 tools/make_function_map.py work/dtk/symbols.txt work/disc/sys/main.dol projects/rzzp8p/keine_funktionen.txt work/rzzp8p/MAP.txt
 dotnet engine/wiicompiled/translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll \
   translate-recursive 0x800062F0 --project projects/rzzp8p/recomp.yml
-python3 tools/compile_translated.py work/rzzp8p 10   # kompiliert alles, etwa 3 Minuten
+python3 tools/compile_translated.py work/rzzp8p 10 work/disc/files/dll/Rel/enemyRSO.rso 0x81200000   # alles, etwa 3 Minuten
+python3 tools/check_wide_paired.py work/disc/sys/main.dol work/rzzp8p/MAP.txt \
+  work/disc/files/dll/Rel/enemyRSO.rso 0x81200000 work/rzzp8p/generated/functions
+python3 -m unittest discover tools/tests             # Gegentests der Werkzeuge
 python3 tools/cputest/run.py work/cputest            # CPU-Vergleich mit Dolphin und qemu, etwa 15 s
 ```

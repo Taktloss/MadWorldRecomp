@@ -1,0 +1,16 @@
+# Werte in main.dol, die wie Codezeiger aussehen, aber keine fehlende Funktion bezeichnen.
+# Einzeln am Maschinencode und am Umfeld der Fundstelle geprueft (M1).
+80004380 Text "Metrowerks..." hinter memset in .init, kein Code
+800065EC Kopiertabelle _rom_copy_info in .init, von __init_data gelesen
+80006670 Tabelle _bss_init_info in .init, von __init_data gelesen
+802F901C Marke __DBVECTOR in einer Ausnahmeroutine, dient nur als Adresse zum Kopieren
+802F905C Ende-Marke __OSEVEnd (nop nach rfi) einer Ausnahmeroutine
+802FE7E4 Marke in OSDisable/OSRestoreInterrupts, dient nur dem Adressvergleich
+80301298 Ende-Marke __OSSystemCallVectorEnd (nop nach rfi)
+801D0EB0 Zufallstreffer in Bilddaten bei 805E969C
+80203010 Zufallstreffer in Bilddaten bei 805C8C24
+8020D050 Zufallstreffer in Bilddaten bei 805C5ADC
+80404040 Zufallstreffer in Bilddaten bei 805B8294
+804040C0 Zufallstreffer in Bilddaten bei 805BB29C
+80424000 Zufallstreffer in Bilddaten bei 80550FF0
+8040C008 Zufallstreffer in Bilddaten bei 80551310

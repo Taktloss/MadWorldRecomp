@@ -70,9 +70,12 @@ const TranslatedFunctionInfo* TranslatedFunctionRegistry::FindByAddressPtrSlow(u
     return found != registry.end() ? &found->second : nullptr;
 }
 void RuntimeCrash::FatalMissingGuestTarget(uint32_t target, CpuContext*) noexcept { Stop("fehlendes Ziel", target); }
+void ReportMissingIndirectJumpTarget(uint32_t target, CpuContext*) { Stop("fehlendes Sprungziel", target); }
+uint32_t FilterScnRendererPathMaskOption(uint32_t mask) noexcept { return mask; }
 void ShowRuntimeFatalPopup(std::string_view, std::string_view) { Stop("Laufzeitfehler", 0); }
 uint8_t* Memory::GetPointer(uint32_t address, size_t size) { return Ram(address, static_cast<uint32_t>(size)); }
 namespace MemoryInline {
+bool ResolveDeferredReads(uint32_t, size_t) { return true; }
 uint8_t Read8Slow(uint32_t a) { return Load<uint8_t>(a); }
 uint16_t Read16Slow(uint32_t a) { return Load<uint16_t>(a); }
 uint32_t Read32Slow(uint32_t a) { return Load<uint32_t>(a); }

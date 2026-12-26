@@ -1,0 +1,134 @@
+"""Gegentests fuer die Pruefwerkzeuge: Eingebaute Fehler muessen auffallen. Nur selbst erzeugte Daten.
+
+Aufruf: python3 -m unittest discover tools/tests
+"""
+import contextlib
+import io
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(TOOLS), str(TOOLS / "cputest")]
+import check_wide_paired  # noqa: E402
+import compile_translated  # noqa: E402
+import generate as g  # noqa: E402
+import make_function_map  # noqa: E402
+import run as cputest  # noqa: E402
+
+BLR = 0x4E800020
+
+
+def quiet(function, *arguments):
+    with contextlib.redirect_stdout(io.StringIO()) as text:
+        return function(*arguments), text.getvalue()
+
+
+class CompileTranslated(unittest.TestCase):
+    def project(self, folder, listed, translated):
+        root = Path(folder)
+        (root / "generated/functions").mkdir(parents=True)
+        (root / "MAP.txt").write_text("".join(f"{at:08x} f\n" for at in listed))
+        for at in translated:
+            (root / f"generated/functions/func_{at:08X}.cpp").write_text(f'extern "C" void func_{at:08X}() {{}}\n')
+        return root
+
+    def test_complete_project_passes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            code, text = quiet(compile_translated.main, self.project(folder, [0x80004000], [0x80004000]), 1)
+        self.assertEqual(code, 0, text)
+
+    def test_missing_function_is_reported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = self.project(folder, [0x80004000, 0x80004010], [0x80004000])
+            code, text = quiet(compile_translated.main, root, 1)
+        self.assertEqual(code, 1)
+        self.assertIn("80004010", text)
+
+
+class Module(unittest.TestCase):
+    def test_pointer_to_small_function_and_jump_table(self):
+        # 0x100: bctr-Funktion mit zwei Marken, 0x110: blr nur ueber Zeiger, 0x114: exportiert
+        text = [g.li(3, 0), 0x4E800420, BLR, BLR, BLR, BLR]
+        blob = bytearray(0x200)
+        struct.pack_into(">6I", blob, 0x100, *text)
+        struct.pack_into(">2I", blob, 8, 3, 0x60)
+        struct.pack_into(">6I", blob, 0x60, 0, 0, 0x100, 24, 0x118, 16)
+        relocations = [(0x118, 8), (0x11C, 12), (0x130, 16)]
+        struct.pack_into(">2I", blob, 0x30, 0x160, 12 * len(relocations))
+        for i, (at, addend) in enumerate(relocations): struct.pack_into(">3I", blob, 0x160 + 12 * i, at, 1 << 8 | 1, addend)
+        struct.pack_into(">2I", blob, 0x40, 0x190, 32)
+        struct.pack_into(">4I", blob, 0x190, 0, 0, 1, 0)
+        struct.pack_into(">4I", blob, 0x1A0, 0, 20, 1, 0)
+        self.assertEqual(compile_translated.module_functions(bytes(blob)), {0x100, 0x110, 0x114})
+
+
+class FunctionMap(unittest.TestCase):
+    def dol(self, code, data):
+        header = bytearray(0x100)
+        for slot, offset, address, words in ((0, 0x100, 0x80004000, code), (7, 0x100 + 4 * len(code), 0x80005000, data)):
+            for base, value in ((0, offset), (0x48, address), (0x90, 4 * len(words))): struct.pack_into(">I", header, base + 4 * slot, value)
+        return bytes(header) + struct.pack(f">{len(code) + len(data)}I", *code, *data)
+
+    LINES = ["main = .text:0x80004000; // type:function size:0x8"]
+
+    def test_function_behind_blr_is_added(self):
+        rows, extra, doubtful = make_function_map.function_map(self.LINES, self.dol([g.li(3, 0), BLR, BLR], [0x80004008]))
+        self.assertEqual((list(extra), doubtful), ([0x80004008], {}))
+        self.assertEqual(len(rows), 2)
+
+    def test_pointer_into_code_is_doubtful(self):
+        _, extra, doubtful = make_function_map.function_map(self.LINES, self.dol([g.li(3, 0), g.li(4, 0), BLR], [0x80004004]))
+        self.assertEqual((extra, list(doubtful)), ({}, [0x80004004]))
+
+
+class WidePaired(unittest.TestCase):
+    FMUL, MULS0 = g.a_form(63, 3, 1, 0, 2, 25), g.a_form(4, 4, 1, 0, 3, 12)
+
+    def test_same_block_is_tracked(self):
+        self.assertEqual(check_wide_paired.lost([self.FMUL, self.MULS0, BLR]), ([], [1]))
+
+    def test_value_from_another_block_is_reported(self):
+        branch = 16 << 26 | 12 << 21 | 8
+        self.assertEqual(check_wide_paired.lost([self.FMUL, branch, 0x60000000, self.MULS0, BLR]), ([3], [3]))
+
+    def test_single_factor_is_no_reader(self):
+        self.assertEqual(check_wide_paired.lost([g.a_form(59, 3, 1, 0, 2, 25), self.MULS0, BLR]), ([], []))
+
+
+class Excuse(unittest.TestCase):
+    TEST = {"kind": "f64", "name": "fadd/f64", "carry": False}
+    ROW = bytes(24)
+
+    def result(self, first, rest=0): return struct.pack(">8Q", first, rest, *[0] * 6)
+
+    def ask(self, reference, ours, twin, mode=1, test=None):
+        return cputest.excuse("dolphin", test or self.TEST, mode, self.ROW, reference, ours, None, twin)
+
+    def test_flushed_input_is_excused_only_with_ni(self):
+        a, b = self.result(1), self.result(2)
+        self.assertEqual(self.ask(a, b, b), "NI subnormal")
+        self.assertIsNone(self.ask(a, b, b, mode=0))
+
+    def test_other_deviation_with_subnormal_input_is_an_error(self):
+        self.assertIsNone(self.ask(self.result(1), self.result(3), self.result(2)))
+        self.assertIsNone(self.ask(self.result(1), self.result(3), None))
+
+    def test_nan_instead_of_number_is_an_error(self):
+        # Der frueher verdeckte fres-Fehler
+        self.assertIsNone(self.ask(self.result(0x47EFFFFFE0000000), self.result(0x7FF8000000000000), self.result(0x7FF0000000000000)))
+
+    def test_nan_does_not_hide_other_words(self):
+        nan = 0x7FF8000000000000
+        self.assertEqual(self.ask(self.result(nan), self.result(nan | 1 << 63), None, 0), "NaN-Bits")
+        self.assertIsNone(self.ask(self.result(nan), self.result(nan | 1 << 63, 5), None, 0))
+
+    def test_flushed_inputs_keep_the_sign(self):
+        row = struct.pack(">3Q", 0x800FFFFFFFFFFFFF, 0x0010000000000000, 1)
+        self.assertEqual(g.flushed("f64", row), struct.pack(">3Q", 1 << 63, 0x0010000000000000, 0))
+
+
+if __name__ == "__main__":
+    unittest.main()

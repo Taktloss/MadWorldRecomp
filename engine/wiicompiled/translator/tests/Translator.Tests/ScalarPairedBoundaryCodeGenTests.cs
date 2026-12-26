@@ -255,6 +255,46 @@ public class ScalarPairedBoundaryCodeGenTests
     }
 
     [Fact]
+    public void PairedMultiplyKeepsAllBitsOfADoubleMultiplier()
+    {
+        // The shape of a vector normalisation: double factor, ps_sel, ps_muls0.
+        var code = Emit(
+            new IrBinary("f3", IrValue.Register("f6"), IrValue.Register("f7"), "mul"),
+            new IrCall("f3", "PPC_PsSel", new[]
+            {
+                IrValue.Register("f3"), IrValue.Register("f4"), IrValue.Register("f5")
+            }),
+            new IrCall("f0", "PPC_PsMuls0", new[] { IrValue.Register("f1"), IrValue.Register("f3") }));
+
+        Assert.Matches(@"const double (wide_ps0_\d+) = \(.* >= -0\.0 \? f3\.d : .*\);", code);
+        Assert.Matches(@"PpcFmulsInline\(.*, wide_ps0_\d+\)", code);
+    }
+
+    [Fact]
+    public void ScalarArithmeticAfterAPairedMoveKeepsAllBits()
+    {
+        var code = Emit(
+            new IrBinary("f3", IrValue.Register("f6"), IrValue.Register("f7"), "mul"),
+            new IrCall("f3", "PPC_PsNeg", new[] { IrValue.Register("f3") }),
+            new IrBinary("f0", IrValue.Register("f3"), IrValue.Register("f1"), "add"),
+            new IrCall("f2", "PPC_Fmuls", new[] { IrValue.Register("f3"), IrValue.Register("f3") }));
+
+        Assert.Matches(@"wide_ps0_\d+ \+ ", code);
+        Assert.Matches(@"PpcFmulsInline\(wide_ps0_\d+, wide_ps0_\d+\)", code);
+    }
+
+    [Fact]
+    public void SinglePrecisionFactorKeepsThePackedPath()
+    {
+        var code = Emit(
+            new IrCall("f3", "PPC_Fmuls", new[] { IrValue.Register("f6"), IrValue.Register("f7") }),
+            new IrCall("f0", "PPC_PsMuls0", new[] { IrValue.Register("f1"), IrValue.Register("f3") }));
+
+        Assert.DoesNotContain("wide_ps0", code, StringComparison.Ordinal);
+        Assert.DoesNotContain("PpcPackPairedInline", code, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ContextHelpersSeeContextWritesAndTheirOwnChangesAreRead()
     {
         // ctx is restrict-qualified; the helper reaches the same object through another pointer.

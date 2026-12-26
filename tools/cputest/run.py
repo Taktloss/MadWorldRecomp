@@ -23,7 +23,8 @@ import generate  # noqa: E402
 
 RUNTIME = ROOT / "engine/wiicompiled/runtime"
 CLI = ROOT / "engine/wiicompiled/translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll"
-FLAGS = ["-std=c++20", "-O2", "-march=x86-64-v3", "-fno-fast-math", "-ffp-contract=off", "-fno-slp-vectorize", "-w"]
+FLAGS = ["-std=c++20", "-O2", "-march=x86-64-v3", "-fno-fast-math", "-ffp-contract=off", "-fdenormal-fp-math=dynamic",
+         "-fno-slp-vectorize", "-w"]
 DOLPHIN = "org.DolphinEmu.dolphin-emu"
 
 
@@ -105,7 +106,7 @@ RULES = {
     "addme/subfme": "Dolphins Interpreter verliert den Uebertrag von b+CA; qemu rechnet wie wir",
     "fmsubs": "Dolphin rundet das Zwischenergebnis eines winzigen Produkts weg; qemu rechnet wie wir",
     "Dolphin wie wir": "qemu bildet Gekko-Eigenheiten nicht nach (Schaetzwerte, 25-Bit-Faktor, Division durch 0)",
-    "NI subnormal": "NI=1 und subnormale Eingabe: wir werten sie als 0; Verhalten der Hardware ungeprueft",
+    "NI subnormal": "NI=1 und subnormale Eingabe: jeder Ergebniswert ist genau der von Dolphin mit dieser Eingabe oder mit 0 an ihrer Stelle; Hardware ungeprueft",
     "NI Rundung": "NI=1, Ergebnis genau auf der kleinsten normalen Zahl: wir liefern 0; Hardware ungeprueft",
 }
 
@@ -128,17 +129,17 @@ def same_but_nan(kind, a, b):
     """Gleich bis auf die Bits von NaN; Woerter ausserhalb der Gleitkommaergebnisse muessen exakt stimmen."""
     if kind in ("f64", "f32", "f64x6"):
         size, view, nan = (48 if kind == "f64x6" else 8), doubles, nan64
-    elif kind in ("pair", "pair6", "store", "raw"):
-        size, view, nan = {"pair": 64, "pair6": 48}.get(kind, 8), words, nan32
+    elif kind in ("pair", "pair6", "mix", "store", "raw"):
+        size, view, nan = {"pair": 64, "pair6": 48, "mix": 48}.get(kind, 8), words, nan32
     else:
         return False
     return a[size:] == b[size:] and all(x == y or nan(x) and nan(y) for x, y in zip(view(a[:size]), view(b[:size])))
 
 
-def excuse(against, test, mode, row, reference, ours, other):
+def excuse(against, test, mode, row, reference, ours, other, twin):
     kind, name = test["kind"], test["name"]
     if same_but_nan(kind, reference, ours): return "NaN-Bits"
-    if name.startswith("psq_st_") and "_f32_" not in name and any(map(nan32, words(row)[:2])): return "NaN quantisiert"
+    if name.startswith(("psq_st_", "psq_stu_", "psq_stx_", "psq_stux_")) and "_f32_" not in name and any(map(nan32, words(row)[:2])): return "NaN quantisiert"
     if name.startswith(("fctiw/", "fctiwz/")) and reference[4:] == ours[4:]: return "fctiw oben"
     if other is not None and (other == ours or same_but_nan(kind, other, ours)):
         if against == "qemu":
@@ -146,9 +147,12 @@ def excuse(against, test, mode, row, reference, ours, other):
         elif test["carry"]: return "addme/subfme"
         elif name.startswith(("fmsubs/", "fnmsubs/")): return "fmsubs"
     if mode == 1:
-        if kind in ("f64", "f32", "f64x6"): tiny = any(0 < v & (1 << 63) - 1 < 1 << 52 for v in doubles(row))
-        else: tiny = kind != "int" and any(0 < v & 0x7FFFFFFF < 0x800000 for v in words(row))
-        if tiny: return "NI subnormal"
+        # Je Ergebniswert: Kopierbefehle reichen die subnormale Zahl unveraendert durch, Rechnen und Vergleichen nicht.
+        size = 8 if kind in ("f64", "f32", "f64x6") else 4
+        if twin is not None and all(
+                (part := ours[at:at + size]) in (reference[at:at + size], twin[at:at + size]) or
+                any(same_but_nan(kind, whole[:at] + part + whole[at + size:], whole) for whole in (reference, twin))
+                for at in range(0, len(ours), size)): return "NI subnormal"
         if kind in ("f64", "f32") and reference[8:] == ours[8:]:
             a, b = doubles(reference[:8])[0], doubles(ours[:8])[0]
             if a ^ b == 0x3810000000000000 and b << 1 & (1 << 64) - 1 == 0: return "NI Rundung"
@@ -159,6 +163,7 @@ def compare(name, reference, ours, tests, select, rows_of, second=None):
     bad, checked, position, allowed = collections.OrderedDict(), 0, 0, collections.Counter()
     for test in tests:
         for mode in range(test["modes"]):
+            block = position
             for row in range(test["count"]):
                 at, position = position, position + generate.RECORD
                 if not select(test, mode): continue
@@ -167,7 +172,9 @@ def compare(name, reference, ours, tests, select, rows_of, second=None):
                 if a == b: continue
                 other = second[at:at + generate.RECORD] if second and test["qemu"] and mode == 0 else None
                 source = rows_of(test, row)
-                rule = excuse(name, test, mode, source, a, b, other)
+                at = block + test["twins"][row] * generate.RECORD
+                twin = reference[at:at + generate.RECORD] if test["twins"][row] != row else None
+                rule = excuse(name, test, mode, source, a, b, other, twin)
                 if rule: allowed[rule] += 1
                 else: bad.setdefault((test["name"], mode), []).append((source, a, b))
     failures = sum(map(len, bad.values()))

@@ -237,7 +237,12 @@ endif()
 
 # The translator's explicit float casts are PPC single-precision rounding points.
 # Fast-math may erase them and change guest-visible integer conversions.
+# FPSCR[NI] switches MXCSR FTZ/DAZ at run time. Without "dynamic", Clang assumes IEEE subnormals and
+# may turn a bit test for zero into a floating-point compare, which DAZ then answers differently.
 set(MKW_TRANSLATED_PPC_FP_OPTIONS -fno-fast-math -ffp-contract=off)
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    list(APPEND MKW_TRANSLATED_PPC_FP_OPTIONS -fdenormal-fp-math=dynamic)
+endif()
 
 set(MKW_PPC_SEMANTIC_RUNTIME_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/src/ppc_helpers.cpp"

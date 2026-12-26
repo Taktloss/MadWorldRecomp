@@ -131,6 +131,62 @@ def quantized_ops():
                 yield f"psq_st_{tag}_{scale}_{w}", "store", setup + [psq(60, 1, 4, w, 3, 0)]
 
 
+def moved_psq(op, xo, f, a, b, w, i): return op << 26 | f << 21 | a << 16 | b << 11 | w << 10 | i << 7 | xo << 1
+
+
+def indexed_quantized_ops():
+    """psq_lx/lux/lu und psq_stx/stux/stu. Der Zuwachs des Basisregisters landet in Wort 3 bzw. 2."""
+    for kind, tag in ((0, "f32"), (4, "u8"), (5, "u16"), (6, "s8"), (7, "s16")):
+        setup = [lis(10, 0x0800 | kind), ori(10, 0x0800 | kind), mtspr(912 + 3, 10), li(10, 8)]
+        for w in (0, 1):
+            low, high, moved = d_form(14, 5, 3, -8), d_form(14, 5, 4, -8), x_form(31, 9, 3, 5, 40)
+            yield f"psq_lx_{tag}_{w}", "load", setup + [low, moved_psq(4, 6, 4, 5, 10, w, 3)]
+            yield f"psq_lux_{tag}_{w}", "load", setup + [low, moved_psq(4, 38, 4, 5, 10, w, 3), moved, stw(9, 12, 4)]
+            yield f"psq_lu_{tag}_{w}", "load", setup + [low, psq(57, 4, 5, w, 3, 8), moved, stw(9, 12, 4)]
+            moved = x_form(31, 9, 4, 5, 40)
+            yield f"psq_stx_{tag}_{w}", "store", setup + [high, moved_psq(4, 7, 1, 5, 10, w, 3)]
+            yield f"psq_stux_{tag}_{w}", "store", setup + [high, moved_psq(4, 39, 1, 5, 10, w, 3), moved, stw(9, 8, 4)]
+            yield f"psq_stu_{tag}_{w}", "store", setup + [high, psq(61, 1, 5, w, 3, 8), moved, stw(9, 8, 4)]
+
+
+def memory_ops():
+    """Zugriffe mit Index und mit Rueckschreiben. r3 zeigt auf acht Eingabeworte, r4 auf 64 Byte Ausgabe."""
+    delta = lambda base: [x_form(31, 9, base, 5, 40), stw(9, 60, 4)]
+    for name, plain, update, form in (("lwz", 23, 55, 33), ("lbz", 87, 119, 35), ("lhz", 279, 311, 41), ("lha", 343, 375, 43),
+                                      ("lfs", 535, 567, 49), ("lfd", 599, 631, 51)):
+        show = [stfd(8, 0, 4)] if name.startswith("lf") else [stw(8, 0, 4)]
+        yield f"{name}x", [li(10, 8), x_form(31, 8, 3, 10, plain)] + show
+        yield f"{name}x_ra0", [d_form(14, 10, 3, 8), x_form(31, 8, 0, 10, plain)] + show
+        yield f"{name}ux", [d_form(14, 5, 3, 16), li(10, -4), x_form(31, 8, 5, 10, update)] + show + delta(3)
+        yield f"{name}u", [d_form(14, 5, 3, 16), d_form(form, 8, 5, -8)] + show + delta(3)
+    for name, plain, update, form in (("stw", 151, 183, 37), ("stb", 215, 247, 39), ("sth", 407, 439, 45),
+                                      ("stfs", 663, 695, 53), ("stfd", 727, 759, 55)):
+        load = [lfd(8, 0, 3)] if name == "stfd" else [d_form(48, 8, 3, 0)] if name == "stfs" else [lwz(8, 0, 3)]
+        yield f"{name}x", load + [li(10, 9 if name == "stb" else 8), x_form(31, 8, 4, 10, plain)]
+        yield f"{name}ux", load + [d_form(14, 5, 4, 16), li(10, -8), x_form(31, 8, 5, 10, update)] + delta(4)
+        yield f"{name}u", load + [d_form(14, 5, 4, 16), d_form(form, 8, 5, 8)] + delta(4)
+    for first in (25, 29, 31):
+        save, restore = [d_form(47, first, 4, 28)], [d_form(46, first, 4, 28)]
+        move = [d_form(14, r, r, 1) for r in range(first, 32)]
+        yield f"lmw_stmw_{first}", save + [d_form(46, first, 3, 0)] + move + [d_form(47, first, 4, 0)] + restore + \
+            [li(8, 0)] + [stw(8, 28 + 4 * k, 4) for k in range(32 - first)]
+    copy = [word for at in range(0, 32, 4) for word in (lwz(8, at, 3), stw(8, at, 4), stw(8, at + 32, 4))]
+    yield "dcbz", copy + [li(10, 40), x_form(31, 0, 4, 10, 1014)]
+    yield "bdnz", [li(8, 0), li(10, 7), mtspr(9, 10), lwz(7, 0, 3), x_form(31, 8, 8, 7, 266), d_form(7, 7, 7, 3),
+                   16 << 26 | 16 << 21 | 0xFFF8, stw(8, 0, 4), mfspr(8, 9), stw(8, 4, 4)]
+    yield "bdz", [li(8, 1), lwz(10, 0, 3), ori(10, 1), mtspr(9, 10), 16 << 26 | 18 << 21 | 8, li(8, 2), stw(8, 0, 4)]
+    yield "b", [li(8, 1), 18 << 26 | 12, li(8, 2), stw(8, 4, 4), stw(8, 0, 4)]
+    # FPSCR lesen und schreiben. Nur Rundungsart 0: andere kann die Laufzeit nicht (siehe STUBS.md).
+    for mode in range(1):
+        bits = [x_form(63, 30 + k, 0, 0, 38 if mode >> (1 - k) & 1 else 70) for k in (0, 1)]
+        reset = [x_form(63, 30, 0, 0, 70), x_form(63, 31, 0, 0, 70)]
+        work = [d_form(48, 1, 3, 0), d_form(48, 2, 3, 4), a_form(63, 4, 1, 2, 0, 21), a_form(59, 5, 1, 0, 2, 25), x_form(63, 6, 0, 1, 14)]
+        show = [stfd(4, 0, 4), stfd(5, 8, 4), stfd(6, 16, 4), li(8, 0), stw(8, 16, 4)]
+        yield f"runden_{mode}", bits + work + reset + show
+        yield f"runden_mtfsf_{mode}", [x_form(63, 7, 0, 0, 583)] + bits + [x_form(63, 8, 0, 0, 583), 63 << 26 | 0xFF << 17 | 7 << 11 | 711 << 1] + work + \
+            [63 << 26 | 0xFF << 17 | 8 << 11 | 711 << 1, a_form(59, 9, 1, 0, 2, 25), stfd(9, 24, 4)] + reset + show
+
+
 # --- Zufaellige Folgen ---------------------------------------------------------------------------
 def integer_sequence(rng):
     def reg(): return rng.randrange(5, 13)
@@ -169,6 +225,23 @@ def paired_sequence(rng):
         elif kind == 3: word = x_form(4, reg(), reg(), reg(), rng.choice((528, 560, 592, 624)))
         elif kind == 4: word = x_form(4, reg(), 0, reg(), rng.choice((40, 72, 136, 264)))
         else: word = a_form(59, reg(), reg(), reg(), reg(), rng.choice((29, 28, 30, 31)))  # einfach, setzt beide Haelften
+        code.append(word)
+    return code
+
+
+def mixed_sequence(rng):
+    """Double-Befehle, deren Ergebnis in Paired-Befehle fliesst. Nur Befehle, deren ps0 nicht von ps1 abhaengt:
+    ps1 ist nach einem Double-Befehl laut Handbuch nicht festgelegt."""
+    def reg(): return rng.randrange(1, 7)
+    code = []
+    for _ in range(12):
+        kind = rng.randrange(6)
+        if kind == 0: word = a_form(63, reg(), reg(), reg(), 0, rng.choice((20, 21)))
+        elif kind == 1: word = a_form(63, reg(), reg(), 0, reg(), 25)
+        elif kind == 2: word = a_form(rng.choice((59, 63)), reg(), reg(), reg(), reg(), rng.choice((28, 29, 30, 31)))
+        elif kind == 3: word = a_form(4, reg(), reg(), *rng.choice(((reg(), 0, 20), (reg(), 0, 21), (0, reg(), 25), (0, reg(), 12))))
+        elif kind == 4: word = a_form(4, reg(), reg(), reg(), reg(), rng.choice((28, 29, 30, 31, 14, 23, 23)))
+        else: word = x_form(4, reg(), 0, reg(), rng.choice((40, 72, 136, 264)))
         code.append(word)
     return code
 
@@ -217,7 +290,21 @@ def random_f64(rng):
     return rng.getrandbits(1) << 63 | exponent << 52 | rng.getrandbits(52)
 
 
+FLOAT_KINDS = {"f64": "Q", "f64x6": "Q", "pair": "I", "store": "I", "pair6": "I", "mix": "I"}
+
+
+def flushed(kind, row):
+    """Dieselbe Eingabe mit subnormalen Zahlen als vorzeichenrichtiger 0."""
+    code = FLOAT_KINDS.get(kind)
+    if not code: return row
+    sign, smallest = (1 << 63, 1 << 52) if code == "Q" else (1 << 31, 1 << 23)
+    values = struct.unpack(f">{len(row) // struct.calcsize(code)}{code}", row)
+    return struct.pack(f">{len(values)}{code}", *(v & sign if v & (sign - 1) < smallest else v for v in values))
+
+
 def vectors(kind, rng):
+    if kind == "mem":
+        return [struct.pack(">8I", *(rng.choice(INTS + F32) if rng.random() < 0.5 else random_f32(rng, True) for _ in range(8))) for _ in range(40)]
     if kind == "int":
         rows = [(a, b, INTS[(i * 7 + j) % len(INTS)], (i + j) % 2 << 29 | (i % 3 == 0) << 31)
                 for i, a in enumerate(INTS) for j, b in enumerate(INTS) if (i * 5 + j) % 4 == 0]
@@ -244,7 +331,7 @@ def vectors(kind, rng):
     if kind == "int8":
         return [struct.pack(">8I", *(rng.choice(INTS) if rng.random() < 0.5 else rng.getrandbits(32) for _ in range(8)))
                 + struct.pack(">I4x", rng.getrandbits(1) << 29) for _ in range(12)]
-    if kind == "pair6":
+    if kind in ("pair6", "mix"):
         return [struct.pack(">12I", *(random_f32(rng, True) if rng.random() < 0.9 else rng.choice(F32) for _ in range(12)))
                 for _ in range(12)]
     if kind == "f64x6":
@@ -270,6 +357,11 @@ def frame(kind, body):
     elif kind == "int8":
         pre = [lwz(0, 32, 3), mtspr(XER, 0), li(0, 0), mtcr(0)] + [lwz(5 + i, i * 4, 3) for i in range(8)]
         post = [stw(5 + i, i * 4, 4) for i in range(8)] + [mfspr(0, XER), stw(0, 32, 4), mfcr(0), stw(0, 36, 4)]
+    elif kind == "mem":
+        pre, post = [], []
+    elif kind == "mix":
+        pre = [psq(56, f, 3, 0, 0, (f - 1) * 8) for f in range(1, 7)]
+        post = [word for f in range(1, 7) for word in (x_form(63, f, 0, f, 12), psq(60, f, 4, 1, 0, (f - 1) * 8))]
     elif kind == "pair6":
         pre = [psq(56, f, 3, 0, 0, (f - 1) * 8) for f in range(1, 7)]
         post = [psq(60, f, 4, 0, 0, (f - 1) * 8) for f in range(1, 7)]
@@ -290,11 +382,17 @@ def caller(base, targets):
 
 def build():
     rng = random.Random(20261226)
-    code, tests, tables, data = [], [], {}, bytearray()
+    code, tests, tables, twins, data = [], [], {}, {}, bytearray()
 
     def table(kind):
         if kind not in tables:
             rows = vectors(kind, rng)
+            known = {row: at for at, row in enumerate(rows)}
+            for row in list(rows):
+                if flushed(kind, row) not in known:
+                    known[flushed(kind, row)] = len(rows)
+                    rows.append(flushed(kind, row))
+            twins[kind] = [known[flushed(kind, row)] for row in rows]
             tables[kind] = (DATA + len(data), len(rows), len(rows[0]))
             data.extend(b"".join(rows))
             data.extend(bytes(-len(data) % 32))
@@ -305,7 +403,7 @@ def build():
         code.extend(words)
         rows, count, stride = table(kind)
         tests.append(dict(name=name, kind=kind, address=address, rows=rows, count=count, stride=stride,
-                          qemu=qemu, modes=2 if both_modes else 1,
+                          qemu=qemu, modes=2 if both_modes else 1, twins=twins[kind],
                           carry=any(n in name for n in ("addme", "subfme")) or
                           any(w >> 26 == 31 and w >> 1 & 511 in (232, 234) for w in words)))
         return address
@@ -318,11 +416,20 @@ def build():
             singles[f"{name}/{kind}"] = add(f"{name}/{kind}", kind, frame(kind, body), True, True)
     for name, body in paired_ops():
         singles[name] = add(name, "pair", frame("pair", body), False, True)
-    for name, way, body in quantized_ops():
+    for name, body in memory_ops():
+        singles[name] = add(name, "mem", frame("mem", body), True, False)
+    for index, target in enumerate(("lwzx", "stmw", "bdnz", "stbux")):
+        address = singles["lmw_stmw_25" if target == "stmw" else target]
+        load = [lis(12, address >> 16), ori(12, address & 0xFFFF), mtspr(9, 12)]
+        add(f"bctr_{index}", "mem", load + [0x4E800420], True, False)
+        add(f"bctrl_{index}", "mem", [0x9421FFF0, 0x7C0802A6, stw(0, 20, 1)] + load +
+            [0x4E800421, lwz(0, 20, 1), 0x7C0803A6, 0x38210010, BLR], True, False)
+    for name, way, body in (*quantized_ops(), *indexed_quantized_ops()):
         kind = "raw" if way == "load" else "store"
         add(name, kind, frame(kind, body), False, True)
     for index in range(260): add(f"folge_int_{index}", "int8", frame("int8", integer_sequence(rng)), True, False)
     for index in range(160): add(f"folge_ps_{index}", "pair6", frame("pair6", paired_sequence(rng)), False, True)
+    for index in range(200): add(f"folge_mix_{index}", "mix", frame("mix", mixed_sequence(rng)), False, False)
     for index in range(120): add(f"folge_fp_{index}", "f64x6", frame("f64x6", scalar_sequence(rng)), True, True)
     for kind, names in (("int", [n for n, _ in integer_ops() if not n.startswith(("l", "div"))]), ("pair", [n for n, _ in paired_ops()])):
         for index in range(40):

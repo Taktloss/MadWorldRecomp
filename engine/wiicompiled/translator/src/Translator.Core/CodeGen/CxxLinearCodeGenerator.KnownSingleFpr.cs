@@ -601,6 +601,7 @@ public sealed partial class CxxLinearCodeGenerator
 
     private static string? SingleOperand(IrValue value, string scalar, IReadOnlyDictionary<string, bool> localPaired)
     {
+        if (MovedWideScalar(value) is not null) return null;
         if (IsPairedFloatValue(value, localPaired))
         {
             var pair = _nativeFprs?.Read(value, paired: true);
@@ -614,5 +615,5 @@ public sealed partial class CxxLinearCodeGenerator
 
     private static bool IsKnownSingleOperand(IrValue value, IReadOnlyDictionary<string, bool> localPaired) =>
         _knownSingleFprsBefore.IsSingle(value) ||
-        (_knownSingleFprsBefore.IsPaired(value) && IsPairedFloatValue(value, localPaired));
+        (MovedWideScalar(value) is null && _knownSingleFprsBefore.IsPaired(value) && IsPairedFloatValue(value, localPaired));
 }

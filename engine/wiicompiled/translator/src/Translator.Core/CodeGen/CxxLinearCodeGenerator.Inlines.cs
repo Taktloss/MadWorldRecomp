@@ -76,6 +76,8 @@ public sealed partial class CxxLinearCodeGenerator
         if (string.IsNullOrWhiteSpace(target))
             return false;
 
+        if (TryEmitWidePaired(call, sb, pad, types, localPaired)) return true;
+
         // Get destination if any
         var hasDest = !string.IsNullOrWhiteSpace(call.Destination);
         var dest = hasDest ? ToDestination(call.Destination!, types) : null;
