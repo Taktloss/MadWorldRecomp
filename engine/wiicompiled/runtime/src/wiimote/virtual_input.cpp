@@ -88,6 +88,11 @@ VirtualInputSource::VirtualInputSource() {
             m_script.push_back({at, UINT64_MAX, 0, static_cast<uint32_t>(std::strtoul(entry.c_str() + colon + 6, nullptr, 16))});
             continue;
         }
+        if (colon != std::string::npos && entry.compare(colon + 1, std::string::npos, "ENDTUTORIAL") == 0) {
+            const auto at = static_cast<uint64_t>(std::strtod(entry.c_str(), nullptr) * 1e6);
+            m_script.push_back({at, UINT64_MAX, 0, DebugRooms::kEndTutorial});
+            continue;
+        }
         const auto name = colon == std::string::npos ? kNames.end()
                                                      : kNames.find(entry.substr(colon + 1, slash == std::string::npos ? slash : slash - colon - 1));
         if (name == kNames.end()) {

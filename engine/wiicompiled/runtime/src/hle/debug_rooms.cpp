@@ -5,6 +5,7 @@
 #include "runtime_log.h"
 
 #include <atomic>
+#include <utility>
 
 namespace DebugRooms {
 namespace {
@@ -14,9 +15,59 @@ constexpr uint32_t kGameState = kGame + 0xBCu; // 0 loads a room, 1 runs it, 2 l
 constexpr uint32_t kGameRoom = kGame + 0xC0u;
 constexpr uint32_t kChangeRoom = 0x80200A10u; // (game, room, argument), used by the world map as well
 constexpr uint32_t kRoomTable = 0x805A3A98u;  // id, id, constructor, flags, name
+// The room keeps its tasks in a list. The tutorial of room 104 (cTutorial) creates one lesson after another
+// as its child, waits until it is closed and starts the real level after the last one (801380DC).
+constexpr uint32_t kRoomObject = 0x80615E28u, kFirstTask = 0x4C;
+constexpr uint32_t kTaskClass = 0x18, kTaskParent = 0x28, kTaskNext = 0x2C, kTaskClosed = 0x39;
+constexpr uint32_t kTutorialClass = 0x805A524Cu;
+constexpr uint32_t kFirstLesson = 0x805A52BCu, kLastLesson = 0x805A549Cu; // cItemPick to cBasicOperation
+constexpr uint32_t kFirstTask104 = 0x805A527Cu; // cGetPoint: 200,000 points, with real enemies. This one stays.
+constexpr uint32_t kCloseMethod = 0x10;
+// The tutorial starts with scoring and its display switched off. The combo lesson switches them on again.
+constexpr uint32_t kDisplayFlags = 0x80697E38u, kSceneFlags = 0x80697E4Cu, kNoScore = 0x26;
+constexpr uint32_t kClearDisplayFlag = 0x8006F40Cu, kClearSceneFlag = 0x8005BAE0u; // (flags, number)
 constexpr uint32_t kRoomEntry = 20, kMaxRooms = 64;
 
 std::atomic<uint32_t> g_request{0};
+bool g_endingTutorial = false; // main loop only
+
+template <typename Match> uint32_t FindTask(Match match) {
+    const uint32_t room = Memory::Read32(kRoomObject);
+    uint32_t task = room != 0 ? Memory::Read32(room + kFirstTask) : 0;
+    for (int left = 256; task != 0 && left > 0; --left, task = Memory::Read32(task + kTaskNext)) {
+        if (Memory::Read8(task + kTaskClosed) == 0 && match(task, Memory::Read32(task + kTaskClass))) return task;
+    }
+    return 0;
+}
+
+uint32_t FindTutorial() {
+    return FindTask([](uint32_t, uint32_t type) { return type == kTutorialClass; });
+}
+
+// Closes the running lesson the way the game does. The tutorial then goes on by itself.
+void CloseLesson(CpuContext* cpu) {
+    const uint32_t tutorial = Current() == kTutorialRoom ? FindTutorial() : 0;
+    if (tutorial == 0 || FindTask([](uint32_t, uint32_t type) { return type == kFirstTask104; }) != 0) {
+        g_endingTutorial = false;
+        for (const auto& [function, flags] : {std::pair{kClearDisplayFlag, kDisplayFlags}, {kClearSceneFlag, kSceneFlags}}) {
+            CpuContext call = *cpu;
+            call.gpr[3] = flags;
+            call.gpr[4] = kNoScore;
+            InvokeIndirectCpu(function, &call);
+        }
+        RT_LOGF(RT_TAG_OS, "debug: no more lessons\n");
+        return;
+    }
+    const uint32_t lesson = FindTask([tutorial](uint32_t task, uint32_t type) {
+        return type >= kFirstLesson && type <= kLastLesson && Memory::Read32(task + kTaskParent) == tutorial;
+    });
+    if (lesson == 0) return;
+    const uint32_t type = Memory::Read32(lesson + kTaskClass);
+    RT_LOGF(RT_TAG_OS, "debug: closing lesson %08X\n", type);
+    CpuContext call = *cpu;
+    call.gpr[3] = lesson;
+    InvokeIndirectCpu(Memory::Read32(type + kCloseMethod), &call);
+}
 
 std::string Text(uint32_t address) {
     std::string text;
@@ -46,8 +97,15 @@ uint32_t Current() { return Memory::Read32(kGameRoom); }
 void Request(uint32_t id) { g_request.store(id); }
 
 void Service(CpuContext* cpu) {
-    if (g_request.load() == 0 || Memory::Read32(kGameState) != 1) return;
+    if ((g_request.load() == 0 && !g_endingTutorial) || Memory::Read32(kGameState) != 1) return;
+    if (g_endingTutorial) CloseLesson(cpu);
+    if (g_request.load() == 0) return;
     const uint32_t id = g_request.exchange(0);
+    if (id == kEndTutorial) {
+        g_endingTutorial = Current() == kTutorialRoom && FindTutorial() != 0;
+        RT_LOGF(RT_TAG_OS, "debug: end tutorial%s\n", g_endingTutorial ? "" : " ignored, there is none");
+        return;
+    }
     bool known = false;
     for (const Room& room : List()) known |= room.id == id;
     RT_LOGF(RT_TAG_OS, "debug: room %X -> %X%s\n", Current(), id, known ? "" : " ignored, no such room");

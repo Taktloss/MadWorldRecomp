@@ -1983,6 +1983,11 @@ float DrawTopBar() {
         ImGui::TextUnformatted("Jump to a level (for testing, progress in the current one is lost)");
         ImGui::Separator();
         const uint32_t current = DebugRooms::Current();
+        if (ImGui::MenuItem("End the tutorial", nullptr, false, current == DebugRooms::kTutorialRoom)) {
+            DebugRooms::Request(DebugRooms::kEndTutorial);
+            SetTopBarVisible(false);
+        }
+        ImGui::Separator();
         for (const DebugRooms::Room& room : DebugRooms::List()) {
             char label[64];
             std::snprintf(label, sizeof(label), "%03X  %s", room.id, room.name.c_str());

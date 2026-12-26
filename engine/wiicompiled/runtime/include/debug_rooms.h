@@ -15,6 +15,10 @@ struct Room {
     std::string name; // from the game's own table
 };
 
+constexpr uint32_t kTutorialRoom = 0x104;
+// Request() with this instead of a room ends the tutorial of the first level the way the game does.
+constexpr uint32_t kEndTutorial = 1;
+
 std::vector<Room> List();
 uint32_t Current(); // 0 before the game has started
 void Request(uint32_t id);
