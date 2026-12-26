@@ -1503,10 +1503,8 @@ extern "C" double PPC_Fsqrt(double value);
 
 extern "C" inline double PPC_Fres(double value)
 {
-    // The generated paired/scalar boundary presents fres as a packed input and
-    // expects its architecturally replicated single result in the same format.
-    const float result = static_cast<float>(
-        PpcApproximateReciprocalInline(static_cast<double>(PpcGetPs0Inline(value))));
+    // fres reads the full double in frB and replicates its single result in both lanes.
+    const float result = static_cast<float>(PpcApproximateReciprocalInline(value));
     return PpcPackPairedInline(result, result);
 }
 

@@ -435,8 +435,16 @@ public sealed partial class CxxLinearCodeGenerator
             case "PPC_PSMR":
                 // ps_mr owns both lanes; do not lower it through the scalar
                 // IrAssign path used by fmr.
+                // A value known to be scalar in this block has no packed second lane yet;
+                // an unknown live-in keeps its raw bits.
                 if (hasDest)
-                    EmitPairedResult(GetArg(0));
+                {
+                    var moved = call.Arguments[0];
+                    var scalar = !IsPairedFloatValue(moved, localPaired) &&
+                        (_knownSingleFprsBefore.IsSingle(moved) ||
+                         (moved.RegisterName is { } name && localPaired.ContainsKey(GetRegisterBaseName(name))));
+                    EmitPairedResult(scalar ? WrapForPaired(0) : GetArg(0));
+                }
                 return true;
 
             case "PPC_PSCMPO0":

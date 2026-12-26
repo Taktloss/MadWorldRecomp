@@ -206,6 +206,65 @@ public class ScalarPairedBoundaryCodeGenTests
     }
 
     [Fact]
+    public void PairedMoveOfScalarResultFillsBothLanes()
+    {
+        var code = Emit(
+            new IrCall("f1", "PPC_Fmadd", new[]
+            {
+                IrValue.Register("f3"), IrValue.Register("f4"), IrValue.Register("f5")
+            }),
+            new IrCall("f2", "PPC_PsMr", new[] { IrValue.Register("f1") }));
+
+        Assert.Contains("PPC_PsFromScalarInline(f1.d)", code, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PairedMoveOfSingleResultFillsBothLanes()
+    {
+        var code = Emit(
+            new IrCall("f1", "PPC_Fmadds", new[]
+            {
+                IrValue.Register("f3"), IrValue.Register("f4"), IrValue.Register("f5")
+            }),
+            new IrCall("f2", "PPC_PsMr", new[] { IrValue.Register("f1") }));
+
+        Assert.Contains("PPC_PsFromScalarInline(", code, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DoubleStoreOfPairedResultWritesPs0AsDouble()
+    {
+        var code = Emit(
+            new IrCall("f2", "PPC_Fres", new[] { IrValue.Register("f1") }),
+            new IrStore(new IrAddress("r3", 0), IrValue.Register("f2"), 8));
+
+        Assert.Contains("PPC_PsToScalarInline(f2.d)", code, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ReciprocalEstimateReadsTheFullDouble()
+    {
+        var code = Emit(
+            new IrCall("f1", "PPC_Fmadd", new[]
+            {
+                IrValue.Register("f3"), IrValue.Register("f4"), IrValue.Register("f5")
+            }),
+            new IrCall("f2", "PPC_Fres", new[] { IrValue.Register("f1") }));
+
+        Assert.Contains("PPC_Fres(f1.d)", code, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ContextHelpersSeeContextWritesAndTheirOwnChangesAreRead()
+    {
+        // ctx is restrict-qualified; the helper reaches the same object through another pointer.
+        var code = Emit(new IrCall("cr", "PPC_Mcrxr", new[] { IrValue.Imm(3) }));
+
+        var publish = code.IndexOf("PpcPublishContextInline(ctx);", StringComparison.Ordinal);
+        Assert.True(publish >= 0 && publish < code.IndexOf("PPC_Mcrxr(3)", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void EmitsArchitecturallyAccurateScalarFloatHelpers()
     {
         var code = Emit(

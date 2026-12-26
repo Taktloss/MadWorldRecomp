@@ -196,6 +196,10 @@ public sealed partial class CxxLinearCodeGenerator
                     }
                     else if (isFloatStore && store.SizeBytes == 8)
                     {
+                        // stfd writes ps0 as a double. Stack slots above keep the raw bits: they are
+                        // spills, and the matching lfd restores both lanes from them.
+                        if (IsPairedFloatValue(store.Source, localPaired))
+                            srcExpr = $"PPC_PsToScalarInline({srcExpr})";
                         sb.AppendLine($"{pad}{FlatAccessCall(StoreHelper(8, isFloat: true), store.Address, RemapAddress(store.Address, types, localConstants, linkedAddressRemap), types, srcExpr)};");
                     }
                     else
@@ -603,6 +607,8 @@ public sealed partial class CxxLinearCodeGenerator
                     {
                         AppendFlush(sb, pad, helperSync);
                     }
+                    if (GuestHelperEffectCatalog.RequiresMaterializedContext(call.Target))
+                        sb.AppendLine($"{pad}PpcPublishContextInline(ctx);");
                     var callExpr = $"{FormatSymbol(call.Target)}({string.Join(", ", args)})";
                     if (!string.IsNullOrWhiteSpace(call.Destination))
                     {

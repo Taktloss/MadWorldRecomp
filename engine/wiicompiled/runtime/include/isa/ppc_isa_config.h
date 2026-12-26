@@ -67,3 +67,11 @@ inline constexpr bool MkwStateFreeAbiEnabled(uint32_t) noexcept
 
 
 using MkwStateFreeResult2 = uint64_t __attribute__((ext_vector_type(2)));
+
+// Translated functions take ctx as a restrict pointer, so the compiler may assume that a call which
+// is not given ctx leaves *ctx alone. Helpers that reach the same object through TryGetCpuContext()
+// break that assumption; emitting this in front of them lets the pointer escape first.
+MKW_PPC_FORCE_INLINE void PpcPublishContextInline(const void* ctx)
+{
+    __asm__ __volatile__("" : : "r"(ctx) : "memory");
+}

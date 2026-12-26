@@ -488,7 +488,7 @@ public class PpcRuntimeHelperTests
         harness.AppendLine("    if (Bits(PpcFmaddInline(fmaA, fmaC, -1.0)) != 0xBC90000000000000ULL) return 40;");
         harness.AppendLine("    // Exact Broadway reciprocal estimates, including lane replication.");
         harness.AppendLine("    PPC_FPR estimateIn{}; estimateIn.paired.ps0 = 1.0f; estimateIn.paired.ps1 = 2.0f;");
-        harness.AppendLine("    if (Bits(PPC_Fres(estimateIn.d)) != 0x3F7FF8003F7FF800ULL) return 41;");
+        harness.AppendLine("    if (Bits(PPC_Fres(1.0)) != 0x3F7FF8003F7FF800ULL) return 41;");
         harness.AppendLine("    if (Bits(PPC_PsRes(estimateIn.d)) != 0x3F7FF8003EFFF800ULL) return 42;");
         harness.AppendLine("    estimateIn.paired.ps0 = 1.0f; estimateIn.paired.ps1 = 4.0f;");
         harness.AppendLine("    if (Bits(PPC_PsRsqrte(estimateIn.d)) != 0x3F7FF4003EFFF400ULL) return 43;");
