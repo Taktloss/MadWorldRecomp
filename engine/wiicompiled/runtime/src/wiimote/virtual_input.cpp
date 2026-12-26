@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <fstream>
 #include <map>
 #include <sstream>
 #include <string>
@@ -101,6 +102,18 @@ VirtualInputSource::VirtualInputSource() {
     }
 }
 
+// A test program writes the names of the controls to hold down into this file, for example "SUP A".
+static uint32_t LiveControls() {
+    static const char* const path = std::getenv("WIICOMPILED_INPUT_LIVE");
+    uint32_t controls = 0;
+    if (path == nullptr) return controls;
+    std::ifstream file(path);
+    for (std::string word; file >> word;) {
+        if (const auto name = kNames.find(word); name != kNames.end()) controls |= name->second;
+    }
+    return controls;
+}
+
 SDL_Gamepad* VirtualInputSource::Pad(uint64_t nowUs) {
     if (m_pad != 0) {
         if (SDL_Gamepad* pad = SDL_GetGamepadFromID(m_pad); pad != nullptr && SDL_GamepadConnected(pad)) return pad;
@@ -155,6 +168,8 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
         const uint64_t t = nowUs - m_startUs;
         if (t >= press.startUs && t < press.endUs) controls |= press.control;
     }
+
+    controls |= LiveControls();
 
     input.buttons = static_cast<uint16_t>(controls);
     input.c = (controls & kC) != 0;

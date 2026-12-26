@@ -34,7 +34,8 @@
 
 ### M3 bisher
 - Virtuelle Wii-Fernbedienung mit Nunchuk (`virtual_remote.cpp` Protokoll, `virtual_input.cpp` Eingaben): das Spiel erkennt sie.
-  Geprüft nur mit Tastendrücken nach Zeitplan (`WIICOMPILED_INPUT_SCRIPT`). Echtes Gamepad, Tastatur, Schwünge und Rumble: offen
+  Geprüft nur mit Tastendrücken nach Zeitplan (`WIICOMPILED_INPUT_SCRIPT`). Tastatur mit echten Tastendrücken (XTest) vom Start bis zur Spielstandwahl geprüft, im Kampf noch nicht.
+  Echtes Gamepad, echte Wiimote und Rumble: offen
 - Damit erreicht: Titel, Spielstand-Auswahl, "New Game", Speichern und Laden (`save.dat`), Comic-Vorspann, Hauptmenü,
   Gebietsauswahl und das erste Level "Central Station" bis ins Tutorial. 225 s ohne Fehler im Aurora-Befehlsstrom, 48 bis 50 FPS.
   Jack läuft mit dem Stick (Tastenplan, Bilder); A löst Schläge aus, das Tutorial erkennt die Combo und verlangt danach
@@ -58,7 +59,10 @@
 - Schwünge der Fernbedienung wirken (Tastenplan, Bilder, 26.12.2026): Das Tutorial nimmt Aufwärtshaken, Rückhand und die Kettensäge
   mit B senkrecht und waagerecht an, dazu den Rückwärtssalto per Nunchuk-Schwung. Danach Sprung mit Z, über den Schrotthaufen
   auf die Straße und der erste Kampf: Schläge, Lebensbalken, FINISH-Anzeige und Finisher mit A.
-  Der Finisher mit B startet und fordert einen Schwung; dieser Schwung ist noch nicht getestet Echte Schwünge mit Gamepad oder Wiimote: offen
+  Finisher mit B und A samt Schwüngen, Packen, Mitschleifen und Werfen nimmt das Tutorial an (Testprogramm `work/bot.py`, nur lokal);
+  nächste Aufgabe dort: Reifen als Waffe. Längster Lauf: etwa 500 Spielsekunden im Level ohne Absturz. Echte Schwünge mit Gamepad oder Wiimote: offen
+- Fotoläufe haben einen eigenen Ordner `work/test` mit frischem Speicherstand; der Spielstand in `work/run/nand` bleibt unberührt.
+  `WIICOMPILED_INPUT_LIVE` nennt eine Datei mit den gerade gehaltenen Tasten, für Testprogramme
 - Vorspulen für Testläufe (`VORSPULEN`, `tools/zeitraffer.c`): Uhr und Pausen vierfach schneller, gemessen 120 Schritte pro Sekunde.
   Wirkt nur mit `run_game.sh foto`, im normalen Spiel nicht vorhanden
 - Verdacht: `f1` bis `f8` als Argumente bei Aufrufen über Zeiger könnten dasselbe Problem haben, nicht untersucht

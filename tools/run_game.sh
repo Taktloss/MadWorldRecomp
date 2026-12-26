@@ -2,9 +2,13 @@
 # Startet das gebaute Spiel. Einstellungen, NAND und Protokolle liegen in work/run, nicht im Benutzerordner.
 # run_game.sh [Sekunden, nach denen es beendet wird]; Ausgabe zusaetzlich in work/run/letzter_lauf.log
 # run_game.sh foto SEK [SEK ...]: ohne Fenster (gamescope) und stumm, Bilder nach SEK Sekunden in work/run/bild_SEK.png
+#   Eigener Ordner work/test mit frischem Speicherstand (Kopie von work/run/nand_grund); der Spielstand in work/run/nand
+#   bleibt unberuehrt. Ausgabe in work/test/lauf.log, Prozessnummer in work/test/pid
 #   VORSPULEN=SEK: bis zu dieser Spielsekunde schneller (TEMPO, sonst 4), Bilder und Tastenplan zaehlen weiter in Spielsekunden
 cd "$(dirname "$0")/.."
-D=$PWD/work/run/WiiCompiled; mkdir -p "$D"
+HEIM=$PWD/work/run
+[ "${1:-}" = foto ] && HEIM=$PWD/work/test
+D=$HEIM/WiiCompiled; mkdir -p "$D"
 [ -f "$D/Config.toml" ] || cat > "$D/Config.toml" <<T
 [video]
 widescreen = true
@@ -16,18 +20,20 @@ enabled = false
 
 [paths]
 dvd_root = "$PWD/work/disc"
-nand_root = "$PWD/work/run/nand"
+nand_root = "$HEIM/nand"
 T
-mkdir -p work/run/nand
+mkdir -p "$HEIM/nand"
 # Absturzberichte enthalten den Spielspeicher (je etwa 150 MB): nur die letzten vier behalten
 ls -1dt "$D"/Logs/base_* 2>/dev/null | tail -n +5 | xargs -r -d '\n' rm -rf --
-export XDG_DATA_HOME=$PWD/work/run
+export XDG_DATA_HOME=$HEIM
 EXE=$(find work/build-game -maxdepth 2 -type f -name WiiCompiled -perm -u+x | head -1)
 [ -n "$EXE" ] || { echo "Programm fehlt, zuerst tools/build_game.sh"; exit 1; }
 if [ "${1:-}" = foto ]; then
   shift
   [[ "$*" =~ ^[0-9]+(\ [0-9]+)*$ ]] || { echo "foto: nur ganze Sekunden, zum Beispiel: foto 5 9"; exit 2; }
-  export EXE ZEITEN="$*" ZIEL=$PWD/work/run WIICOMPILED_NO_FATAL_POPUP=1
+  # Frischer Speicherstand fuer jeden Testlauf
+  [ -d work/run/nand_grund ] && rsync -a --delete work/run/nand_grund/ work/test/nand/
+  export EXE HEIM ZEITEN="$*" ZIEL=$PWD/work/run WIICOMPILED_NO_FATAL_POPUP=1
   # Stumm: SDL nimmt den Ton im gleichen Takt ab, gibt ihn aber nicht aus. Mit Ton: SDL_AUDIO_DRIVER= vorher selbst setzen
   export SDL_AUDIO_DRIVER="${SDL_AUDIO_DRIVER-dummy}"
   export ZEITRAFFER="" RAFFER=""
@@ -38,14 +44,14 @@ if [ "${1:-}" = foto ]; then
     HERTZ=(-r 480)  # sonst haelt der 60-Hz-Bildschirm das Spiel bei doppeltem Tempo fest
   fi
   rm -f work/run/bild_*.png
-  exec > work/run/letzter_lauf.log 2>&1
+  exec > work/test/lauf.log 2>&1
   timeout -k 5 $(( $(printf '%s\n' "$@" | sort -n | tail -1) + 20 )) \
     gamescope --backend headless -W 1280 -H 720 "${HERTZ[@]}" -- bash -c '
       # Spielsekunde -> echte Millisekunden seit Start
       echt() { local A=${1} B; set -- $ZEITRAFFER; B=${2:-0}
         [ $# = 3 ] && [ "$A" -gt "$1" ] || { echo $((A * 1000)); return; }
         [ "$A" -lt "$B" ] && echo $(($1 * 1000 + (A - $1) * 1000 / $3)) || echo $(($1 * 1000 + (B - $1) * 1000 / $3 + (A - B) * 1000)); }
-      LD_PRELOAD="$RAFFER" "$EXE" & P=$!; T=0
+      LD_PRELOAD="$RAFFER" "$EXE" & P=$!; T=0; echo $P > "$HEIM/pid"
       for S in $ZEITEN; do
         N=$(echt "$S"); W=$((N - T)); T=$N
         sleep "$((W / 1000)).$(printf %03d $((W % 1000)))"

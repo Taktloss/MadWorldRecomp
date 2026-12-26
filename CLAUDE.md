@@ -40,7 +40,7 @@ python3 tools/find_spin_loops.py work/disc/sys/main.dol   # Warteschleifen, die 
 python3 tools/refs.py <Adresse|Name>                 # Datenzugriffe und Aufrufe einer Funktion
 tools/build_game.sh [Kerne|alle]                     # alles übersetzen und Programm nach work/build-game bauen, sonst 4 Kerne
 tools/run_game.sh [Sekunden]                         # Programm starten, Protokoll in work/run/letzter_lauf.log
-tools/run_game.sh foto 5 9                           # ohne Fenster, Bilder nach 5 und 9 s: work/run/bild_5.png …
+tools/run_game.sh foto 5 9                           # ohne Fenster, eigener Speicherstand, Bilder nach 5 und 9 s: work/run/bild_5.png …, Protokoll work/test/lauf.log
 WIICOMPILED_INPUT_SCRIPT="36:A 42:SRIGHT/2" tools/run_game.sh foto 50   # Tasten nach Zeitplan (Sekunde:Taste/Dauer), Namen in virtual_input.cpp
 VORSPULEN=190 tools/run_game.sh foto 195              # bis Spielsekunde 190 vierfach schnell (TEMPO=4); Bilder und Tastenplan zählen Spielsekunden, Laden dauert darin länger
 tools/build_and_photo.sh 5 9                         # bauen, starten, Bilder und gefiltertes Protokoll
