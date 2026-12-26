@@ -79,7 +79,7 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
 - Logo-Videos sind eingefroren: beide starten und enden, sichtbar ist nur das erste Einzelbild von `movie/B_US.thp`
 - `80372A44` (`GXGetCullMode`, Aufrufer `802CF7A4`) läuft übersetzt und liest einen Wert, den die Laufzeit nicht pflegt
 - Nullzeiger-Zugriff in `801F1D0C`/`8008F1AC` (Lesen von `0x45`), einmal je Lauf vor dem Vorspann; Ursache offen, das Spiel läuft weiter
-- `GXLoadTexObj` mit ungültigem Texturobjekt `806A1B18`, direkt daneben im Protokoll; Ursache offen
+- `GXLoadTexObj` lehnt Texturobjekte `806A1A58` und `806A1B18` ab (`no-metadata`), etwa 64 Meldungen je Lauf, danach schweigt das Protokoll; Ursache offen
 - Schwarzer Streifen unten im Bild (etwa 44 bis 58 von 480 Zeilen), bei Videos und Titel auch einer oben
 - Bildrate bei der Fernbedienungs-Meldung: einmal 44 bis 48 gesehen, beim Prüfer 49,5 bis 50
 - Modulprüfung läuft nur beim Freigeben der Interrupts und nach dem ersten Erfolg nie wieder; besser direkt beim Binden
