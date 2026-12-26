@@ -1,7 +1,7 @@
 # STATUS
 
-**Meilenstein M1:** Vom Prüfer am 26.12.2026 zuerst abgelehnt (Mängel A bis C). Die Mängel sind behoben, die erneute
-Prüfung steht aus. Das Spiel läuft noch nicht: nichts davon ist gebunden (gelinkt) oder gestartet. Das ist M2.
+**Meilenstein M1:** Vom unabhängigen Prüfer am 26.12.2026 im zweiten Anlauf abgenommen (Commit `1afc663`).
+**Meilenstein M2:** begonnen. Das Spiel läuft noch nicht: nichts davon ist gebunden (gelinkt) oder gestartet.
 
 ## Geprüft (selbst ausgeführt)
 - `main.dol` und `enemyRSO.rso` übersetzt: 26.793 Funktionen (22.885 + 3.908), Abschluss ohne Fehler

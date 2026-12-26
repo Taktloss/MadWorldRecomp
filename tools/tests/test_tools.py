@@ -125,6 +125,14 @@ class Excuse(unittest.TestCase):
         self.assertEqual(self.ask(self.result(nan), self.result(nan | 1 << 63), None, 0), "NaN-Bits")
         self.assertIsNone(self.ask(self.result(nan), self.result(nan | 1 << 63, 5), None, 0))
 
+    def test_quantized_nan_excuses_only_its_own_lane(self):
+        test = {"kind": "store", "name": "psq_stu_u8_0/store", "carry": False}
+        row = struct.pack(">6I", 0x7FC00000, 0x3F800000, 0, 0, 0, 0)
+        ask = lambda ours: cputest.excuse("dolphin", test, 0, row, bytes(64), ours + bytes(64 - len(ours)), None, None)
+        self.assertEqual(ask(b"\xff"), "NaN quantisiert")
+        self.assertIsNone(ask(b"\xff\x01"))
+        self.assertIsNone(ask(b"\xff" + bytes(10) + b"\x08"))
+
     def test_flushed_inputs_keep_the_sign(self):
         row = struct.pack(">3Q", 0x800FFFFFFFFFFFFF, 0x0010000000000000, 1)
         self.assertEqual(g.flushed("f64", row), struct.pack(">3Q", 1 << 63, 0x0010000000000000, 0))

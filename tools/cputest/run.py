@@ -136,10 +136,19 @@ def same_but_nan(kind, a, b):
     return a[size:] == b[size:] and all(x == y or nan(x) and nan(y) for x, y in zip(view(a[:size]), view(b[:size])))
 
 
+def only_nan_lanes_differ(name, row, reference, ours):
+    """psq_st*: Abweichen darf nur die Spur, deren Eingabe NaN ist; Rest und Rueckschreibadresse muessen stimmen."""
+    size = 1 if re.search(r"_[us]8_", name) else 2
+    lanes = [i for i, value in enumerate(words(row)[:2]) if nan32(value)]
+    differ = {at // size for at in range(len(ours)) if reference[at] != ours[at]}
+    return bool(lanes) and differ <= set(lanes)
+
+
 def excuse(against, test, mode, row, reference, ours, other, twin):
     kind, name = test["kind"], test["name"]
     if same_but_nan(kind, reference, ours): return "NaN-Bits"
-    if name.startswith(("psq_st_", "psq_stu_", "psq_stx_", "psq_stux_")) and "_f32_" not in name and any(map(nan32, words(row)[:2])): return "NaN quantisiert"
+    if name.startswith(("psq_st_", "psq_stu_", "psq_stx_", "psq_stux_")) and "_f32_" not in name and \
+            only_nan_lanes_differ(name, row, reference, ours): return "NaN quantisiert"
     if name.startswith(("fctiw/", "fctiwz/")) and reference[4:] == ours[4:]: return "fctiw oben"
     if other is not None and (other == ours or same_but_nan(kind, other, ours)):
         if against == "qemu":
