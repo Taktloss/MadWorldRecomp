@@ -103,6 +103,12 @@
     Mit vollem Bossleben und ohne Testhilfen am Stück: offen
   - Offen: Auf dem Bild der "WINNER"-Tafel stehen Body Count und beide Bonusrunden auf 0. Ob sie dort noch hochzählen, ist nicht geprüft
   - Freischaltung geprüft: Nach Neustart mit diesem Spielstand startet "Red Line Highway" über die Karte, Jack fährt und wird angegriffen
+- "Red Line Highway" vom Spielstand nach "Downtown" aus, geprüft am 26.12.2026 (Testhilfe: Leben aufgefüllt):
+  - Über die Karte gestartet und bis zum Boss gespielt, 180.000 Punkte ohne gesetzte Punkte, Boss dort von 1400 auf 260 gebracht, dann war die Testzeit um
+  - Sieg in einem zweiten Lauf mit Sprung (`ROOM=107`) und Bossleben 700: Duelle, Finisher, "WINNER", Ranking 98, Story-Szene mit Untertiteln
+  - Freischaltung geprüft: Nach Neustart ist "Asian Town" mit "Great Wall St" (Boss Rinrin, 2.000.000 Punkte) wählbar, die Zwischensequenz läuft
+  - Die Nullen auf der "WINNER"-Tafel von "Downtown" sind weiter ungeklärt: Der Punktestand ändert sich während der Tafel nicht,
+    die Werte werden dort also nicht in den Punktestand umgebucht. Die Tafel des Highways hat diese Zeilen nicht
   - Tutorial von Hand geprüft bis zum Reifenwurf; Rest (Reifen über Gegner, Schild, Stacheln, Kombo) offen
 - Schwünge der virtuellen Fernbedienung: Ein Schwung, der während eines laufenden kam, ging verloren. Jetzt folgt er direkt danach
   (`virtual_swing.h`, 4 Tests). Die Duelle verlangen schnelles Schütteln von Fernbedienung und Nunchuk; davor gewann das Testprogramm sie nur manchmal,
