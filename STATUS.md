@@ -1,6 +1,6 @@
 # STATUS
 
-**Meilenstein M1:** Vom unabhängigen Prüfer am 26.12.2026 im zweiten Anlauf abgenommen (Commit `1afc663`).
+**Meilenstein M1:** Vom unabhängigen Prüfer am 26.12.2026 im zweiten Anlauf abgenommen (Commit `f858a8c`).
 **Meilenstein M2:** in Arbeit. Das Programm startet und zeigt eigene Bilder des Spiels (26.12.2026), noch nicht vom Prüfer abgenommen.
 
 ## Geprüft (selbst ausgeführt)
