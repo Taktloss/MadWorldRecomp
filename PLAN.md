@@ -44,7 +44,8 @@ Beide stehen unter GPL-3.0, Code darf also ausgetauscht werden. **Unser Projekt 
 2. Die Voraussetzungen stimmen: 76.928 Relokationen in nur 4 Typen (ADDR32, ADDR16_LO, ADDR16_HA, REL24).
    767 von 768 Importen stehen in `Jack.sel`.
 3. Offen ist ein Import: `jkRigEvent__7cEm0480F…`. Im RSO-Format darf ein Import ungelöst bleiben; dann springt er
-   in `_unresolved`. Ob das Spiel ihn je aufruft, klärt M1.
+   in `_unresolved`. Einzige Verwendung ist der Eintrag `+0x74` der Methodentabelle von `cEm0480` (RSO-Offset `0x177DDC`).
+   Ob das Spiel diese Methode bei diesem Gegner je aufruft, lässt sich erst zur Laufzeit klären.
 4. Zur Laufzeit legt das Spiel das Modul per Heap ab. In M2 messen wir die Adresse und halten sie fest. Weicht sie ab,
    bricht das Programm mit klarer Meldung ab.
 

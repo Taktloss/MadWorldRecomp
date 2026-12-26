@@ -13,7 +13,8 @@ Prüfung steht aus. Das Spiel läuft noch nicht: nichts davon ist gebunden (geli
   12.352 durch benannte Regeln zugelassen, 0 Fehler. Gegen qemu (75.008): 73.133 bitgleich, 1.875 zugelassen, 0 Fehler
 - Echte Doubles in Paired-Befehlen: 3 Leser im ganzen Spiel, alle in `80306C04`, alle mit voller Genauigkeit
   (`tools/check_wide_paired.py`; Funktionsargumente, Rückgaben und Stapelplätze verfolgt das Werkzeug nicht)
-- RSO-Import `jkRigEvent__7cEm0480F…` bleibt offen und zeigt wie beim SDK-Lader auf `_unresolved`
+- RSO-Import `jkRigEvent__7cEm0480F…` bleibt offen und zeigt wie beim SDK-Lader auf `_unresolved`.
+  Einzige Verwendung: Eintrag `+0x74` der Methodentabelle von `cEm0480`
 
 ## In M1 behobene Übersetzerfehler
 | Fehler | Wirkung im Spiel |
