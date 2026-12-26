@@ -9,7 +9,7 @@
 - Vollständig gegen zwei Listen, die nicht aus der Übersetzung stammen: 22.835 Funktionen aus `MAP.txt` und 3.903 aus den
   Tabellen des RSO. Die 55 weiteren hat der Übersetzer selbst angelegt (Sprungziele und Scheinadressen wie `80120000`)
 - Alle 26.793 Funktionen kompiliert (Clang, 536 Bündel, 0 Fehlschläge, 153 s), keine fehlenden oder doppelten Symbole
-- Übersetzer-Tests: 1.438 von 1.438 bestanden. Gegentests der Werkzeuge (`tools/tests`): 21 von 21
+- Übersetzer-Tests: 1.439 von 1.439 bestanden. Gegentests der Werkzeuge (`tools/tests`): 21 von 21
 - CPU-Vergleich, 199.322 Ergebnisse aus 1.329 Testprogrammen gegen Dolphins Interpreter: 186.970 bitgleich,
   12.352 durch benannte Regeln zugelassen, 0 Fehler. Gegen qemu (75.008): 73.133 bitgleich, 1.875 zugelassen, 0 Fehler
 - Echte Doubles in Paired-Befehlen: 3 Leser im ganzen Spiel, alle in `80306C04`, alle mit voller Genauigkeit
@@ -61,10 +61,18 @@
   auf die Straße und der erste Kampf: Schläge, Lebensbalken, FINISH-Anzeige und Finisher mit A.
   Finisher mit B und A samt Schwüngen, Packen, Mitschleifen und Werfen nimmt das Tutorial an (Testprogramm `work/bot.py`, nur lokal);
   nächste Aufgabe dort: Reifen als Waffe. Längster Lauf: etwa 500 Spielsekunden im Level ohne Absturz. Echte Schwünge mit Gamepad oder Wiimote: offen
+- Behoben: Nullzeiger-Zugriff beim Titelbild (Lesen von `0x45` in `8008F7D8`). Das Titelbild startet Effekt `0x45`, bevor die
+  Effekttabelle (`80695520`) da ist; gemessen: Effektdaten nach 21,90 s, Zugriff bei 21,99 s, Laden fertig nach 22,10 s.
+  Vermutet: Auf der Wii kommen die Daten später. Ersatz `hle/effect_table.cpp` meldet dann "nicht gefunden", der Effekt
+  wird nicht angelegt. Nachlauf: 0 Nullzeiger-Meldungen, 4 Meldungen des Ersatzes, vier Level ohne Absturz
+- Behoben: Übersetzerfehler bei Ersatzfunktionen. Hieß der CPU-Zustand in der Anmeldung anders als in der Funktion (`ctx`/`cpu`),
+  hielt der Übersetzer sie für eine Funktion ohne Registerzugriff und übergab `r3`/`r4` nicht. Der erste Bau von `effect_table.cpp`
+  stürzte deshalb ab. Betroffen waren nur unsere drei (`802353C8`, `8026F2AC`, `8008F7D8`). Neuer Test, vorher rot
 - Levelsprung zum Testen (`hle/debug_rooms.cpp`): ruft den Raumwechsel des Spiels auf (`80200A10`, Raumnummer in `g_Game+0xC0`).
   Im Menü F10 → Debug mit echter Maus geprüft, in Testläufen `66:ROOM=201` im Tastenplan. Raumtabelle mit Namen: `805A3A98`
 - Alle 20 Einzelspieler-Räume (103 bis 503) laden und zeigen Vorspann oder Spiel (Bilder, je etwa 30 Spielsekunden, 26.12.2026).
-  In 103, 105, 302 und 303 hat das Testprogramm je etwa 100 Spielsekunden gekämpft bzw. Szenen durchlaufen, ohne Absturz.
+  In 103, 105, 107, 201, 203, 302, 303, 401, 402, 501 und 502 hat das Testprogramm je etwa 100 Spielsekunden gekämpft bzw.
+  Szenen durchlaufen, ohne Absturz (107 und 203 sind Bosskämpfe, 401 das Motorrad). In 202 lief es nur herum und blieb hängen.
   Ob die Level durchspielbar sind, ist offen
 - Fotoläufe haben einen eigenen Ordner `work/test` mit frischem Speicherstand; der Spielstand in `work/run/nand` bleibt unberührt.
   `WIICOMPILED_INPUT_LIVE` nennt eine Datei mit den gerade gehaltenen Tasten, für Testprogramme
@@ -111,14 +119,14 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
   `PpcRuntimeHelperTests.cs`, dessen Testgerüst nicht mehr zur Laufzeit passt
 - Logo-Videos: Ton und Gleichlauf mit dem Bild nicht geprüft. `movie/mw_arcade.thp` wurde noch nicht gesehen
 - `80372A44` (`GXGetCullMode`, Aufrufer `802CF7A4`) läuft übersetzt und liest einen Wert, den die Laufzeit nicht pflegt
-- Nullzeiger-Zugriff in `801F1D0C`/`8008F1AC` (Lesen von `0x45`), einmal je Lauf vor dem Vorspann; Ursache offen, das Spiel läuft weiter
 - `/dev/es` Befehl 27 fehlt in der Laufzeit, das Spiel ruft ihn einmal beim Start auf; laut [WiiBrew](https://wiibrew.org/wiki//dev/es)
   ist das `ES_DiGetTicketView` (Lizenzdaten der Disc). Aufrufer und Folgen noch nicht geprüft, das Spiel läuft weiter
 - Startwerte im Systemspeicher weichen von der [Memory Map](https://wiibrew.org/wiki/Memory_map) ab (Speicherabbild aus dem Tutorial):
   Video-Norm `0x800000CC` ist 0 (NTSC) statt 1 (PAL), App-Typ `0x80003184` 0 statt `0x80`, `0x80003194` enthält die
   Spielkennung statt des Partitionstyps 0. `main.dol` enthält Lesezugriffe darauf (nur statisch gesucht); ob sie im Lauf
   erreicht werden und etwas bewirken, ist offen
-- `GXLoadTexObj` lehnt Texturobjekte `806A1A58` und `806A1B18` ab (`no-metadata`), etwa 64 Meldungen je Lauf, danach schweigt das Protokoll; Ursache offen
+- `GXLoadTexObj` lehnt Texturobjekte `806A1A58` und `806A1B18` ab (`no-metadata`), etwa 64 Meldungen je Lauf, danach schweigt das Protokoll.
+  `8025BC64` richtet sie ein; in Speicherabbildern von Titel, Karte und Level sind sie gefüllt. Vermutlich nur vor dem Einrichten leer und harmlos
 - Schwarzer Streifen unten im Bild (etwa 44 bis 58 von 480 Zeilen), bei Videos und Titel auch einer oben
 - Bildrate bei der Fernbedienungs-Meldung: einmal 44 bis 48 gesehen, beim Prüfer 49,5 bis 50
 - Modulprüfung läuft nur beim Freigeben der Interrupts und nach dem ersten Erfolg nie wieder; besser direkt beim Binden
@@ -127,6 +135,5 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
   Anlegen eines Spielstands und Laden klappen
 - 216 Zuordnungen in `sdk_map.txt` haben keinen unabhängigen Namen als Gegenprobe
 
-- `GXLoadTexObj` lehnt zwei leere Texturen der Schattenumgebung ab (`806A1A58`, `806A1B18`), vermutlich harmlos
 - Audio: `.rsd`/`.rsp` ohne lesbaren Kopf; Archive: `DAT`, `CPK` (Inhalt verschleiert). Aufbau ungeklärt
 - Seitenverhältnis, selbstmodifizierender Code, Fernbedienungs-Lautsprecher

@@ -106,6 +106,22 @@ public sealed class RuntimeNativeGuestEffectAnalyzerTests
         Assert.Contains(0x801AAD7Cu, effects.ConservativeContracts);
     }
 
+    [Fact]
+    public void ContextIsFollowedUnderTheNameTheFunctionGivesIt()
+    {
+        using var fixture = new SourceFixture("""
+            extern "C" void Find(CpuContext* cpu) { cpu->gpr[3] = Memory::Read32(cpu->gpr[4]); }
+            PPC_NATIVE_OVERRIDE_VOID(80001234, Find, (CpuContext* ctx), (ctx));
+            extern "C" void Tick(CpuContext* cpu) { Service(cpu); }
+            PPC_NATIVE_OVERRIDE_VOID(80001238, Tick, (CpuContext* ctx), (ctx));
+            """);
+
+        var effects = RuntimeNativeGuestEffectAnalyzer.AnalyzeDirectory(fixture.Directory);
+        Assert.Equal(1u << 4, effects.Contracts[0x80001234u].GprReadBeforeWriteMask & (1u << 4));
+        Assert.Equal(1u << 3, effects.Contracts[0x80001234u].GprPossibleWriteMask);
+        Assert.True(effects.Contracts[0x80001238u].HasFullSynchronizationFence);
+    }
+
     private sealed class SourceFixture : IDisposable
     {
         public SourceFixture(string source)

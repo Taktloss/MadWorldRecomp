@@ -121,7 +121,13 @@ public static class RuntimeNativeGuestEffectAnalyzer
                 contract = CompleteContextContract();
                 return false;
             }
-            contract = AnalyzeContextBody(definition.Body, contextArgument.Groups["name"].Value);
+            // The registration may name the context differently from the function itself.
+            if (definition.ContextName.Length == 0)
+            {
+                contract = CompleteContextContract();
+                return true;
+            }
+            contract = AnalyzeContextBody(definition.Body, definition.ContextName);
             return true;
         }
 
