@@ -4,10 +4,12 @@ Aufruf: python3 -m unittest discover tools/tests
 """
 import contextlib
 import io
+import os
 import struct
 import sys
 import tempfile
 import subprocess
+import time
 import unittest
 from pathlib import Path
 
@@ -170,6 +172,30 @@ class SpinLoops(unittest.TestCase):
         self.assertEqual(self.find([0x80630004, 0x28030000, 0x4082FFF8]), [])  # lwz r3,4(r3): Liste ablaufen
         self.assertEqual(self.find([0x80034134, 0x90050000, 0x7C002040, 0x4180FFF4]), [])  # schreibt
         self.assertEqual(self.find([0x7C002040, 0x4180FFFC]), [])  # liest nichts
+
+
+@unittest.skipUnless(sys.platform == "linux", "LD_PRELOAD nur unter Linux")
+class FastClock(unittest.TestCase):
+    def slept(self, setting):
+        """Zwei Sekunden Pause im Programm: (Dauer nach seiner Uhr, echte Dauer)."""
+        with tempfile.TemporaryDirectory() as folder:
+            library = Path(folder) / "zeitraffer.so"
+            subprocess.run(["cc", "-shared", "-fPIC", "-o", library, TOOLS / "zeitraffer.c", "-ldl"], check=True)
+            code = "import time; a = time.monotonic(); time.sleep(2); print(time.monotonic() - a)"
+            before = time.monotonic()
+            out = subprocess.run([sys.executable, "-c", code], check=True, capture_output=True, text=True,
+                                 env={**os.environ, "LD_PRELOAD": str(library), "ZEITRAFFER": setting}).stdout
+            return float(out), time.monotonic() - before
+
+    def test_pause_is_shorter_but_looks_the_same(self):
+        game, host = self.slept("0 60 4")
+        self.assertAlmostEqual(game, 2, delta=0.2)
+        self.assertLess(host, 1.5)
+
+    def test_normal_speed_after_the_end(self):
+        game, host = self.slept("0 0 4")
+        self.assertAlmostEqual(game, 2, delta=0.2)
+        self.assertGreaterEqual(host, 2)
 
 
 class VirtualRemote(unittest.TestCase):

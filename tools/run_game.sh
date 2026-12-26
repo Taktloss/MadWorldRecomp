@@ -2,6 +2,7 @@
 # Startet das gebaute Spiel. Einstellungen, NAND und Protokolle liegen in work/run, nicht im Benutzerordner.
 # run_game.sh [Sekunden, nach denen es beendet wird]; Ausgabe zusaetzlich in work/run/letzter_lauf.log
 # run_game.sh foto SEK [SEK ...]: ohne Fenster (gamescope) und stumm, Bilder nach SEK Sekunden in work/run/bild_SEK.png
+#   VORSPULEN=SEK: bis zu dieser Spielsekunde schneller (TEMPO, sonst 4), Bilder und Tastenplan zaehlen weiter in Spielsekunden
 cd "$(dirname "$0")/.."
 D=$PWD/work/run/WiiCompiled; mkdir -p "$D"
 [ -f "$D/Config.toml" ] || cat > "$D/Config.toml" <<T
@@ -29,13 +30,25 @@ if [ "${1:-}" = foto ]; then
   export EXE ZEITEN="$*" ZIEL=$PWD/work/run WIICOMPILED_NO_FATAL_POPUP=1
   # Stumm: SDL nimmt den Ton im gleichen Takt ab, gibt ihn aber nicht aus. Mit Ton: SDL_AUDIO_DRIVER= vorher selbst setzen
   export SDL_AUDIO_DRIVER="${SDL_AUDIO_DRIVER-dummy}"
+  export ZEITRAFFER="" RAFFER=""
+  if [ -n "${VORSPULEN:-}" ]; then
+    [[ "$VORSPULEN ${TEMPO:=4}" =~ ^[0-9]+\ [1-9][0-9]*$ ]] && [ "$VORSPULEN" -ge 6 ] || { echo "VORSPULEN: ganze Sekunden ab 6, TEMPO: ganze Zahl"; exit 2; }
+    RAFFER=$PWD/work/run/zeitraffer.so ZEITRAFFER="6 $VORSPULEN $TEMPO"
+    cc -O2 -Wall -Wextra -shared -fPIC -o "$RAFFER" tools/zeitraffer.c -ldl || exit 1
+    HERTZ=(-r 480)  # sonst haelt der 60-Hz-Bildschirm das Spiel bei doppeltem Tempo fest
+  fi
   rm -f work/run/bild_*.png
   exec > work/run/letzter_lauf.log 2>&1
   timeout -k 5 $(( $(printf '%s\n' "$@" | sort -n | tail -1) + 20 )) \
-    gamescope --backend headless -W 1280 -H 720 -- bash -c '
-      "$EXE" & P=$!; T=0
+    gamescope --backend headless -W 1280 -H 720 "${HERTZ[@]}" -- bash -c '
+      # Spielsekunde -> echte Millisekunden seit Start
+      echt() { local A=${1} B; set -- $ZEITRAFFER; B=${2:-0}
+        [ $# = 3 ] && [ "$A" -gt "$1" ] || { echo $((A * 1000)); return; }
+        [ "$A" -lt "$B" ] && echo $(($1 * 1000 + (A - $1) * 1000 / $3)) || echo $(($1 * 1000 + (B - $1) * 1000 / $3 + (A - B) * 1000)); }
+      LD_PRELOAD="$RAFFER" "$EXE" & P=$!; T=0
       for S in $ZEITEN; do
-        sleep $((S - T)); T=$S
+        N=$(echt "$S"); W=$((N - T)); T=$N
+        sleep "$((W / 1000)).$(printf %03d $((W % 1000)))"
         kill -0 $P 2>/dev/null || break
         gamescopectl screenshot "$ZIEL/bild_$S.png"
       done

@@ -9,7 +9,7 @@
 - Vollständig gegen zwei Listen, die nicht aus der Übersetzung stammen: 22.835 Funktionen aus `MAP.txt` und 3.903 aus den
   Tabellen des RSO. Die 55 weiteren hat der Übersetzer selbst angelegt (Sprungziele und Scheinadressen wie `80120000`)
 - Alle 26.793 Funktionen kompiliert (Clang, 536 Bündel, 0 Fehlschläge, 153 s), keine fehlenden oder doppelten Symbole
-- Übersetzer-Tests: 1.438 von 1.438 bestanden. Gegentests der Werkzeuge (`tools/tests`): 19 von 19
+- Übersetzer-Tests: 1.438 von 1.438 bestanden. Gegentests der Werkzeuge (`tools/tests`): 21 von 21
 - CPU-Vergleich, 199.322 Ergebnisse aus 1.329 Testprogrammen gegen Dolphins Interpreter: 186.970 bitgleich,
   12.352 durch benannte Regeln zugelassen, 0 Fehler. Gegen qemu (75.008): 73.133 bitgleich, 1.875 zugelassen, 0 Fehler
 - Echte Doubles in Paired-Befehlen: 3 Leser im ganzen Spiel, alle in `80306C04`, alle mit voller Genauigkeit
@@ -56,7 +56,10 @@
   Die übrigen liegen in SDK-Routinen; welche davon übersetzt laufen, ist nicht geprüft
 - Wer A länger als 8 Spielschritte hält, greift statt zu schlagen (`802C5D98`). Bei zu hohem Tempo war das Fenster zu kurz
 - Schwünge der Fernbedienung wirken (Tastenplan, Bilder, 26.12.2026): Das Tutorial nimmt Aufwärtshaken, Rückhand und die Kettensäge
-  mit B senkrecht und waagerecht an, dazu den Rückwärtssalto per Nunchuk-Schwung. Nächste Aufgabe dort: Sprung mit Z, noch nicht getestet. Echte Schwünge mit Gamepad oder Wiimote: offen
+  mit B senkrecht und waagerecht an, dazu den Rückwärtssalto per Nunchuk-Schwung. Danach Sprung mit Z, über den Schrotthaufen
+  auf die Straße und der erste Kampf: Schläge, Lebensbalken, FINISH-Anzeige und Finisher mit A Echte Schwünge mit Gamepad oder Wiimote: offen
+- Vorspulen für Testläufe (`VORSPULEN`, `tools/zeitraffer.c`): Uhr und Pausen vierfach schneller, gemessen 120 Schritte pro Sekunde.
+  Wirkt nur mit `run_game.sh foto`, im normalen Spiel nicht vorhanden
 - Verdacht: `f1` bis `f8` als Argumente bei Aufrufen über Zeiger könnten dasselbe Problem haben, nicht untersucht
 - B überspringt die Eröffnungsszene des Levels (`8016D08C`), Plus und Minus tun das nicht
 - Virtuelle Fernbedienung mit den WiiBrew-Seiten zu Wiimote und Nunchuk verglichen: Aufbau der Tasten- und Bewegungsdaten gleich.
