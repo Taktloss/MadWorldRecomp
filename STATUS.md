@@ -122,6 +122,10 @@
   - Schwarze Umgebung am Boss-Tor geklärt, kein Fehler: Die Testhilfe hatte Jack aus dem fahrenden Aufzug zurückgesetzt
   - Bonusrunde "Hanabi" startet, einmal gewertet (Feuerwerk, 19.000 Punkte). Alles mit vollen Leben und ohne Testhilfen: offen
   - Freischaltung geprüft: Nach Neustart startet "Sumo Arena" (Boss Yokozuna, Ranking 53) über die Karte
+- "Sumo Arena" (Raum 0x203, reiner Bosskampf gegen Yokozuna, kein Boss-Tor), geprüft am 27.12.2026 per Debug-Sprung:
+  - Sieg gegen Yokozuna mit vollem Leben (1595 bis 0 nur durch Treffer, Schlusskampf, "WINNER", Spielzeit 14:10); Testhilfe: Jacks Leben aufgefüllt
+  - Schneller Lauf mit Yokozuna auf 2 Leben: "WINNER", Ranking 53, gespeichert, danach Zwischensequenz (Raum 0xB08)
+  - Freischaltung geprüft: Nach Neustart startet "Courtyard" (Mad Castle, Raum 0x301) über die Karte. Sieg ohne aufgefülltes Leben: offen
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
   - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Boss selbst dort noch nicht gestartet
