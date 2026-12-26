@@ -57,7 +57,8 @@
 - Wer A länger als 8 Spielschritte hält, greift statt zu schlagen (`802C5D98`). Bei zu hohem Tempo war das Fenster zu kurz
 - Schwünge der Fernbedienung wirken (Tastenplan, Bilder, 26.12.2026): Das Tutorial nimmt Aufwärtshaken, Rückhand und die Kettensäge
   mit B senkrecht und waagerecht an, dazu den Rückwärtssalto per Nunchuk-Schwung. Danach Sprung mit Z, über den Schrotthaufen
-  auf die Straße und der erste Kampf: Schläge, Lebensbalken, FINISH-Anzeige und Finisher mit A Echte Schwünge mit Gamepad oder Wiimote: offen
+  auf die Straße und der erste Kampf: Schläge, Lebensbalken, FINISH-Anzeige und Finisher mit A.
+  Der Finisher mit B startet und fordert einen Schwung; dieser Schwung ist noch nicht getestet Echte Schwünge mit Gamepad oder Wiimote: offen
 - Vorspulen für Testläufe (`VORSPULEN`, `tools/zeitraffer.c`): Uhr und Pausen vierfach schneller, gemessen 120 Schritte pro Sekunde.
   Wirkt nur mit `run_game.sh foto`, im normalen Spiel nicht vorhanden
 - Verdacht: `f1` bis `f8` als Argumente bei Aufrufen über Zeiger könnten dasselbe Problem haben, nicht untersucht
