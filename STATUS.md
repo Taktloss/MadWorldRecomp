@@ -71,8 +71,12 @@
 - Levelsprung zum Testen (`hle/debug_rooms.cpp`): ruft den Raumwechsel des Spiels auf (`80200A10`, Raumnummer in `g_Game+0xC0`).
   Im Menü F10 → Debug mit echter Maus geprüft, in Testläufen `66:ROOM=201` im Tastenplan. Raumtabelle mit Namen: `805A3A98`
 - Alle 20 Einzelspieler-Räume (103 bis 503) laden und zeigen Vorspann oder Spiel (Bilder, je etwa 30 Spielsekunden, 26.12.2026).
-  In 103, 105, 107, 201, 203, 302, 303, 401, 402, 501 und 502 hat das Testprogramm je etwa 100 Spielsekunden gekämpft bzw.
-  Szenen durchlaufen, ohne Absturz (107 und 203 sind Bosskämpfe, 401 das Motorrad). In 202 lief es nur herum und blieb hängen.
+  In allen 20 lief das Testprogramm je etwa 100 Spielsekunden (kämpfen, fahren, Szenen), ohne Absturz und ohne neue
+  Fehlermeldung. Im Weltraum-Boss (403) erkennt es den Gegner nicht: Jack wurde getroffen und starb, schlug aber nicht zurück.
+  In 202 liegt der erste Kampf hinter dem Ausgang bei z = -20, über Brücke und Treppe
+- Tod: "Jack died / Continue?" erscheint (106, 301, 403, 404, 406, 503); in 503 ging es danach zurück zur Karte.
+  Weiterspielen mit "Yes" ist nicht geprüft
+- Highway (106) in normalem Tempo: 30 FPS in 8 Bildern über 50 s. Die 24 FPS im Vorlauf kamen vom vierfachen Vorspulen
   Ob die Level durchspielbar sind, ist offen
 - Fotoläufe haben einen eigenen Ordner `work/test` mit frischem Speicherstand; der Spielstand in `work/run/nand` bleibt unberührt.
   `WIICOMPILED_INPUT_LIVE` nennt eine Datei mit den gerade gehaltenen Tasten, für Testprogramme
