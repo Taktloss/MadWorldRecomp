@@ -111,6 +111,13 @@
   - Über die Karte gestartet und bis zum Boss gespielt, 180.000 Punkte ohne gesetzte Punkte, Boss dort von 1400 auf 260 gebracht, dann war die Testzeit um
   - Sieg in einem zweiten Lauf mit Sprung (`ROOM=107`) und Bossleben 700: Duelle, Finisher, "WINNER", Ranking 98, Story-Szene mit Untertiteln
   - Freischaltung geprüft: Nach Neustart ist "Asian Town" mit "Great Wall St" (Boss Rinrin, 2.000.000 Punkte) wählbar, die Zwischensequenz läuft
+- "Great Wall St" (Asian Town, Raum 0x201), geprüft am 27.12.2026 mit vielen Testhilfen (Sprung `ROOM=201`, Punkte gesetzt, Jack ans Boss-Tor
+  umgesetzt, Leben aufgefüllt, Rinrins Leben von 1600 auf 2 gesetzt):
+  - Level startet, Kämpfe geben Punkte (185.300 ohne gesetzte Punkte). Ab 2.000.000 Punkten geht das Boss-Tor (2,5 / -36,9) sofort auf
+  - Rinrin: Kampf, Finisher, "WINNER", Ranking 94, zurück zur Karte. Mit vollem Bossleben nicht geschafft, offen. Bonusrunde "Money Shot" offen
+  - Freischaltung geprüft: Nach Neustart mit diesem Spielstand startet "Bistro La Lusty Geisha" (Boss Shogun, 2.250.000 Punkte) über die Karte
+- "Bistro La Lusty Geisha" (Raum 0x202): startet, Jack läuft herum, Abfrage vor dem Shogun erscheint. Offen: Nach dem Umsetzen ans Boss-Tor
+  bleibt die Umgebung schwarz. Vermutlich eine Folge der Testhilfe (Jack überspringt den Aufzug), noch zu prüfen mit normaler Aufzugfahrt
   - Tutorial von Hand geprüft bis zum Reifenwurf; Rest (Reifen über Gegner, Schild, Stacheln, Kombo) offen
 - Schwünge der virtuellen Fernbedienung: Ein Schwung, der während eines laufenden kam, ging verloren. Jetzt folgt er direkt danach
   (`virtual_swing.h`, 4 Tests). Die Duelle verlangen schnelles Schütteln von Fernbedienung und Nunchuk; davor gewann das Testprogramm sie nur manchmal,

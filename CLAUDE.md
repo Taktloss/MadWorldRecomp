@@ -48,6 +48,7 @@ WIICOMPILED_INPUT_SCRIPT="26:A 30:PLUS 36:A 42:A 46:A 56:A 61:A 66:ROOM=201" too
 WIICOMPILED_INPUT_SCRIPT="… 128:ENDTUTORIAL"           # beendet das Tutorial in "Central Station" (auch F10 → Debug)
 WIICOMPILED_INPUT_LIVE=<Datei>                        # Tasten aus einer Datei; "MOVE=x/y/z/Nr" darin setzt Jack im Level um (neue Nr = neuer Befehl)
 SPIELSTAND=nand_boss1 tools/run_game.sh foto 60      # anderer Speicherstand als Vorlage (Ordner in work/run), sonst nand_grund
+TESTORDNER=work/test_a tools/run_game.sh foto 60     # eigener Ordner je Lauf (auch Bilder und Protokoll), damit mehrere nebeneinander gehen
 tools/build_and_photo.sh 5 9                         # bauen, starten, Bilder und gefiltertes Protokoll
 tools/stack.sh [Sekunden]                            # Aufrufketten des laufenden Programms: work/run/stack.txt
 python3 tools/guest_threads.py <mem1.bin>            # Spiel-Threads mit Aufrufketten aus einem Speicherabbild

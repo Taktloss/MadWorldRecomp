@@ -4,11 +4,14 @@
 # run_game.sh foto SEK [SEK ...]: ohne Fenster (gamescope) und stumm, Bilder nach SEK Sekunden in work/run/bild_SEK.png
 #   Eigener Ordner work/test mit frischem Speicherstand (Kopie von work/run/nand_grund); der Spielstand in work/run/nand
 #   bleibt unberuehrt. Ausgabe in work/test/lauf.log, Prozessnummer in work/test/pid
+#   TESTORDNER=work/test_NAME: mehrere Laeufe nebeneinander, Bilder und Protokoll liegen dann alle in diesem Ordner
 #   SPIELSTAND=ORDNER: anderer Speicherstand als Vorlage (Ordner in work/run)
 #   VORSPULEN=SEK: bis zu dieser Spielsekunde schneller (TEMPO, sonst 4), Bilder und Tastenplan zaehlen weiter in Spielsekunden
 cd "$(dirname "$0")/.."
 HEIM=$PWD/work/run
-[ "${1:-}" = foto ] && HEIM=$PWD/work/test
+ORDNER=${TESTORDNER:-work/test}
+[[ "$ORDNER" =~ ^work/test[A-Za-z0-9_]*$ ]] || { echo "TESTORDNER: nur work/test…"; exit 2; }
+[ "${1:-}" = foto ] && HEIM=$PWD/$ORDNER
 D=$HEIM/WiiCompiled; mkdir -p "$D"
 [ -f "$D/Config.toml" ] || cat > "$D/Config.toml" <<T
 [video]
@@ -35,19 +38,21 @@ if [ "${1:-}" = foto ]; then
   # Frischer Speicherstand fuer jeden Testlauf
   STAND=work/run/${SPIELSTAND:-nand_grund}
   [ -z "${SPIELSTAND:-}" ] || [ -d "$STAND" ] || { echo "Spielstand fehlt: $STAND"; exit 2; }
-  [ -d "$STAND" ] && rsync -a --delete "$STAND/" work/test/nand/
-  export EXE HEIM ZEITEN="$*" ZIEL=$PWD/work/run WIICOMPILED_NO_FATAL_POPUP=1
+  [ -d "$STAND" ] && rsync -a --delete "$STAND/" "$HEIM/nand/"
+  export EXE HEIM ZEITEN="$*" ZIEL=$PWD/work/run
+  [ "$ORDNER" = work/test ] || ZIEL=$HEIM
+  export ZIEL WIICOMPILED_NO_FATAL_POPUP=1
   # Stumm: SDL nimmt den Ton im gleichen Takt ab, gibt ihn aber nicht aus. Mit Ton: SDL_AUDIO_DRIVER= vorher selbst setzen
   export SDL_AUDIO_DRIVER="${SDL_AUDIO_DRIVER-dummy}"
   export ZEITRAFFER="" RAFFER=""
   if [ -n "${VORSPULEN:-}" ]; then
     [[ "$VORSPULEN ${TEMPO:=4}" =~ ^[0-9]+\ [1-9][0-9]*$ ]] && [ "$VORSPULEN" -ge 6 ] || { echo "VORSPULEN: ganze Sekunden ab 6, TEMPO: ganze Zahl"; exit 2; }
-    RAFFER=$PWD/work/run/zeitraffer.so ZEITRAFFER="6 $VORSPULEN $TEMPO"
+    RAFFER=$HEIM/zeitraffer.so ZEITRAFFER="6 $VORSPULEN $TEMPO"
     cc -O2 -Wall -Wextra -shared -fPIC -o "$RAFFER" tools/zeitraffer.c -ldl || exit 1
     HERTZ=(-r 480)  # sonst haelt der 60-Hz-Bildschirm das Spiel bei doppeltem Tempo fest
   fi
-  rm -f work/run/bild_*.png
-  exec > work/test/lauf.log 2>&1
+  rm -f "$ZIEL"/bild_*.png
+  exec > "$HEIM/lauf.log" 2>&1
   timeout -k 5 $(( $(printf '%s\n' "$@" | sort -n | tail -1) + 20 )) \
     gamescope --backend headless -W 1280 -H 720 "${HERTZ[@]}" -- bash -c '
       # Spielsekunde -> echte Millisekunden seit Start
