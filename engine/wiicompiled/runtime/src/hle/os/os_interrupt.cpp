@@ -1,6 +1,7 @@
 // Interrupt masking/dispatch plus the EXI/IPC hardware stubs that hang off it.
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -9,6 +10,7 @@
 #include <mutex>
 
 #include "abi_bridge.h"
+#include "fiber_manager.h"
 #include "memory.h"
 #include "hle_stubs.h"
 #include "ppc_runtime.h"
@@ -80,6 +82,72 @@ extern "C" int32_t OS__EnableInterrupts_801a65c0()
     const bool prev = SwapInterruptsEnabled(true);
     UpdateCurrentContextInterruptFlag(true);
     return prev ? 1 : 0;
+}
+
+// On hardware a pending interrupt is taken the moment interrupts are enabled again. MadWorld relies on
+// it: it polls flags in loops that only disable and restore interrupts (WPADGetStatus in 0x8020ED6C).
+// Deliver due retraces, alarms and IOS completions there, on a private register file. Only the guest's
+// own calls come here; host code calls the plain functions above.
+// Translated module code holds absolute addresses: anywhere else it would silently use wrong memory.
+static void CheckModulePlacement()
+{
+    static bool done = false;
+    if (done) {
+        return;
+    }
+    const uint32_t module = Memory::Read32(::GuestRegion::kMadWorldModulePtr);
+    const uint32_t bss = Memory::Read32(::GuestRegion::kMadWorldModulePtr + 4u);
+    if (module == 0 || (module == ::GuestRegion::kMadWorldModule && bss == 0)) {
+        return;
+    }
+    if (module != ::GuestRegion::kMadWorldModule || bss != ::GuestRegion::kMadWorldModuleBss) {
+        std::fprintf(stderr, "[module] enemyRSO.rso loaded at 0x%08X (BSS 0x%08X), but it was translated for 0x%08X (BSS 0x%08X)\n",
+                     module, bss, ::GuestRegion::kMadWorldModule, ::GuestRegion::kMadWorldModuleBss);
+        std::fflush(stderr);
+        std::exit(EXIT_FAILURE);
+    }
+    done = true;
+    RT_LOG(RT_TAG_OS) << "enemyRSO.rso is where it was translated for" << std::endl;
+}
+
+static void DeliverPendingInterrupts()
+{
+    if (::GuestRegion::Current() != ::GuestRegion::Id::Rzzp8p) {
+        return;
+    }
+    static thread_local bool delivering = false;
+    static thread_local std::chrono::steady_clock::time_point next{};
+    if (delivering || !Fiber::GuestFiberManager::IsInitialized()) {
+        return;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    if (now < next) {
+        return;
+    }
+    next = now + std::chrono::milliseconds(1);
+    struct Guard {
+        Guard() { delivering = true; }
+        ~Guard() { delivering = false; }
+    } guard;
+    CheckModulePlacement();
+    VI_HLE_ProcessRetracesDeferred(8);
+    OS_HLE_ProcessAlarmsDeferred(8);
+}
+
+extern "C" int32_t OSRestoreInterrupts_Guest_801a65d4(int32_t level)
+{
+    const int32_t previous = OS__RestoreInterrupts_801a65d4(level);
+    if (level != 0) {
+        DeliverPendingInterrupts();
+    }
+    return previous;
+}
+
+extern "C" int32_t OSEnableInterrupts_Guest_801a65c0()
+{
+    const int32_t previous = OS__EnableInterrupts_801a65c0();
+    DeliverPendingInterrupts();
+    return previous;
 }
 
 bool OS_HLE_InterruptsEnabled() noexcept
@@ -265,8 +333,8 @@ extern "C" uint32_t SetInterruptMask_801a66e0(uint32_t mask, uint32_t enable)
 }
 
 PPC_NATIVE_OVERRIDE(801A65AC, OS__DisableInterrupts_801a65ac, int32_t, (), ());
-PPC_NATIVE_OVERRIDE(801A65C0, OS__EnableInterrupts_801a65c0, int32_t, (), ());
-PPC_NATIVE_OVERRIDE(801A65D4, OS__RestoreInterrupts_801a65d4, int32_t, (int32_t level), (level));
+PPC_NATIVE_OVERRIDE(801A65C0, OSEnableInterrupts_Guest_801a65c0, int32_t, (), ());
+PPC_NATIVE_OVERRIDE(801A65D4, OSRestoreInterrupts_Guest_801a65d4, int32_t, (int32_t level), (level));
 PPC_NATIVE_OVERRIDE(801A661C, OS____InterruptInit_801a661c, uint32_t, (uint32_t r3, uint32_t r4, uint32_t r5, uint32_t r6, uint32_t r7, uint32_t r8), (r3, r4, r5, r6, r7, r8));
 PPC_NATIVE_OVERRIDE(801A66E0, SetInterruptMask_801a66e0, uint32_t, (uint32_t mask, uint32_t enable), (mask, enable));
 PPC_NATIVE_OVERRIDE(801A00E0, OS__ExceptionInit_801a00e0, uint32_t, (uint32_t r3, uint32_t r4, uint32_t r5, uint32_t r6, uint32_t r7, uint32_t r8, uint32_t r20), (r3, r4, r5, r6, r7, r8, r20));

@@ -354,8 +354,9 @@ void AdvanceRetrace(CpuContext* ctx, Clock::time_point retraceStamp, bool servic
         if (postCb) {
             // Guard: only invoke callback if sSystem is initialized
             // The callback dereferences sSystem which must be non-null
-            uint32_t sSystemPtr = Memory::Read32(kEggSSystemAddr);
-            if (sSystemPtr != 0) {
+            // (Mario Kart Wii only; other games register a callback of their own.)
+            const bool ready = ::GuestRegion::IsUnmapped(kEggSSystemAddr) || Memory::Read32(kEggSSystemAddr) != 0;
+            if (ready) {
                 InvokeIndirectCpu(postCb, ctx);
             }
         }

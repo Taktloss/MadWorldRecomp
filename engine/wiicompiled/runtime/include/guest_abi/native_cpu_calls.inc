@@ -57,8 +57,8 @@ extern "C" void GX__LoadNrmMtxIndx3x3_801731e0(uint32_t mi, uint32_t id);
 extern "C" void GX__LoadTexMtxImm_80173234(uint32_t ma, uint32_t id, uint32_t t);
 extern "C" void GX__SetClipMode_8017351c(uint32_t m);
 extern "C" int32_t OS__DisableInterrupts_801a65ac();
-extern "C" int32_t OS__EnableInterrupts_801a65c0();
-extern "C" int32_t OS__RestoreInterrupts_801a65d4(int32_t level);
+extern "C" int32_t OSEnableInterrupts_Guest_801a65c0();
+extern "C" int32_t OSRestoreInterrupts_Guest_801a65d4(int32_t level);
 
 // Keyed by the translated region's addresses, so only translated code sees them;
 // runtime calls resolve through the registry.
@@ -145,10 +145,20 @@ template <> struct KnownTypedNativeCpuCall<MKW_GADDR_CT(addr)> { \
 }
 
 MKW_KNOWN_PURE_TYPED_NATIVE_R3(801A65AC, OS__DisableInterrupts_801a65ac);
-MKW_KNOWN_PURE_TYPED_NATIVE_R3(801A65C0, OS__EnableInterrupts_801a65c0);
-MKW_KNOWN_PURE_TYPED_NATIVE_R3(801A65D4, OS__RestoreInterrupts_801a65d4, static_cast<int32_t>(cpu->gpr[3]));
 
 #undef MKW_KNOWN_PURE_TYPED_NATIVE_R3
+
+// Enabling interrupts delivers the pending ones, which runs guest callbacks: keep the guard and scope.
+#define MKW_KNOWN_TYPED_NATIVE_R3(addr, fn, ...) \
+template <> struct KnownTypedNativeCpuCall<MKW_GADDR_CT(addr)> { \
+    static constexpr bool kAvailable = true; \
+    static void Invoke(CpuContext* cpu) { cpu->gpr[3] = static_cast<uint32_t>(fn(__VA_ARGS__)); } \
+}
+
+MKW_KNOWN_TYPED_NATIVE_R3(801A65C0, OSEnableInterrupts_Guest_801a65c0);
+MKW_KNOWN_TYPED_NATIVE_R3(801A65D4, OSRestoreInterrupts_Guest_801a65d4, static_cast<int32_t>(cpu->gpr[3]));
+
+#undef MKW_KNOWN_TYPED_NATIVE_R3
 
 #define MKW_KNOWN_NATIVE_CPU_CALL(addr, fn) \
 template <> struct KnownNativeCpuCall<MKW_GADDR_CT(addr)> { \

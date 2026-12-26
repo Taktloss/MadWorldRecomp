@@ -1,6 +1,8 @@
 // Guest thread lifecycle HLE (fiber-backed) plus the thread-list/priority-queue
 // helpers shared with the scheduler.
 
+#include <cstdlib>
+#include <cstdio>
 #include <cstdint>
 #include <iostream>
 
@@ -420,6 +422,49 @@ extern "C" void OSExitThread_HLE_801aa0f0(CpuContext* ctx)
     OS__RestoreInterrupts_801a65d4(irqState);
 }
 PPC_NATIVE_OVERRIDE_VOID(801AA0F0, OSExitThread_HLE_801aa0f0, (CpuContext* ctx), (ctx));
+
+// MadWorld only: last step of the game's C++ exception unwinder (0x802E459C). r3 = unwind state, r5 = handler.
+// The unwinder itself runs translated, destructors included, but its final jump lands in the middle of a
+// function further up, which translated code cannot do. MadWorld ends every task by throwing; that
+// handler (0x8021F310 in fn_8021F2D4) wakes the task scheduler and exits the thread. It never returns, so
+// it can run on top of the abandoned host frames. Any other handler would need them unwound: stop there.
+extern "C" void ExceptionTransferControl_MadWorld(CpuContext* ctx)
+{
+    constexpr uint32_t kTaskEndHandler = 0x8021F310u;
+    constexpr uint32_t kWakeScheduler = 0x8021F3F4u;
+    constexpr uint32_t kOSExitThread = 0x80301D6Cu;
+    CpuContext* cpu = ctx ? ctx : &GetPersistentCpuContext();
+    const uint32_t state = cpu->gpr[3];
+    const uint32_t handler = cpu->gpr[5];
+    if (handler != kTaskEndHandler) {
+        std::fprintf(stderr, "[exception] the game caught a C++ exception at 0x%08X; only the task end handler 0x%08X is supported\n",
+                     handler, kTaskEndHandler);
+        std::fflush(stderr);
+        std::exit(EXIT_FAILURE);
+    }
+
+    for (uint32_t i = 13; i < 32; ++i) {
+        cpu->gpr[i] = ::Memory::Read32(state + 0x234u + (i - 13u) * 4u);
+    }
+    const uint32_t backChain = ::Memory::Read32(::Memory::Read32(state + 0x284u));
+    cpu->gpr[1] = ::Memory::Read32(cpu->gpr[31] + 0x1Cu); // stack pointer fn_8021F2D4 saved before the task ran
+    ::Memory::Write32(cpu->gpr[1], backChain);
+
+    const uint32_t task = cpu->gpr[30];
+    static bool logged = false;
+    if (!logged) {
+        logged = true;
+        RT_LOG(RT_TAG_OS) << "task 0x" << std::hex << task << std::dec << " ended through its exception handler" << std::endl;
+    }
+    cpu->gpr[3] = task;
+    InvokeIndirectCpu(kWakeScheduler, cpu);
+    cpu->gpr[3] = 0;
+    InvokeIndirectCpu(kOSExitThread, cpu);
+    std::fprintf(stderr, "[exception] OSExitThread returned for task 0x%08X\n", task);
+    std::fflush(stderr);
+    std::exit(EXIT_FAILURE);
+}
+PPC_NATIVE_OVERRIDE_VOID(F02E459C, ExceptionTransferControl_MadWorld, (CpuContext* ctx), (ctx));
 
 extern "C" void OSCancelThread_HLE_801aa1d4(CpuContext* ctx)
 {

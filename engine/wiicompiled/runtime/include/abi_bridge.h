@@ -46,6 +46,9 @@ public:
                   void (*rawCpuInvoker)(CpuContext*) = nullptr,
                   bool mustRemainDynamicallyDispatchable = true)
     {
+        if (::GuestRegion::IsUnmapped(address)) {
+            return; // a Mario Kart Wii function MadWorld does not have
+        }
         TranslatedFunctionInfo info;
         info.address = address;
         info.name = name ? name : "";
@@ -135,6 +138,9 @@ public:
                   void (*rawCpuInvoker)(CpuContext*) = nullptr,
                   bool mustRemainDynamicallyDispatchable = true)
     {
+        if (::GuestRegion::IsUnmapped(address)) {
+            return; // a Mario Kart Wii function MadWorld does not have
+        }
         TranslatedFunctionInfo info;
         info.address = address;
         info.name = name ? name : "";

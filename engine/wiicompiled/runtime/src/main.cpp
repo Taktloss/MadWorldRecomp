@@ -1125,10 +1125,10 @@ void RuntimeAuroraLogCallback(AuroraLogLevel level, const char* module,
 }
 
 const TranslatedFunctionInfo* ResolveEntry() {
-    const auto* entry = TranslatedFunctionRegistry::FindByAddressPtr(kDefaultEntryAddress);
+    const auto* entry = TranslatedFunctionRegistry::FindByAddressPtr(GuestRegion::CurrentFacts().entryPoint);
     if (!entry) {
         std::ostringstream oss;
-        oss << "No translated function registered at address 0x" << std::hex << kDefaultEntryAddress;
+        oss << "No translated function registered at address 0x" << std::hex << GuestRegion::CurrentFacts().entryPoint;
         throw std::runtime_error(oss.str());
     }
     return entry;

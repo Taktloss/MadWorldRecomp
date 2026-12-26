@@ -97,6 +97,9 @@ bool ReadGuestFloat(uint32_t address, float& value) noexcept {
 }
 
 uint32_t ResolveSoundPlayerArray() noexcept {
+    if (::GuestRegion::IsUnmapped(kSoundManagerPointer)) {
+        return 0; // Mario Kart Wii's sound manager
+    }
     uint32_t soundManager = 0;
     uint32_t archivePlayer = 0;
     uint32_t soundPlayers = 0;

@@ -176,6 +176,10 @@ extern "C" void GX__CopyDisp_8016fc38(uint32_t da, uint32_t c) {
     }
     ++g_gxFrameCount;
     VI_HLE_SetXfbReady(da);
+    if (::GuestRegion::Current() == ::GuestRegion::Id::Rzzp8p) {
+        // The opaque start screen otherwise waits for Mario Kart Wii's strap scene.
+        settings_overlay::NotifyStrapInputAccepted();
+    }
     settings_overlay::Draw();
     // Seal, pace to the VI retrace boundary (Aurora renders the sealed frame
     // during the wait), and pre-warm the next frame.

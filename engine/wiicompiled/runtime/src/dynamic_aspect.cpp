@@ -115,6 +115,9 @@ void SweepGfxNodeList(uint32_t list, bool offscreenList) {
 // record 2), so without this bypass they'd inherit the expansion and render vertically squashed.
 // Re-arms every scene transition since the offscreen renderer is a per-scene singleton.
 void AssertOffscreenScreenBypass() {
+    if (::GuestRegion::IsUnmapped(kMkwGfxDrawList)) {
+        return; // Mario Kart Wii's EGG screens; no other game has them
+    }
     SweepGfxNodeList(kMkwGfxDrawList, /*offscreenList=*/false);
     SweepGfxNodeList(kMkwGfxOffscreenList, /*offscreenList=*/true);
 }
@@ -129,6 +132,9 @@ void WriteEggScreenRecord(uint32_t recordAddr, uint32_t width) {
 
 void ApplyEggScreenRecords(uint32_t surfaceWidth, uint32_t surfaceHeight) {
     using namespace MkwDynamicAspect;
+    if (::GuestRegion::IsUnmapped(kEggScreenRecord43)) {
+        return;
+    }
     if (g_forceAspect) {
         surfaceWidth = g_widescreen ? 16u : 4u;
         surfaceHeight = g_widescreen ? 9u : 3u;

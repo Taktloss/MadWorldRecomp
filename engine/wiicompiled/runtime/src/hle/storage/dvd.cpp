@@ -183,7 +183,7 @@ static bool IsDvdDataRoot(const fs::path& path) {
         details += HostPathText(path);
     }
     details += "\n\nSet [paths] dvd_root in Config.toml to the extracted "
-               "Mario Kart Wii DATA directory.";
+               "game's DATA directory (with files/ and sys/).";
     FailDvd("dvd_root", "DVD data is unavailable", details);
 }
 
@@ -204,7 +204,9 @@ static const fs::path& GetDvdRoot() {
             if (!file.read(id, 6)) {
                 FailDvdRoot("Configured DVD root has an unreadable or truncated sys/boot.bin", bootBin);
             }
-            if (std::memcmp(id, "RMC", 3) == 0 && id[3] != ::GuestRegion::CurrentFacts().letter) {
+            const bool isMadWorld = ::GuestRegion::Current() == ::GuestRegion::Id::Rzzp8p;
+            if (isMadWorld ? std::memcmp(id, ::GuestRegion::CurrentFacts().gameId, 6) != 0
+                           : std::memcmp(id, "RMC", 3) == 0 && id[3] != ::GuestRegion::CurrentFacts().letter) {
                 FailDvd("dvd_region_mismatch", "DVD region mismatch",
                         std::string("Configured DVD root has disc ID '") + id +
                         "', but this build was compiled for region " + ::GuestRegion::CurrentFacts().gameId +
@@ -845,8 +847,9 @@ extern "C" void DVDInit_8015EA1C()
     // This tells the game "Yes, I am Mario Kart Wii"
     uint32_t diskHeader = 0x80000000;
     Memory::Write32(diskHeader + 0x00, CurrentDiscGameCode());
-    Memory::Write16(diskHeader + 0x04, 0x3031);     // '01' (Maker)
-    Memory::Write8(diskHeader + 0x06, 0x01);        // Disk #1
+    const uint32_t discMaker = ::GuestRegion::CurrentFacts().discMaker;
+    Memory::Write16(diskHeader + 0x04, static_cast<uint16_t>(discMaker >> 16));
+    Memory::Write8(diskHeader + 0x06, static_cast<uint8_t>(discMaker >> 8));
     // 4. Scan Files
     const fs::path& rootPath = GetDvdRoot();
     
@@ -1065,12 +1068,11 @@ PPC_NATIVE_OVERRIDE(80165A30, DVDLowInquiry_80165A30, int32_t, (uint32_t b, uint
 // 0x80164AAC -> DVDLowReadDiskID
 extern "C" int32_t DVDLowReadDiskID_80164AAC(uint32_t diskIdPtr, uint32_t callback) {
     if (diskIdPtr && Memory::Contains(diskIdPtr, 0x20)) {
-        for (uint32_t i = 0x07; i < 0x20; ++i) {
+        for (uint32_t i = 0x08; i < 0x20; ++i) {
             Memory::Write8(diskIdPtr + i, 0);
         }
         Memory::Write32(diskIdPtr + 0x00, CurrentDiscGameCode());
-        Memory::Write16(diskIdPtr + 0x04, 0x3031);
-        Memory::Write8 (diskIdPtr + 0x06, 0x01);
+        Memory::Write32(diskIdPtr + 0x04, ::GuestRegion::CurrentFacts().discMaker);
         Memory::Write32(diskIdPtr + 0x18, 0x5D1C9EA3); // Wii disc magic
     }
     InvokeDvdLowCallback(callback, DvdReadContract::kInterruptTransferComplete);
@@ -1110,7 +1112,7 @@ extern "C" int32_t DVDLowRead_80166330(uint32_t buffer, uint32_t length, uint32_
             return finish(false);
         }
         Memory::Write32(buffer + 0x00, CurrentDiscGameCode());
-        Memory::Write16(buffer + 0x04, 0x3031);     // 01
+        Memory::Write32(buffer + 0x04, ::GuestRegion::CurrentFacts().discMaker);
         GxNotifyGuestRamDmaWrite(buffer, length);
         return finish(true);
     }
@@ -1156,6 +1158,33 @@ PPC_NATIVE_OVERRIDE(80165708, DVDLowUnencryptedRead_80165708, int32_t, (uint32_t
 extern "C" int32_t DVDCheckDevice_801643FC() { return 1; } // Ready
 PPC_NATIVE_OVERRIDE(801643FC, DVDCheckDevice_801643FC, int32_t, (), ());
 
-extern "C" int32_t DVDLowClearCoverInterrupt_80166964(uint32_t cb) { return 1; }
+extern "C" int32_t DVDLowClearCoverInterrupt_80166964(uint32_t cb) {
+    InvokeDvdLowCallback(cb, DvdReadContract::kInterruptTransferComplete);
+    return 1;
+}
 PPC_NATIVE_OVERRIDE(80166964, DVDLowClearCoverInterrupt_80166964, int32_t, (uint32_t cb), (cb));
+
+// Drive commands without a counterpart on the host: there is no motor, laser or cover. DVDLowInit is
+// native, so the SDK's own versions would write into a command buffer that was never allocated.
+// Each reports success; the registers read back afterwards stay 0 (disc present, no error).
+static int32_t CompleteDriveCommand(const char* name, uint32_t callback) {
+    RT_LOGF(RT_TAG_DVD, "%s (stubbed): no physical drive, reporting success\n", name);
+    InvokeDvdLowCallback(callback, DvdReadContract::kInterruptTransferComplete);
+    CompleteDvdCancelState();
+    return 1;
+}
+extern "C" int32_t DVDLowStopMotor_8016589C(uint32_t eject, uint32_t kill, uint32_t cb) { return CompleteDriveCommand("DVDLowStopMotor", cb); }
+PPC_NATIVE_OVERRIDE(8016589C, DVDLowStopMotor_8016589C, int32_t, (uint32_t e, uint32_t k, uint32_t cb), (e, k, cb));
+extern "C" int32_t DVDLowRequestError_80165B98(uint32_t cb) { return CompleteDriveCommand("DVDLowRequestError", cb); }
+PPC_NATIVE_OVERRIDE(80165B98, DVDLowRequestError_80165B98, int32_t, (uint32_t cb), (cb));
+extern "C" int32_t DVDLowReset_80165D20(uint32_t cb) { return CompleteDriveCommand("DVDLowReset", cb); }
+PPC_NATIVE_OVERRIDE(80165D20, DVDLowReset_80165D20, int32_t, (uint32_t cb), (cb));
+extern "C" int32_t DVDLowAudioBufferConfig_80165E88(uint32_t enable, uint32_t size, uint32_t cb) { return CompleteDriveCommand("DVDLowAudioBufferConfig", cb); }
+PPC_NATIVE_OVERRIDE(80165E88, DVDLowAudioBufferConfig_80165E88, int32_t, (uint32_t e, uint32_t s, uint32_t cb), (e, s, cb));
+extern "C" int32_t DVDLowSetMaximumRotation_801661B0(uint32_t speed, uint32_t cb) { return CompleteDriveCommand("DVDLowSetMaximumRotation", cb); }
+PPC_NATIVE_OVERRIDE(801661B0, DVDLowSetMaximumRotation_801661B0, int32_t, (uint32_t s, uint32_t cb), (s, cb));
+extern "C" int32_t DVDLowPrepareCoverRegister_80166678(uint32_t cb) { return CompleteDriveCommand("DVDLowPrepareCoverRegister", cb); }
+PPC_NATIVE_OVERRIDE(80166678, DVDLowPrepareCoverRegister_80166678, int32_t, (uint32_t cb), (cb));
+extern "C" int32_t DVDLowPrepareStatusRegister_801667E0(uint32_t cb) { return CompleteDriveCommand("DVDLowPrepareStatusRegister", cb); }
+PPC_NATIVE_OVERRIDE(801667E0, DVDLowPrepareStatusRegister_801667E0, int32_t, (uint32_t cb), (cb));
 

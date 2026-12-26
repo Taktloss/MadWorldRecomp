@@ -317,6 +317,25 @@ extern "C" uint32_t AIGetDSPSampleRate_8012409c()
 }
 PPC_NATIVE_OVERRIDE(8012409C, AIGetDSPSampleRate_8012409c, uint32_t, (), ());
 
+// MadWorld only. Clears the DMA enable bit; the VI tick then leaves the buffer alone.
+extern "C" void AIStopDMA_MadWorld()
+{
+    std::lock_guard<std::mutex> lock(g_ai.mutex);
+    g_ai.enabled = false;
+}
+PPC_NATIVE_OVERRIDE_VOID(F0314C50, AIStopDMA_MadWorld, (), ());
+
+// MadWorld only. 0 selects 32 kHz, 1 selects 48 kHz. The host output always runs at 32 kHz.
+extern "C" void AISetDSPSampleRate_MadWorld(uint32_t rate)
+{
+    if (rate != 0) {
+        RT_LOG(RT_TAG_AUDIO) << "AISetDSPSampleRate(48 kHz) (stubbed): output stays at 32 kHz" << std::endl;
+    }
+    std::lock_guard<std::mutex> lock(g_ai.mutex);
+    g_ai.sampleRate = rate != 0 ? 48000u : 32000u;
+}
+PPC_NATIVE_OVERRIDE_VOID(F0314CA4, AISetDSPSampleRate_MadWorld, (uint32_t rate), (rate));
+
 extern "C" void DSPSendMailToDSP_8015d430(uint32_t mail)
 {
     AxDspHle::SendMailToDSP(mail);
