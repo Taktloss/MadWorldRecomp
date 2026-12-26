@@ -17,6 +17,7 @@ Auftrag: `MadWorld-Recomp-Prompt.md`. Stand: `STATUS.md`. Reihenfolge: `PLAN.md`
 ## Aufbau
 - `engine/wiicompiled/`: übernommener Übersetzer (C#) und Laufzeit (C++20), mit eigenen Änderungen
 - `projects/rzzp8p/recomp.yml`: Eingaben, Adressen und Modulbindung für die PAL-Disc
+- `.claude/skills/wii-recomp/`: Wii- und PowerPC-Wissen für alle Projekte; neue allgemeine Befunde dort nachtragen (Kopie in anderen Projekten von Hand erneuern)
 - `tools/`: eigene Werkzeuge
 - `patches/aurora/`: eigene Änderungen an Aurora; `tools/patch_aurora.sh` wendet sie vor jedem Bau an. `ref/` selbst kommt nie ins Repo
 - `ref/`, `work/`: nur lokal (fremde Repos, Disc-Inhalt, Ausgaben)

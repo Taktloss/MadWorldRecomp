@@ -64,7 +64,8 @@
 - Levelsprung zum Testen (`hle/debug_rooms.cpp`): ruft den Raumwechsel des Spiels auf (`80200A10`, Raumnummer in `g_Game+0xC0`).
   Im Menü F10 → Debug mit echter Maus geprüft, in Testläufen `66:ROOM=201` im Tastenplan. Raumtabelle mit Namen: `805A3A98`
 - Alle 20 Einzelspieler-Räume (103 bis 503) laden und zeigen Vorspann oder Spiel (Bilder, je etwa 30 Spielsekunden, 26.12.2026).
-  Gespielt ist davon nur 104; ob die anderen durchspielbar sind, ist offen
+  In 103, 105, 302 und 303 hat das Testprogramm je etwa 100 Spielsekunden gekämpft bzw. Szenen durchlaufen, ohne Absturz.
+  Ob die Level durchspielbar sind, ist offen
 - Fotoläufe haben einen eigenen Ordner `work/test` mit frischem Speicherstand; der Spielstand in `work/run/nand` bleibt unberührt.
   `WIICOMPILED_INPUT_LIVE` nennt eine Datei mit den gerade gehaltenen Tasten, für Testprogramme
 - Vorspulen für Testläufe (`VORSPULEN`, `tools/zeitraffer.c`): Uhr und Pausen vierfach schneller, gemessen 120 Schritte pro Sekunde.
