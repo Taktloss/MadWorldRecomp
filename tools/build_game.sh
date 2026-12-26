@@ -11,6 +11,7 @@ KERNE=${1:-4}; [ "$KERNE" = alle ] && KERNE=$(nproc)
 taskset -cp "0-$((KERNE - 1))" $$ >/dev/null; renice -n 15 $$ >/dev/null
 ROOT=$PWD GEN=$PWD/work/rzzp8p/generated
 CLI="dotnet engine/wiicompiled/translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll"
+tools/patch_aurora.sh
 python3 tools/make_region_table.py
 $CLI translate-recursive 0x800062F0 --project projects/rzzp8p/recomp.yml --prune-stale \
   --output-metadata "$GEN/base_translation_output.json" --emit-build-shards "$GEN/build_shards" \

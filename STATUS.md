@@ -20,7 +20,7 @@
 ### M2 bisher
 - `tools/build_game.sh` baut das Programm mit allem übersetzten Code (4 Kerne, etwa 4 Minuten ganz neu)
 - Beobachtet: OS-Init, 4 Spiel-Threads, Disc-Dateien, GX, VI, WPAD/KPAD, AI und AX starten. Ton wurde nicht angehört
-- Bilder (`tools/run_game.sh foto`): Sicherheitshinweis bis etwa 14 s, Standbild statt der zwei Logo-Videos (15 bis 23 s),
+- Bilder (`tools/run_game.sh foto`): Sicherheitshinweis bis etwa 14 s, zwei Logo-Videos (17 bis 24 s),
   "A Nunchuk is required to play" (24 bis 26 s), danach TV-Rauschen mit "Communications … interrupted". Läuft 5 Minuten ohne Absturz
 - `enemyRSO.rso` lädt und bindet das Spiel selbst. Adresse in 4 Starts gleich: Modul `0x81549860`, BSS `0x817E4860`.
   Die Laufzeit bricht ab, wenn es woanders liegt
@@ -38,6 +38,10 @@
 - Damit erreicht: Titel, Spielstand-Auswahl, "New Game", Speichern und Laden (`save.dat`), Comic-Vorspann, Hauptmenü,
   Gebietsauswahl und das erste Level "Central Station" bis ins Tutorial. 225 s ohne Fehler im Aurora-Befehlsstrom, 48 bis 50 FPS.
   Jack läuft mit dem Stick (Tastenplan, Bilder); ob A einen Schlag auslöst, ist offen, der Hinweis blieb stehen
+- Behoben: Logo-Videos (SEGA, PlatinumGames) standen still. Das Spiel lädt eine Textur nicht neu, wenn am Platz schon dieselbe
+  Adresse liegt (`8025686C`), und verlässt sich auf `GXInvalidateTexAll`. Aurora übersprang das bei Texturen, deren Objekt
+  neu angelegt wurde. Korrektur: `patches/aurora/0001-…`, mit Test (vorher rot, danach 54 von 54 grün; mit eigenem kleinen
+  Ersatz für GoogleTest ausgeführt, der nur lokal liegt). Danach Level-Lauf über 190 s, 48 bis 50 FPS
 - Behoben: Untertitel der Zwischensequenzen zeigten falsche Zeichen. Der Ladebildschirm gab beim Abbau (`802353C8`) die Schrift frei,
   die gerade im gemeinsamen Platz stand, und das war schon die der Untertitel. Mit 8 MB/s Lesetempo tritt es auch ohne Korrektur nicht auf.
   Ersatz: `hle/loading_screen.cpp`, gibt nur die eigene Schrift frei
@@ -76,7 +80,7 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
 - Nicht unterstützt: `bso`/`bns` (der Übersetzer überspringt solche Funktionen mit Meldung). MadWorld nutzt sie nicht
 - Sieben Testdateien des Übersetzers sind wie im Original ausgeschlossen (`Translator.Tests.csproj`), darunter
   `PpcRuntimeHelperTests.cs`, dessen Testgerüst nicht mehr zur Laufzeit passt
-- Logo-Videos sind eingefroren: beide starten und enden, sichtbar ist nur das erste Einzelbild von `movie/B_US.thp`
+- Logo-Videos: Ton und Gleichlauf mit dem Bild nicht geprüft. `movie/mw_arcade.thp` wurde noch nicht gesehen
 - `80372A44` (`GXGetCullMode`, Aufrufer `802CF7A4`) läuft übersetzt und liest einen Wert, den die Laufzeit nicht pflegt
 - Nullzeiger-Zugriff in `801F1D0C`/`8008F1AC` (Lesen von `0x45`), einmal je Lauf vor dem Vorspann; Ursache offen, das Spiel läuft weiter
 - `GXLoadTexObj` lehnt Texturobjekte `806A1A58` und `806A1B18` ab (`no-metadata`), etwa 64 Meldungen je Lauf, danach schweigt das Protokoll; Ursache offen

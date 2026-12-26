@@ -2,7 +2,8 @@
 
 `engine/wiicompiled/` ist eine Kopie von Wiicompiled `c097908` (GPL-3.0) mit eigenen Änderungen. Dessen eigene
 Lizenztexte und Hinweise liegen dort. Das Untermodul `aurora-main`
-(patchzyy/aurora-wiicompiled, `224f70b`, MIT) liegt nur lokal in `ref/aurora-wiicompiled`. Dessen Bau lädt nach `work/deps`:
+(patchzyy/aurora-wiicompiled, `224f70b`, MIT) liegt nur lokal in `ref/aurora-wiicompiled`. Eigene Änderungen daran stehen
+in `patches/aurora/` (enthalten kurze Aurora-Ausschnitte, MIT). Dessen Bau lädt nach `work/deps`:
 Dawn v20260807.225922 (Binärpaket von encounter), SDL 3.4.10, Dear ImGui 1.91.9b, Abseil 20240722.0, xxHash 0.8.4,
 fmt 12.1.0, zlib-ng 2.3.3, libpng 1.6.58, FreeType 2.14.3, SQLite 3.51.3, zstd 1.5.7, Tracy 0.14.1, mbedTLS 3.6.7.
 Deren Lizenztexte müssen vor der ersten Veröffentlichung ergänzt werden.

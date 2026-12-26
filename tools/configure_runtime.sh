@@ -1,6 +1,7 @@
 #!/bin/bash
 # Konfiguriert die Laufzeit ohne Spielcode. Danach: ninja -C work/build-runtime -j12 mkw_runtime
 cd "$(dirname "$0")/.."
+tools/patch_aurora.sh || exit 1
 exec cmake -S engine/wiicompiled/runtime -B work/build-runtime -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
   -DMKW_AURORA_DIR=$PWD/ref/aurora-wiicompiled -DFETCHCONTENT_BASE_DIR=$PWD/work/deps \
