@@ -24,7 +24,9 @@ export XDG_DATA_HOME=$PWD/work/run
 EXE=$(find work/build-game -maxdepth 2 -type f -name WiiCompiled -perm -u+x | head -1)
 [ -n "$EXE" ] || { echo "Programm fehlt, zuerst tools/build_game.sh"; exit 1; }
 if [ "${1:-}" = foto ]; then
-  shift; export EXE ZEITEN="$*" ZIEL=$PWD/work/run WIICOMPILED_NO_FATAL_POPUP=1
+  shift
+  [[ "$*" =~ ^[0-9]+(\ [0-9]+)*$ ]] || { echo "foto: nur ganze Sekunden, zum Beispiel: foto 5 9"; exit 2; }
+  export EXE ZEITEN="$*" ZIEL=$PWD/work/run WIICOMPILED_NO_FATAL_POPUP=1
   rm -f work/run/bild_*.png
   exec > work/run/letzter_lauf.log 2>&1
   timeout -k 5 $(( $(printf '%s\n' "$@" | sort -n | tail -1) + 20 )) \

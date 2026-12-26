@@ -36,8 +36,12 @@
 - Virtuelle Wii-Fernbedienung mit Nunchuk (`virtual_remote.cpp` Protokoll, `virtual_input.cpp` Eingaben): das Spiel erkennt sie.
   Geprüft nur mit Tastendrücken nach Zeitplan (`WIICOMPILED_INPUT_SCRIPT`). Echtes Gamepad, Tastatur, Schwünge und Rumble: offen
 - Damit erreicht: Titel, Spielstand-Auswahl, "New Game", Speichern und Laden (`save.dat`), Comic-Vorspann, Hauptmenü,
-  Gebietsauswahl und das erste Level "Central Station" bis ins Tutorial. 200 s ohne Fehlermeldung der Grafikschicht, 48 bis 50 FPS.
-  Dass Jack auf Eingaben reagiert, ist noch nicht geprüft
+  Gebietsauswahl und das erste Level "Central Station" bis ins Tutorial. 225 s ohne Fehler im Aurora-Befehlsstrom, 48 bis 50 FPS.
+  Jack läuft mit dem Stick (Tastenplan, Bilder); ob A einen Schlag auslöst, ist offen, der Hinweis blieb stehen
+- Behoben: Untertitel der Zwischensequenzen zeigten falsche Zeichen. Der Ladebildschirm gab beim Abbau (`802353C8`) die Schrift frei,
+  die gerade im gemeinsamen Platz stand, und das war schon die der Untertitel. Mit 8 MB/s Lesetempo tritt es auch ohne Korrektur nicht auf.
+  Ersatz: `hle/loading_screen.cpp`, gibt nur die eigene Schrift frei
+- Achtung: Ein anderes Lesetempo ab Programmstart verschiebt `enemyRSO.rso` (gemessen: `80D34D20` statt `81549860`), dann passt die Übersetzung nicht
 - Behoben: Absturz im ersten Level. Die Laufzeit überschrieb vor Zeichenbefehlen das Format der Normalen mit dem Standardwert
   (`gx_fifo.cpp`, `ApplyAuroraVtxStateForRawBegin`), dadurch 56 statt 32 Byte je Eckpunkt. Auslöser im Spiel: `801F1B44`
 - Behoben: `80371740` (`GXSetVtxAttrFmtv`) fehlte in der Zuordnung, `80371904` (`__GXSetVAT`) war falsch zugeordnet
@@ -73,9 +77,9 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
 - Sieben Testdateien des Übersetzers sind wie im Original ausgeschlossen (`Translator.Tests.csproj`), darunter
   `PpcRuntimeHelperTests.cs`, dessen Testgerüst nicht mehr zur Laufzeit passt
 - Logo-Videos sind eingefroren: beide starten und enden, sichtbar ist nur das erste Einzelbild von `movie/B_US.thp`
-- Untertitel zeigen statt Buchstaben eine zuletzt gebundene 32x32-Textur; das Texturobjekt der Schrift hat die Adresse `0x20`,
-  das Feld mit den Texturobjekten ist also leer
 - `80372A44` (`GXGetCullMode`, Aufrufer `802CF7A4`) läuft übersetzt und liest einen Wert, den die Laufzeit nicht pflegt
+- Nullzeiger-Zugriff in `801F1D0C`/`8008F1AC` (Lesen von `0x45`), einmal je Lauf vor dem Vorspann; Ursache offen, das Spiel läuft weiter
+- `GXLoadTexObj` mit ungültigem Texturobjekt `806A1B18`, direkt daneben im Protokoll; Ursache offen
 - Schwarzer Streifen unten im Bild (etwa 44 bis 58 von 480 Zeilen), bei Videos und Titel auch einer oben
 - Bildrate bei der Fernbedienungs-Meldung: einmal 44 bis 48 gesehen, beim Prüfer 49,5 bis 50
 - Modulprüfung läuft nur beim Freigeben der Interrupts und nach dem ersten Erfolg nie wieder; besser direkt beim Binden
