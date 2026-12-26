@@ -1987,6 +1987,10 @@ float DrawTopBar() {
             DebugRooms::Request(DebugRooms::kEndTutorial);
             SetTopBarVisible(false);
         }
+        if (ImGui::MenuItem("Go to the boss (sets the points, waits for the gate)", nullptr, false, current >= 0x100 && current < 0x600)) {
+            DebugRooms::Request(DebugRooms::kGoToBoss);
+            SetTopBarVisible(false);
+        }
         ImGui::Separator();
         for (const DebugRooms::Room& room : DebugRooms::List()) {
             char label[64];

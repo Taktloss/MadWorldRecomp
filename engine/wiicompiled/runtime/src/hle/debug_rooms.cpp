@@ -32,12 +32,18 @@ constexpr uint32_t kDisplayFlags = 0x80697E38u, kSceneFlags = 0x80697E4Cu, kNoSc
 constexpr uint32_t kClearDisplayFlag = 0x8006F40Cu, kClearSceneFlag = 0x8005BAE0u; // (flags, number)
 constexpr uint32_t kPlacePlayer = 0x80124988u; // (place, direction), used by the scripts, moves the Havok body as well
 constexpr uint32_t kDemoFlags = 0x80603FE0u;   // highest bit: cutscene (IsDemoMode)
+constexpr uint32_t kGameScore = kGame + 0x70u;
+constexpr uint32_t kRequiredPoints = 0x80189C10u; // (room) -> points its boss asks for, shown before the level
+// The gong in front of every boss (cBossSwitch) and the game's own function for its place.
+constexpr uint32_t kBossSwitchClass = 0x805A48A0u, kSwitchOpen = 0x78, kSwitchPlace = 0x800DD44Cu; // (switch) -> 3 floats
+constexpr float kGateDistance = 1.5f; // near enough for the gong's question
 constexpr uint32_t kRoomEntry = 20, kMaxRooms = 64;
 
 std::atomic<uint32_t> g_request{0};
 std::mutex g_moveMutex;
 std::optional<std::array<float, 3>> g_move;
 bool g_endingTutorial = false; // main loop only
+uint32_t g_bossRoom = 0;       // main loop only, room whose gate the player waits for
 
 template <typename Match> uint32_t FindTask(Match match) {
     const uint32_t room = Memory::Read32(kRoomObject);
@@ -75,6 +81,33 @@ void CloseLesson(CpuContext* cpu) {
     CpuContext call = *cpu;
     call.gpr[3] = lesson;
     InvokeIndirectCpu(Memory::Read32(type + kCloseMethod), &call);
+}
+
+void GoToBoss(CpuContext* cpu) {
+    if (Current() != g_bossRoom) {
+        RT_LOGF(RT_TAG_OS, "debug: left room %X before its boss gate opened\n", g_bossRoom);
+        g_bossRoom = 0;
+        return;
+    }
+    if ((Memory::Read32(kDemoFlags) >> 31) != 0) return;
+    CpuContext call = *cpu;
+    call.gpr[3] = g_bossRoom;
+    InvokeIndirectCpu(kRequiredPoints, &call);
+    if (const uint32_t points = call.gpr[3]; Memory::Read32(kGameScore) < points) {
+        RT_LOGF(RT_TAG_OS, "debug: score %u -> %u for the boss\n", Memory::Read32(kGameScore), points);
+        Memory::Write32(kGameScore, points);
+        return;
+    }
+    const uint32_t gate = FindTask([](uint32_t, uint32_t type) { return type == kBossSwitchClass; });
+    if (gate == 0 || Memory::Read8(gate + kSwitchOpen) == 0) return;
+    call = *cpu;
+    call.gpr[3] = gate;
+    InvokeIndirectCpu(kSwitchPlace, &call);
+    const uint32_t place = call.gpr[3];
+    const auto axis = [place](uint32_t i) { return std::bit_cast<float>(Memory::Read32(place + i * 4)); };
+    RT_LOGF(RT_TAG_OS, "debug: boss gate open at %.1f %.1f %.1f\n", axis(0), axis(1), axis(2));
+    Move(axis(0), axis(1) + 0.3f, axis(2) + kGateDistance);
+    g_bossRoom = 0;
 }
 
 void MovePlayer(CpuContext* cpu) {
@@ -130,6 +163,7 @@ void Move(float x, float y, float z) {
 
 void Service(CpuContext* cpu) {
     if (Memory::Read32(kGameState) != 1) return;
+    if (g_bossRoom != 0) GoToBoss(cpu);
     MovePlayer(cpu);
     if (g_request.load() == 0 && !g_endingTutorial) return;
     if (g_endingTutorial) CloseLesson(cpu);
@@ -138,6 +172,11 @@ void Service(CpuContext* cpu) {
     if (id == kEndTutorial) {
         g_endingTutorial = Current() == kTutorialRoom && FindTutorial() != 0;
         RT_LOGF(RT_TAG_OS, "debug: end tutorial%s\n", g_endingTutorial ? "" : " ignored, there is none");
+        return;
+    }
+    if (id == kGoToBoss) {
+        g_bossRoom = Current();
+        RT_LOGF(RT_TAG_OS, "debug: to the boss of room %X\n", g_bossRoom);
         return;
     }
     bool known = false;

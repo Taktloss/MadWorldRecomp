@@ -21,7 +21,7 @@ private:
     struct Press {
         uint64_t startUs, endUs;
         uint32_t control;
-        uint32_t room = 0; // "42:ROOM=302" jumps there once, "50:ENDTUTORIAL" ends the tutorial (debug_rooms.h)
+        uint32_t room = 0; // "42:ROOM=302" jumps there once, "50:ENDTUTORIAL" ends the tutorial, "50:BOSS" goes to the boss (debug_rooms.h)
     };
     SDL_Gamepad* Pad(uint64_t nowUs);
 

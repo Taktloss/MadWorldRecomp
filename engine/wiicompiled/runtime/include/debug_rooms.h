@@ -18,6 +18,9 @@ struct Room {
 constexpr uint32_t kTutorialRoom = 0x104;
 // Request() with this instead of a room ends the tutorial of the first level the way the game does.
 constexpr uint32_t kEndTutorial = 1;
+// Request() with this gives the player the points the boss of the current level asks for, waits until the
+// level opens the boss gate and puts the player in front of it. Without such a gate it waits until the level is left.
+constexpr uint32_t kGoToBoss = 2;
 
 std::vector<Room> List();
 uint32_t Current(); // 0 before the game has started

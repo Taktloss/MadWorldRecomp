@@ -46,6 +46,7 @@ WIICOMPILED_INPUT_SCRIPT="36:A 42:SRIGHT/2" tools/run_game.sh foto 50   # Tasten
 VORSPULEN=190 tools/run_game.sh foto 195              # bis Spielsekunde 190 vierfach schnell (TEMPO=4); Bilder und Tastenplan zählen Spielsekunden, Laden dauert darin länger
 WIICOMPILED_INPUT_SCRIPT="26:A 30:PLUS 36:A 42:A 46:A 56:A 61:A 66:ROOM=201" tools/run_game.sh foto 90   # direkt in ein Level (Nummern: F10 → Debug)
 WIICOMPILED_INPUT_SCRIPT="… 128:ENDTUTORIAL"           # beendet das Tutorial in "Central Station" (auch F10 → Debug)
+WIICOMPILED_INPUT_SCRIPT="… 110:BOSS"                  # im Level: Punkte für den Boss setzen, aufs offene Boss-Tor warten, Jack davorstellen (auch F10 → Debug)
 WIICOMPILED_INPUT_LIVE=<Datei>                        # Tasten aus einer Datei; "MOVE=x/y/z/Nr" darin setzt Jack im Level um (neue Nr = neuer Befehl)
 SPIELSTAND=nand_boss1 tools/run_game.sh foto 60      # anderer Speicherstand als Vorlage (Ordner in work/run), sonst nand_grund
 TESTORDNER=work/test_a tools/run_game.sh foto 60     # eigener Ordner je Lauf (auch Bilder und Protokoll), damit mehrere nebeneinander gehen
