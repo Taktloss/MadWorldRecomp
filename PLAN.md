@@ -118,3 +118,13 @@ Parallel sinnvoll: in Dolphin Bildrate, RSO-Adresse und Referenzbilder der EU-Ve
 - App: Start, Pausieren, Zugriff auf die Spieldateien. Speicherbedarf am PC gemessen: rund 650 MB.
 - Steuerung: Bluetooth-Gamepad zuerst, dann Touch; Bewegungssensor für die Schwünge prüfen (siehe Abschnitt 8).
 - Keine fertige App verteilen, sie enthielte übersetzten Spielcode. Jeder baut sie am PC aus der eigenen Disc.
+
+## 10. Kompletter Performance-Check (Wunsch vom 27.12.2026, Zeitpunkt entscheidet Claude)
+
+- **Wann:** am Ende von M7, wenn Zwischenbilder und alle Bildoptionen drin sind, und vor den Paketen (M9). Früher würde er veralten,
+  weil Zwischenbilder die Last stark ändern. Vorgezogen wird er, sobald ein Level ruckelt oder Spieler Aussetzer melden.
+- **Was:** Bildzeiten (Mittel, 99 %, schlechtestes Bild), CPU- und Grafikzeit, Grafikspeicher, RAM, Ladezeiten, leere Ton-Warteschlangen.
+- **Wo:** alle Level mit vielen Gegnern und Bosskampf, Motorradlevel, Minispiele, Menüs; dazu ein langer Lauf am Stück (wächst der Speicher?).
+- **Womit:** Original, Standard und alles auf Maximum; HD-Texturen aus, 2x, 4x; 1080p, 1440p, 4K; mit und ohne Zwischenbilder; Linux und Windows.
+- **Schwächere Rechner:** weniger Kerne und langsamere Grafikkarte, soweit Geräte da sind. Daraus Mindestanforderung und sinnvolle Voreinstellungen ableiten.
+- **Vorhanden:** `WIICOMPILED_FRAME_TRACE`, `WIICOMPILED_AUDIO_TRACE`. Bisher gemessen: Tutorial und Asian Town auf einer RX 9070 XT (`STATUS.md`).
