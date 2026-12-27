@@ -33,5 +33,5 @@ Aus dem Quelltext gelesen. Welche davon MadWorld aufruft, zeigt erst der Start.
 | `bluetooth/bt_sysconf.cpp`, `SCSetBtDeviceInfoArray`, `SCSetBtCmpDevInfoArray` | melden Erfolg, gespeichert wird nichts; die vier Fernbedienungen sind fest angemeldet | keine |
 | `gx/gx_stubs.cpp`, `__GXInitRevisionBits`, `__GXSetTmemConfig` | Register der Grafikhardware | keine |
 | `os/os_cache.cpp` | Cache-Befehle; auf dem PC nicht nötig | keine |
-| `wiimote/virtual_remote.cpp` | Lautsprecher der virtuellen Fernbedienung, volle Kameradaten (Bericht `3E`/`3F`), Zeiger steht fest in der Bildmitte | `virtual Wii Remote: speaker data (stubbed)`; sonst keine |
+| `wiimote/virtual_remote.cpp` | Volle Kameradaten (Bericht `3E`/`3F`), Zeiger steht fest in der Bildmitte | keine |
 | Adressen ohne Gegenstück in MadWorld | Variablen, die nur Mario Kart Wii hat | `[region] MadWorld has no known counterpart …` (je Adresse einmal) |

@@ -192,6 +192,17 @@
   - Ranking 1 steht im Speicherstand. START auf diesem Spielstand bietet ein neues Spiel mit NORMAL oder HARD an; mit NORMAL beginnt die Einleitung
   - Offen: HARD starten; ob die Auswahl erst nach dem Durchspielen erscheint; neue Waffen, die der Abspann ankündigt;
     normales Tempo im Abspann (im Vorspulen zeigte die FPS-Anzeige 20 bis 31)
+- Behoben: Schläge, Schreie und fast alle anderen Effekte waren stumm (27.12.2026, vom Nutzer gemeldet). Ein neues Geräusch liegt bis zu 3 ms in
+  einer Warteschlange. Fragt das Spiel in dieser Zeit nach der Lautstärke, antwortet die Tonbibliothek 0, und `802668E8` schreibt diese 0 zurück.
+  Ersatz: `hle/audio/sound_volume.cpp` (`804F969C`) nennt die bestellte Lautstärke. Schlagtest im ersten Level: vorher 92 von 93 Stimmen stumm,
+  jetzt 2 von 110. Messung und Tonspur, nicht angehört. Ob die Wii dafür immer zu langsam war, ist vermutet, nicht am Original gemessen
+  - Lautsprecher der Fernbedienung (`remote_speaker.cpp`) geht jetzt auf die PC-Ausgabe. Im Schlagtest kamen dafür keine Daten an: ungeprüft
+- Behoben: Absturz, wenn man im Vorspann ein Level auswählt. Der Sprung wartet jetzt, bis der Start fertig ist (`debug_rooms.cpp`, `StartedUp`).
+  Geprüft mit drei Sprüngen (Titelbild, sofort nach dem Start, aus dem Menü)
+- Behoben: Testläufe griffen nach dem echten Gamepad des Nutzers (Vibration, fremde Eingaben im Vorspann). `run_game.sh foto` lässt nur das gedachte zu
+- Behoben: schwarze Balken oben und unten, gestauchtes Bild. Das Spiel zeichnet alles in die Zeilen 16 bis 464 und gibt 528 PAL-Zeilen aus; auf dem
+  Fernseher war das also auch so. Ausgegeben werden jetzt nur die 448 Zeilen (`gx_copy.cpp`), das ist 16:9. Geprüft: Sicherheitshinweis, Logo,
+  Titel, Spielstandwahl, Level; dazu 3440x1440 in exklusivem Vollbild ohne echten Bildschirm (Höhe ganz gefüllt). Am Monitor des Nutzers offen
 - Setup-Menü (F10) im Vollbild statt der schmalen Leiste, erster Entwurf, geprüft am 27.12.2026: Seiten GRAPHICS, SOUND, CONTROLS, DEBUG, dazu RESUME und
   QUIT GAME. Das Logo kommt beim Öffnen aus `opening.bnr` der eigenen Disc; ist die Datei unlesbar, steht der Name als Text da
   - Mit echten Tastenereignissen geprüft: F10 auf und zu, Pfeile, Leertaste setzt ein Häkchen, Escape schließt. Fenster 854x480 und 1280x720
@@ -328,7 +339,8 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
   erreicht werden und etwas bewirken, ist offen
 - `GXLoadTexObj` lehnt Texturobjekte `806A1A58` und `806A1B18` ab (`no-metadata`), etwa 64 Meldungen je Lauf, danach schweigt das Protokoll.
   `8025BC64` richtet sie ein; in Speicherabbildern von Titel, Karte und Level sind sie gefüllt. Vermutlich nur vor dem Einrichten leer und harmlos
-- Schwarzer Streifen unten im Bild (etwa 44 bis 58 von 480 Zeilen), bei Videos und Titel auch einer oben
+- Echtes 21:9: Das Spiel zeichnet 16:9, auf breiteren Bildschirmen bleiben links und rechts Ränder (3440x1440: Bild 2560x1440).
+  Dafür müssen Kamera, Ausblenden am Rand und Anzeigen geändert werden (M7). Ausschalten des festen Seitenverhältnisses verzerrt nur
 - Bildrate bei der Fernbedienungs-Meldung: einmal 44 bis 48 gesehen, beim Prüfer 49,5 bis 50
 - Modulprüfung läuft nur beim Freigeben der Interrupts und nach dem ersten Erfolg nie wieder; besser direkt beim Binden
 - Weckt ein zugestellter Interrupt einen wichtigeren Thread, wechselt die Laufzeit erst am nächsten Planungspunkt

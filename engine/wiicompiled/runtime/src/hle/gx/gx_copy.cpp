@@ -112,6 +112,13 @@ void InvalidateEfbCopyDestinationsForRange(uint32_t addr, uint32_t size) {
 
 extern "C" void GX__SetDispCopySrc_8016f438(uint32_t l, uint32_t t, uint32_t w, uint32_t h) {
     GX_DEFER_CALL(GX__SetDispCopySrc_8016f438, l, t, w, h);
+    // MadWorld draws everything into lines 16 to 464, but puts out all 528 lines of a PAL frame. A television showed
+    // that as a flattened picture with black bars above and below. Only the drawn lines are put out here: 640x448 is
+    // the 16:9 picture, circles are round again.
+    if (::GuestRegion::Current() == ::GuestRegion::Id::Rzzp8p && l == 0 && t == 0 && w == 640 && h == 528) {
+        t = 16;
+        h = 448;
+    }
     GXSetDispCopySrc((u16)l, (u16)t, (u16)w, (u16)h);
 }
 PPC_NATIVE_OVERRIDE_VOID(8016f438, GX__SetDispCopySrc_8016f438, (uint32_t l, uint32_t t, uint32_t w, uint32_t h), (l, t, w, h));
