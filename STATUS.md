@@ -200,7 +200,7 @@
   Gamepad-Taste überspringt (mit Enter geprüft), Schalter "Build shaders before the game starts" unter GRAPHICS (`precompile_shaders`, sonst an)
   - Die Startliste kommt jetzt aus eigenen Läufen durch alle 15 Level: 1735 Einträge statt der 1101 von Mario Kart Wii (`tools/make_shader_seed.py`).
     Sie enthält nur Grafikzustände. Shader, die in den Läufen nie vorkamen, werden weiter beim Spielen gebaut
-  - Gemessen: 5,2 bis 8,8 s mit leeren Speichern (auch Mesa) bei stark belastetem Rechner, 1,2 s beim zweiten Start
+  - Gemessen: 3,3 bis 8,8 s mit leeren Speichern (auch Mesa), je nach Last des Rechners, 1,2 s beim zweiten Start
   - Nicht geprüft: ob dadurch Ruckler im Level messbar weniger werden. Testläufe mit `foto` warten nicht (`WIICOMPILED_PRECOMPILE=1` schaltet es ein)
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
