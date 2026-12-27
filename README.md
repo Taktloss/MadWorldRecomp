@@ -41,7 +41,7 @@ tools/build_game.sh      # übersetzt das Spiel und baut es, nutzt 4 Kerne
 tools/run_game.sh        # startet das Spiel
 ```
 
-F10 öffnet das Menü. Unter „Debug“ kann man zum Testen direkt in ein Level oder zum Boss springen.
+F10 öffnet das Setup-Menü (Grafik, Ton, Steuerung, Debug). Unter „Debug“ kann man zum Testen direkt in ein Level oder zum Boss springen.
 
 ## Wie es funktioniert
 

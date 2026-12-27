@@ -3,6 +3,7 @@
 #include "virtual_input.h"
 
 #include "debug_rooms.h"
+#include "settings_overlay.h"
 #include "input_bindings.h"
 #include "runtime_log.h"
 
@@ -77,6 +78,26 @@ float Axis(SDL_Gamepad* pad, SDL_GamepadAxis axis) {
 
 using namespace VirtualInputDetail;
 
+namespace {
+constexpr uint32_t kSetupPage = 0x10000; // above every room number
+constexpr uint32_t kHostKey = 0x20000;
+
+void PushHostKey(SDL_Scancode code) {
+    int count = 0;
+    SDL_Window** windows = SDL_GetWindows(&count);
+    for (const bool down : {true, false}) {
+        SDL_Event event{};
+        event.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+        event.key.windowID = count > 0 ? SDL_GetWindowID(windows[0]) : 0;
+        event.key.scancode = code;
+        event.key.key = SDL_GetKeyFromScancode(code, SDL_KMOD_NONE, false);
+        event.key.down = down;
+        SDL_PushEvent(&event);
+    }
+    SDL_free(windows);
+}
+}
+
 VirtualInputSource::VirtualInputSource() {
     // "12.5:A 14:SRIGHT/2": press A at 12.5 s and hold the stick right for 2 s from 14 s on.
     const char* script = std::getenv("WIICOMPILED_INPUT_SCRIPT");
@@ -84,6 +105,20 @@ VirtualInputSource::VirtualInputSource() {
     for (std::string entry; entries >> entry;) {
         const size_t colon = entry.find(':');
         const size_t slash = entry.find('/');
+        // "KEY=F10" sends one press of a real keyboard key (SDL's key names, "Page_Down" for blanks).
+        if (colon != std::string::npos && entry.compare(colon + 1, 4, "KEY=") == 0) {
+            std::string key = entry.substr(colon + 5);
+            std::replace(key.begin(), key.end(), '_', ' ');
+            const auto at = static_cast<uint64_t>(std::strtod(entry.c_str(), nullptr) * 1e6);
+            m_script.push_back({at, UINT64_MAX, 0, kHostKey + static_cast<uint32_t>(SDL_GetScancodeFromName(key.c_str()))});
+            continue;
+        }
+        // "SETUP=2" opens the setup menu on its third page.
+        if (colon != std::string::npos && entry.compare(colon + 1, 6, "SETUP=") == 0) {
+            const auto at = static_cast<uint64_t>(std::strtod(entry.c_str(), nullptr) * 1e6);
+            m_script.push_back({at, UINT64_MAX, 0, kSetupPage + static_cast<uint32_t>(std::strtoul(entry.c_str() + colon + 7, nullptr, 10))});
+            continue;
+        }
         if (colon != std::string::npos && entry.compare(colon + 1, 5, "ROOM=") == 0) {
             const auto at = static_cast<uint64_t>(std::strtod(entry.c_str(), nullptr) * 1e6);
             m_script.push_back({at, UINT64_MAX, 0, static_cast<uint32_t>(std::strtoul(entry.c_str() + colon + 6, nullptr, 16))});
@@ -183,7 +218,13 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
     }
     for (Press& press : m_script) {
         const uint64_t t = nowUs - m_startUs;
-        if (press.room != 0 && t >= press.startUs) DebugRooms::Request(std::exchange(press.room, 0));
+        if (press.room >= kHostKey && t >= press.startUs) {
+            PushHostKey(static_cast<SDL_Scancode>(std::exchange(press.room, 0) - kHostKey));
+        }
+        if (press.room >= kSetupPage && press.room < kHostKey && t >= press.startUs) {
+            settings_overlay::RequestSetupPage(static_cast<int>(std::exchange(press.room, 0) - kSetupPage));
+        }
+        if (press.room != 0 && press.room < kSetupPage && t >= press.startUs) DebugRooms::Request(std::exchange(press.room, 0));
         if (t >= press.startUs && t < press.endUs) controls |= press.control;
     }
 

@@ -6,7 +6,9 @@
 namespace settings_overlay {
 // Apply persistent controller settings once Aurora has discovered host devices.
 void InitializeRuntimeSettings() noexcept;
-// Draw the F10 settings bar before each Aurora present.
+// Open the setup menu on the given page (0 = first). Any thread.
+void RequestSetupPage(int page) noexcept;
+// Draw the F10 setup menu before each Aurora present.
 void HandleEvents(const AuroraEvent* events) noexcept;
 void Draw() noexcept;
 bool StartupScreenVisible() noexcept;

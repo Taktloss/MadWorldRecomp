@@ -192,6 +192,10 @@
   - Ranking 1 steht im Speicherstand. START auf diesem Spielstand bietet ein neues Spiel mit NORMAL oder HARD an; mit NORMAL beginnt die Einleitung
   - Offen: HARD starten; ob die Auswahl erst nach dem Durchspielen erscheint; neue Waffen, die der Abspann ankündigt;
     normales Tempo im Abspann (im Vorspulen zeigte die FPS-Anzeige 20 bis 31)
+- Setup-Menü (F10) im Vollbild statt der schmalen Leiste, erster Entwurf, geprüft am 27.12.2026: Seiten GRAPHICS, SOUND, CONTROLS, DEBUG, dazu RESUME und
+  QUIT GAME. Das Logo kommt beim Öffnen aus `opening.bnr` der eigenen Disc; ist die Datei unlesbar, steht der Name als Text da
+  - Mit echten Tastenereignissen geprüft: F10 auf und zu, Pfeile, Leertaste setzt ein Häkchen, Escape schließt. Fenster 854x480 und 1280x720
+  - Nicht geprüft: Maus, Gamepad, Tasten umbelegen im neuen Menü, Vollbild. Das Spiel läuft hinter dem Menü weiter (keine Pause). Texte englisch
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
   - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Bosskampf von dort aus noch nicht gestartet
@@ -245,6 +249,9 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
 - Nicht unterstützt: `bso`/`bns` (der Übersetzer überspringt solche Funktionen mit Meldung). MadWorld nutzt sie nicht
 - Sieben Testdateien des Übersetzers sind wie im Original ausgeschlossen (`Translator.Tests.csproj`), darunter
   `PpcRuntimeHelperTests.cs`, dessen Testgerüst nicht mehr zur Laufzeit passt
+- Ton, gemessen am 27.12.2026 (Aufnahme in eine Datei, normales Tempo, nicht angehört): Logos und Abspannmusik geben Ton aus, keine Übersteuerung.
+  Im Abspann 67 Lücken von meist 3 bis 5 ms in 60 s bei stark belastetem Rechner (Last 15 bis 30). Viele enden an einer 512er-Grenze: vermutlich läuft
+  SDLs Warteschlange leer. Offen: ohne Last messen, dann beheben; Titelbild und Spielstand-Menü waren in der Aufnahme still (ungeklärt, ob das so gehört)
 - Logo-Videos: Ton und Gleichlauf mit dem Bild nicht geprüft. `movie/mw_arcade.thp` wurde noch nicht gesehen
 - `80372A44` (`GXGetCullMode`, Aufrufer `802CF7A4`) läuft übersetzt und liest einen Wert, den die Laufzeit nicht pflegt
 - `/dev/es` Befehl 27 fehlt in der Laufzeit, das Spiel ruft ihn einmal beim Start auf; laut [WiiBrew](https://wiibrew.org/wiki//dev/es)

@@ -1,5 +1,6 @@
 #include "settings_overlay.h"
 #include "settings_scale.h"
+#include "setup_menu.h"
 #include "gx_worker.h"
 #include "audio_backend.h"
 #include "aurora_events.h"
@@ -81,6 +82,10 @@ const char* GraphicsApiDisplayName() {
 }
 
 bool g_topBarVisible = false;
+int g_setupPage = 0;
+bool g_setupOpened = false;
+bool g_popupOpen = false;
+std::atomic_int g_requestedSetupPage{-1};
 bool g_exitPromptOpen = false;
 bool g_restartPromptOpen = false;
 bool g_rumbleEnabled = RuntimeConfigFile::RumbleEnabled(true);
@@ -270,6 +275,10 @@ void SetTopBarVisible(bool visible) {
         return;
     }
     g_topBarVisible = visible;
+    g_setupOpened = visible;
+    ImGuiIO& io = ImGui::GetIO();
+    constexpr ImGuiConfigFlags kNavigation = ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
+    io.ConfigFlags = visible ? io.ConfigFlags | kNavigation : io.ConfigFlags & ~kNavigation;
 }
 
 void ApplyConfiguredMappings() {
@@ -1014,7 +1023,7 @@ void DrawPlayerRow(uint32_t port) {
     if (ImGui::RadioButton(label.c_str(), g_controllerPort == static_cast<int>(port))) {
         g_controllerPort = static_cast<int>(port);
     }
-    ImGui::SameLine(ImGui::CalcTextSize("Player 0").x + ImGui::GetFrameHeight() + Scaled(16.0f));
+    ImGui::SameLine(ImGui::GetStyle().WindowPadding.x + ImGui::CalcTextSize("Player 0").x + ImGui::GetFrameHeight() + Scaled(16.0f));
     ImGui::SetNextItemWidth(-FLT_MIN);
     if (ImGui::BeginCombo("##device", preview.c_str())) {
         g_controllerPort = static_cast<int>(port);
@@ -1098,7 +1107,6 @@ void DrawControllerSettings() {
 }
 
 void DrawAudioSettings() {
-    ImGui::SetNextItemWidth(Scaled(220.0f));
     if (ImGui::SliderInt("Master", &g_audioVolumePercent, 0, 100, "%d%%")) {
         const float volume = static_cast<float>(g_audioVolumePercent) / 100.0f;
         AudioBackend::Instance().SetMasterVolume(volume);
@@ -1241,7 +1249,7 @@ void DrawGraphicsSettings() {
     const char* currentFrameInterpolationMode =
         kFrameInterpolationModes[static_cast<size_t>(g_frameInterpolationMode)];
     bool frameInterpolationModeChanged = false;
-    if (ImGui::BeginCombo("Race frame interpolation (experimental)", currentFrameInterpolationMode)) {
+    if (ImGui::BeginCombo("Frame interpolation (experimental)", currentFrameInterpolationMode)) {
         for (int mode = 0; mode < static_cast<int>(kFrameInterpolationModes.size()); ++mode) {
             const bool selected = g_frameInterpolationMode == mode;
             if (ImGui::Selectable(kFrameInterpolationModes[static_cast<size_t>(mode)], selected)) {
@@ -1895,128 +1903,59 @@ void DrawRestartPrompt() {
     ImGui::EndPopup();
 }
 
-float DrawTopBar() {
-    if (!g_topBarVisible) {
-        return 0.0f;
-    }
-
-    const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImGui::GetBackgroundDrawList()->AddRectFilled(viewport->Pos,
-        ImVec2(viewport->Pos.x + viewport->Size.x, viewport->Pos.y + viewport->Size.y),
-        IM_COL32(0, 0, 0, 70));
-    const float hintMargin = Scaled(10.0f);
-    ImGui::SetNextWindowPos(ImVec2(viewport->Pos.x + viewport->Size.x * 0.5f,
-                                 viewport->Pos.y + ImGui::GetFrameHeight() + hintMargin),
-                            ImGuiCond_Always, ImVec2(0.5f, 0.0f));
-    ImGui::SetNextWindowBgAlpha(0.55f);
-    if (ImGui::Begin("Settings input hint", nullptr,
-                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
-                     ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoSavedSettings |
-                     ImGuiWindowFlags_NoFocusOnAppearing)) {
-        for (const char* line : {"Settings open - game controls disabled.",
-                                 "Press F10 to return to the game."}) {
-            ImGui::SetCursorPosX((ImGui::GetWindowWidth() - ImGui::CalcTextSize(line).x) * 0.5f);
-            ImGui::TextUnformatted(line);
-        }
-    }
-    ImGui::End();
-    if (!ImGui::BeginMainMenuBar()) return 0.0f;
-    const float barScale = MenuBarScale(viewport->Size.x);
-    ImGui::SetWindowFontScale(barScale);
-    const auto beginMenu = [barScale](const char* label) {
-        if (!ImGui::BeginMenu(label)) return false;
-        // Popups inherit the compact bar font but use full-sized controls.
-        ImGui::SetWindowFontScale(1.0f / barScale);
-        return true;
-    };
-
-    ImGui::TextUnformatted("WiiCompiled");
-    ImGui::Separator();
-    const auto resolutionIt = std::find_if(kResolutions.begin(), kResolutions.end(), [](const ResolutionItem& item) {
+void DrawResolutionSetting() {
+    const auto current = std::find_if(kResolutions.begin(), kResolutions.end(), [](const ResolutionItem& item) {
         return std::fabs(item.scale - g_resolutionScale) < 0.001f;
     });
-    const char* resolutionLabel = resolutionIt != kResolutions.end() ? resolutionIt->label : "Custom";
-    const std::string resolutionMenuLabel = std::string("Resolution: ") + resolutionLabel;
-    if (beginMenu(resolutionMenuLabel.c_str())) {
-        for (const auto& resolution : kResolutions) {
-            const bool selected = std::fabs(resolution.scale - g_resolutionScale) < 0.001f;
-            const bool disabled = IsHighFrameRateMode() && IsHighResolutionScale(resolution.scale);
-            ImGui::BeginDisabled(disabled);
-            const bool clicked = ImGui::MenuItem(resolution.label, nullptr, selected);
-            ImGui::EndDisabled();
-            if (clicked) {
-                SetResolutionScale(resolution.scale);
-            }
+    if (!ImGui::BeginCombo("Resolution", current != kResolutions.end() ? current->label : "Custom")) return;
+    for (const auto& resolution : kResolutions) {
+        ImGui::BeginDisabled(IsHighFrameRateMode() && IsHighResolutionScale(resolution.scale));
+        if (ImGui::Selectable(resolution.label, current != kResolutions.end() && &resolution == &*current)) {
+            SetResolutionScale(resolution.scale);
         }
-        ImGui::EndMenu();
+        ImGui::EndDisabled();
     }
+    ImGui::EndCombo();
+}
 
-    if (beginMenu("Graphics")) {
-        DrawGraphicsSettings();
-        ImGui::EndMenu();
-    }
-
-    ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, 0.0f), ImVec2(FLT_MAX, viewport->Size.y * 0.75f));
-    if (beginMenu("Controller settings")) {
-        DrawControllerSettings();
-        // Nest capture under this menu so opening/closing the modal preserves
-        // the settings popup and its current port and scroll position.
-        DrawRebindPrompt();
-        ImGui::EndMenu();
-    }
-
-    const std::string audioLabel = g_audioMuted
-        ? "Audio: Muted"
-        : "Audio: " + std::to_string(g_audioVolumePercent) + "%";
-    // Keep the popup ID stable while the Master slider changes the visible
-    // label. Without the ### suffix, ImGui treats every new percentage as a
-    // different menu and closes the popup on the first drag update.
-    const std::string audioMenuLabel = audioLabel + "###AudioSettingsMenu";
-    if (beginMenu(audioMenuLabel.c_str())) {
-        DrawAudioSettings();
-        DrawRebindPrompt();
-        ImGui::EndMenu();
-    }
-
-    ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, 0.0f), ImVec2(FLT_MAX, viewport->Size.y * 0.75f));
-    if (beginMenu("Debug")) {
-        ImGui::TextUnformatted("Jump to a level (for testing, progress in the current one is lost)");
-        ImGui::Separator();
-        const uint32_t current = DebugRooms::Current();
-        if (ImGui::MenuItem("End the tutorial", nullptr, false, current == DebugRooms::kTutorialRoom)) {
-            DebugRooms::Request(DebugRooms::kEndTutorial);
-            SetTopBarVisible(false);
-        }
-        if (ImGui::MenuItem("Go to the boss (sets the points, waits for the gate)", nullptr, false, current >= 0x100 && current < 0x600)) {
-            DebugRooms::Request(DebugRooms::kGoToBoss);
-            SetTopBarVisible(false);
-        }
-        ImGui::Separator();
-        for (const DebugRooms::Room& room : DebugRooms::List()) {
-            char label[64];
-            std::snprintf(label, sizeof(label), "%03X  %s", room.id, room.name.c_str());
-            if (ImGui::MenuItem(label, nullptr, room.id == current)) {
-                DebugRooms::Request(room.id);
-                SetTopBarVisible(false);
-            }
-        }
-        ImGui::EndMenu();
-    }
-
-    const ImGuiStyle& style = ImGui::GetStyle();
-    const float hideWidth = ImGui::CalcTextSize("Hide (F10)").x + style.FramePadding.x * 2.0f;
-    const float exitWidth = ImGui::CalcTextSize("X").x + style.FramePadding.x * 2.0f;
-    ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(),
-                                  ImGui::GetWindowWidth() - hideWidth - exitWidth - style.ItemSpacing.x - Scaled(8.0f)));
-    if (ImGui::MenuItem("Hide (F10)")) {
+void DrawDebugSettings() {
+    ImGui::TextUnformatted("Jump to a level (for testing, progress in the current one is lost)");
+    ImGui::Separator();
+    const uint32_t current = DebugRooms::Current();
+    if (ImGui::MenuItem("End the tutorial", nullptr, false, current == DebugRooms::kTutorialRoom)) {
+        DebugRooms::Request(DebugRooms::kEndTutorial);
         SetTopBarVisible(false);
     }
-    if (ImGui::MenuItem("X")) {
-        g_exitPromptOpen = true;
+    if (ImGui::MenuItem("Go to the boss (sets the points, waits for the gate)", nullptr, false, current >= 0x100 && current < 0x600)) {
+        DebugRooms::Request(DebugRooms::kGoToBoss);
+        SetTopBarVisible(false);
     }
-    const float height = ImGui::GetWindowHeight();
-    ImGui::EndMainMenuBar();
-    return height;
+    ImGui::Separator();
+    for (const DebugRooms::Room& room : DebugRooms::List()) {
+        char label[64];
+        std::snprintf(label, sizeof(label), "%03X  %s", room.id, room.name.c_str());
+        if (ImGui::MenuItem(label, nullptr, room.id == current)) {
+            DebugRooms::Request(room.id);
+            SetTopBarVisible(false);
+        }
+    }
+}
+
+constexpr std::array<setup_menu::Page, 4> kSetupPages{{
+    {"GRAPHICS", [] { DrawResolutionSetting(); DrawGraphicsSettings(); }},
+    // The rebind prompt belongs to the page that opens it, so the page stays behind it.
+    {"SOUND", [] { DrawAudioSettings(); DrawRebindPrompt(); }},
+    {"CONTROLS", [] { DrawControllerSettings(); DrawRebindPrompt(); }},
+    {"DEBUG", DrawDebugSettings},
+}};
+
+void DrawSetupMenu() {
+    if (!g_topBarVisible) return;
+    switch (setup_menu::Draw(kSetupPages, g_setupPage, std::exchange(g_setupOpened, false))) {
+    case setup_menu::Action::Close: SetTopBarVisible(false); break;
+    case setup_menu::Action::Quit: g_exitPromptOpen = true; break;
+    case setup_menu::Action::None: break;
+    }
 }
 
 // Steam's desktop layout maps B to Escape on Valve controllers.
@@ -2086,7 +2025,10 @@ void ApplyInputBlockState() {
 }
 } // namespace
 
+void RequestSetupPage(int page) noexcept { g_requestedSetupPage = page; }
+
 void InitializeRuntimeSettings() noexcept {
+    setup_menu::LoadFonts();
     PAD_HLE_SetRumbleEnabled(g_rumbleEnabled);
     InputBindings::Reload();
     controller_mapping_wizard::LoadPersistedMappings();
@@ -2153,7 +2095,8 @@ void HandleEvents(const AuroraEvent* events) noexcept {
             } else if (g_exitPromptOpen) {
                 g_exitPromptOpen = false;
             } else if (g_topBarVisible) {
-                SetTopBarVisible(false);
+                // An open list or prompt closes first; ImGui handles that itself.
+                if (!g_popupOpen) SetTopBarVisible(false);
             } else if (!ValveControllerConnected()) {
                 g_exitPromptOpen = true;
             }
@@ -2193,29 +2136,25 @@ void Draw() noexcept {
     PersistDisplayModeIfChanged();
     UpdateCursorAutoHide();
     UpdateBootShaderState();
-    float menuHeight = 0.0f;
+    if (const int page = g_requestedSetupPage.exchange(-1); page >= 0) {
+        g_setupPage = page;
+        SetTopBarVisible(true);
+    }
     if (g_topBarVisible || g_exitPromptOpen || g_restartPromptOpen || controller_mapping_wizard::IsActive() ||
         ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup)) {
-        ImGuiIO& io = ImGui::GetIO();
-        const float scale = SettingsScale(io.DisplaySize.x, io.DisplaySize.y, aurora_get_window_size().scale,
-                                          io.DisplayFramebufferScale.x);
-        const ImGuiStyle originalStyle = ImGui::GetStyle();
-        const float originalScale = io.FontGlobalScale;
-        ImGui::GetStyle().ScaleAllSizes(scale);
-        io.FontGlobalScale *= scale;
-        ImGui::PushFont(ImGui::GetFont());
-        menuHeight = DrawTopBar();
+        const setup_menu::Theme theme;
+        DrawSetupMenu();
         DrawExitPrompt();
         DrawRestartPrompt();
         controller_mapping_wizard::Draw();
-        io.FontGlobalScale = originalScale;
-        ImGui::PopFont();
-        ImGui::GetStyle() = originalStyle;
+        g_popupOpen = ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup);
     }
-    if (!StartupScreenVisible()) {
-        DrawShaderCompilationStatus(menuHeight);
+    if (!StartupScreenVisible() && !g_topBarVisible) {
+        DrawShaderCompilationStatus(0.0f);
     }
-    DrawFpsOverlay(menuHeight);
+    if (!g_topBarVisible) {
+        DrawFpsOverlay(0.0f);
+    }
     ApplyInputBlockState();
     DrawStartupScreen();
 }
