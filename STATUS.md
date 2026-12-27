@@ -195,8 +195,18 @@
 - Behoben: Schläge, Schreie und fast alle anderen Effekte waren stumm (27.12.2026, vom Nutzer gemeldet). Ein neues Geräusch liegt bis zu 3 ms in
   einer Warteschlange. Fragt das Spiel in dieser Zeit nach der Lautstärke, antwortet die Tonbibliothek 0, und `802668E8` schreibt diese 0 zurück.
   Ersatz: `hle/audio/sound_volume.cpp` (`804F969C`) nennt die bestellte Lautstärke. Schlagtest im ersten Level: vorher 92 von 93 Stimmen stumm,
-  jetzt 2 von 110. Messung und Tonspur, nicht angehört. Ob die Wii dafür immer zu langsam war, ist vermutet, nicht am Original gemessen
-  - Lautsprecher der Fernbedienung (`remote_speaker.cpp`) geht jetzt auf die PC-Ausgabe. Im Schlagtest kamen dafür keine Daten an: ungeprüft
+  jetzt 2 von 110. Die eigentliche Ursache war der nächste Punkt; der Ersatz greift seitdem fast nie (1 Mal in 4 Läufen) und bleibt als Absicherung
+- Behoben: Geräusche klangen beim Sterben der Gegner wie in einer Schleife, alles war zu laut und durcheinander (27.12.2026, vom Nutzer gemeldet).
+  Der Ton-Thread des Spiels (`804F86CC`) holt je Aufwachen höchstens 4 Takte zu 3 ms nach. Unser Ersatz für das Warten aufs nächste Bild
+  (`frame_wait.cpp`) stellte die Takte zu, ließ den Thread aber nicht laufen. So gingen knapp zwei Drittel der Takte verloren, Ausblenden und Stoppen
+  dauerten 2,7-mal so lang, und der Nachklang wiederholte sich hörbar. Jetzt wechselt die Schleife nach jedem Takt den Thread (`OS_HLE_RunPendingReschedule`)
+  - Verglichen mit dem Original in Dolphin, dieselbe Szene: Nachklang 2,31 s, vorher 6,33 s, jetzt 2,31 s; alle 12 Stimmen der Szene auf etwa 0,01 s
+    gleich lang, Ausblendkurven und Gesamtpegel gleich. Taktverlust in zwei Levels: praktisch 0. Nicht verglichen: Todesschreie selbst, nicht angehört
+- Töne für den Lautsprecher der Wiimote (27.12.2026):
+  - Ohne echte Wiimote mischt `ax_mix.cpp` sie in den normalen Ton, bevor das Spiel sie auf 6 kHz und 4 Bit verkleinert. Regler "Wiimote-Lautsprecher"
+    auf der Tonseite, Vorgabe 50 %. Vorher liefen sie mit halbem Tempo und voller Lautstärke. Geprüft nur mit erzwungenen Stimmen im ersten Level;
+    welche Szenen den Lautsprecher benutzen, ist offen
+  - Mit echter Wiimote gehen die Pakete jetzt an sie, gleichmäßig verteilt (`wiimote_host.cpp`). Ungeprüft: braucht die Wiimote des Nutzers
 - Behoben: Absturz, wenn man im Vorspann ein Level auswählt. Der Sprung wartet jetzt, bis der Start fertig ist (`debug_rooms.cpp`, `StartedUp`).
   Geprüft mit drei Sprüngen (Titelbild, sofort nach dem Start, aus dem Menü)
 - Behoben: Testläufe griffen nach dem echten Gamepad des Nutzers (Vibration, fremde Eingaben im Vorspann). `run_game.sh foto` lässt nur das gedachte zu
@@ -343,10 +353,11 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
   Dafür müssen Kamera, Ausblenden am Rand und Anzeigen geändert werden (M7). Ausschalten des festen Seitenverhältnisses verzerrt nur
 - Bildrate bei der Fernbedienungs-Meldung: einmal 44 bis 48 gesehen, beim Prüfer 49,5 bis 50
 - Modulprüfung läuft nur beim Freigeben der Interrupts und nach dem ersten Erfolg nie wieder; besser direkt beim Binden
-- Weckt ein zugestellter Interrupt einen wichtigeren Thread, wechselt die Laufzeit erst am nächsten Planungspunkt
+- Weckt ein zugestellter Interrupt einen wichtigeren Thread, wechselt die Laufzeit erst am nächsten Planungspunkt. Beim Warten aufs nächste Bild
+  ist das behoben (Tonfehler, siehe oben), beim Warten auf die Grafik noch so
 - NAND: Öffnen und Schließen sind ersetzt, Lesen, Schreiben, Anlegen, Verschieben und Löschen laufen übersetzt.
   Anlegen eines Spielstands und Laden klappen
 - 216 Zuordnungen in `sdk_map.txt` haben keinen unabhängigen Namen als Gegenprobe
 
 - Audio: `.rsd`/`.rsp` ohne lesbaren Kopf; Archive: `DAT`, `CPK` (Inhalt verschleiert). Aufbau ungeklärt
-- Seitenverhältnis, selbstmodifizierender Code, Fernbedienungs-Lautsprecher
+- Seitenverhältnis, selbstmodifizierender Code

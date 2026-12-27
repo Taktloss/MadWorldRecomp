@@ -42,8 +42,12 @@ public:
     void HandleOutput(const uint8_t* report, size_t size);
     // Next input report at time `nowUs`, false when none is due.
     bool NextReport(const VirtualInput& input, uint64_t nowUs, std::vector<uint8_t>& report);
-    bool SpeakerPlays() const { return m_speakerOn && !m_speakerMuted; }
-    const uint8_t* SpeakerRegisters() const { return m_speaker.data(); }
+    // 0 to 1; register 5 holds the volume, with 0x7F as the most for the 4 bit format (register 2 is 0) and 0xFF for PCM.
+    float SpeakerVolume() const {
+        if (!m_speakerOn || m_speakerMuted) return 0.0f;
+        const float volume = m_speaker[5] / (m_speaker[2] == 0x40 ? 255.0f : 127.0f);
+        return volume < 1.0f ? volume : 1.0f;
+    }
     bool Rumble() const { return m_rumble; }
     bool KeyRejected() const { return m_keyRejected; }
 

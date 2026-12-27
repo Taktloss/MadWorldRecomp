@@ -101,6 +101,7 @@ int g_audioVolumePercent = static_cast<int>(std::lround(RuntimeConfigFile::Audio
 int g_musicVolumePercent = static_cast<int>(std::lround(RuntimeConfigFile::MusicVolume(1.0f) * 100.0f));
 int g_soundEffectsVolumePercent =
     static_cast<int>(std::lround(RuntimeConfigFile::SoundEffectsVolume(1.0f) * 100.0f));
+int g_remoteSpeakerPercent = static_cast<int>(std::lround(RuntimeConfigFile::RemoteSpeakerVolume() * 100.0f));
 int g_uiVolumePercent = static_cast<int>(std::lround(RuntimeConfigFile::UiVolume(1.0f) * 100.0f));
 int g_voicesVolumePercent = static_cast<int>(std::lround(RuntimeConfigFile::VoicesVolume(1.0f) * 100.0f));
 bool g_audioMuted = RuntimeConfigFile::AudioMuted(false);
@@ -1103,6 +1104,12 @@ void DrawAudioSettings() {
         const float volume = static_cast<float>(g_voicesVolumePercent) / 100.0f;
         MusicAttenuation::SetVoicesVolume(volume);
         RuntimeConfigFile::SetVoicesVolume(volume);
+    }
+    if (ImGui::SliderInt(Tr("Wii Remote speaker"), &g_remoteSpeakerPercent, 0, 100, "%d%%")) {
+        RuntimeConfigFile::SetRemoteSpeakerVolume(static_cast<float>(g_remoteSpeakerPercent) / 100.0f);
+    }
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip(Tr("Sounds the game plays through the Wii Remote. With a real remote connected they come from it."));
     }
     const float labelColumn = ImGui::GetCursorPosX() + ImGui::CalcItemWidth();
     if (ImGui::Checkbox(Tr("Mute"), &g_audioMuted)) {

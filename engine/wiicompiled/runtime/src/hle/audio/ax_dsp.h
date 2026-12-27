@@ -34,6 +34,10 @@ void ShutdownMixWorker();
 
 void SetMixWorkerEnabled(bool enabled);
 
+// Loudness (0 to 1) at which sounds for player 1's Wii Remote speaker are mixed into the main output, for players
+// without a real remote. They are taken before AX reduces them to the 6 kHz the remote gets.
+void SetRemoteSpeakerOnMain(float gain);
+
 void InitAram();
 
 }

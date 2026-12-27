@@ -1,4 +1,4 @@
-#include "remote_speaker.h"
+#include "hle/audio/ax_dsp.h"
 #include "wiimote_host.h"
 
 #include "input_bindings.h"
@@ -51,6 +51,8 @@ constexpr int kReadTimeoutMs = 200;
 constexpr size_t kInputQueueLimit = 32;
 constexpr uint16_t kButtonMask = 0x9F1F;
 constexpr uint8_t kReportSpeakerData = 0x18;
+constexpr int kSpeakerBytesPerSecond = 3000; // 6 kHz, 4 bit
+constexpr auto kSpeakerBacklog = std::chrono::milliseconds(100);
 
 enum class Phase : uint8_t {
     Waiting,    // connected to the PC, offered to the game
@@ -236,11 +238,9 @@ void Manager::SendOutputReport(size_t slot, const uint8_t* report, size_t size) 
     remote->extensionState.ObserveOutput(report, size);
     const bool rumble = size >= 2 && (report[1] & 0x01) != 0;
     const bool rumbleChanged = size >= 2 && remote->gameRumble.exchange(rumble) != rumble;
-    // PC Bluetooth cannot feed the speaker smoothly enough to sound right, but
-    // WPAD may carry a rumble change only on speaker data.
-    if (report[0] == kReportSpeakerData) {
-        if (rumbleChanged) Queue(*remote, {0x10, static_cast<uint8_t>(rumble ? 0x01 : 0x00)});
-        return;
+    // WPAD may carry a rumble change only on speaker data, and that can be dropped below.
+    if (report[0] == kReportSpeakerData && rumbleChanged) {
+        Queue(*remote, {0x10, static_cast<uint8_t>(rumble ? 0x01 : 0x00)});
     }
     Queue(*remote, Report(report, report + size));
 }
@@ -615,6 +615,7 @@ void Manager::WriteLoop(std::shared_ptr<Remote> remote) {
     auto lastBlink = Clock::time_point{};
     bool blinkOn = false;
     bool appliedRumble = false;
+    auto nextSpeaker = Clock::time_point{};
     Phase lastPhase = Phase::Linked; // forces the quiet setup on the first pass
     const auto write = [&](const Report& report) {
         if (SDL_hid_write(remote->device, report.data(), report.size()) < 0) {
@@ -638,6 +639,13 @@ void Manager::WriteLoop(std::shared_ptr<Remote> remote) {
         if (phase != Phase::Linked) batch.clear();
         for (Report& report : batch) {
             if (report.size() >= 2 && !rumbleAllowed) report[1] &= 0xFE;
+            if (report[0] == kReportSpeakerData) {
+                // The game sends in bursts; the remote plays 3000 bytes a second and hardly buffers.
+                const auto due = std::max(nextSpeaker, Clock::now());
+                if (due - Clock::now() > kSpeakerBacklog) continue;
+                nextSpeaker = due + std::chrono::microseconds((report[1] >> 3) * 1'000'000 / kSpeakerBytesPerSecond);
+                std::this_thread::sleep_until(due);
+            }
             if (!write(report)) break;
             if (report.size() >= 2) appliedRumble = (report[1] & 0x01) != 0;
         }
@@ -811,14 +819,17 @@ public:
     }
     void SendOutputReport(size_t slot, const uint8_t* report, size_t size) override {
         if (!Virtual(slot)) {
+            if (slot == 0) AxDspHle::SetRemoteSpeakerOnMain(0.0f); // comes from the remote itself
             TheManager().SendOutputReport(slot, report, size);
             return;
         }
         m_remote.HandleOutput(report, size);
-        // Report 0x18: length in the upper five bits, then up to 20 bytes.
-        if (size >= 3 && report[0] == 0x18 && m_remote.SpeakerPlays()) {
-            m_speaker.Play(report + 2, std::min<size_t>(report[1] >> 3, size - 2), SpeakerFormat::From(m_remote.SpeakerRegisters()), NowUs());
+        const float volume = m_remote.SpeakerVolume();
+        if (volume != m_speakerVolume) {
+            m_speakerVolume = volume;
+            RT_LOGF(RT_TAG_HLE, "virtual Wii Remote: speaker at %.0f %%\n", volume * 100.0f);
         }
+        AxDspHle::SetRemoteSpeakerOnMain(volume * RuntimeConfigFile::RemoteSpeakerVolume());
         if (m_remote.KeyRejected() && !m_keyLogged) {
             m_keyLogged = true;
             RT_LOG(RT_TAG_HLE) << "virtual Wii Remote: unknown Nunchuk encryption key, sending plain data" << std::endl;
@@ -864,8 +875,8 @@ private:
     VirtualInput m_input;
     uint64_t m_inputUs = 0;
     bool m_virtual = true, m_wake = true, m_asleep = false, m_ready = false;
-    RemoteSpeaker m_speaker;
     bool m_keyLogged = false;
+    float m_speakerVolume = 0.0f;
 };
 
 } // namespace HostDetail

@@ -2,8 +2,9 @@
 //
 // Starting a sound only puts an order in a queue; the sound thread takes it out within 3 ms. Once per frame the game
 // reads the volume of every sound that plays, fades it with the distance and writes it back (802668E8). For a sound
-// still in the queue the library answers 0, and 0 written back keeps the sound silent until it ends. On the Wii the
-// game needs longer than 3 ms to get there, so it never happened; a PC is fast enough to hit it nearly every time.
+// still in the queue the library answers 0, and 0 written back keeps the sound silent until it ends. This hit nearly
+// every sound while the frame wait kept the sound thread from running (see frame_wait.cpp). Now it is rare, but one
+// late wake-up of that thread would still cost a sound.
 
 #include "hle_stubs.h"
 #include "memory.h"

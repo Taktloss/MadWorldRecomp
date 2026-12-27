@@ -39,6 +39,9 @@ void Audio_HLE_PollDeferred();
 bool OS_HLE_InterruptsEnabled() noexcept;
 extern "C" void OS_HLE_ProcessAlarmsDeferred(int maxToProcess);
 extern "C" void OS_HLE_BeginDeferredGuestCallbacks();
+// What the end of an interrupt does: lets a thread that a deferred callback woke run now, if it outranks this one.
+// Only from a native that may switch threads, never while the renderer waits.
+void OS_HLE_RunPendingReschedule(CpuContext* cpu);
 extern "C" void OS_HLE_EndDeferredGuestCallbacks();
 
 

@@ -73,6 +73,7 @@ struct RuntimeUserConfig {
     std::optional<float> audioMusicVolume;
     std::optional<float> audioSoundEffectsVolume;
     std::optional<float> audioUiVolume;
+    std::optional<float> audioRemoteSpeakerVolume;
     std::optional<float> audioVoicesVolume;
     std::optional<bool> audioMuted;
     std::optional<bool> audioMixWorker;
@@ -328,6 +329,8 @@ inline void EnsureConfigFile() {
               "music_volume = 1.0\n"
               "sound_effects_volume = 1.0\n"
               "ui_volume = 1.0\n"
+              "# Sounds meant for the speaker in the Wii Remote, when no real one is connected\n"
+              "remote_speaker_volume = 0.5\n"
               "voices_volume = 1.0\n"
               "muted = false\n"
               "attenuate_music_when_media_plays = false\n"
@@ -530,6 +533,7 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
     config.audioMusicVolume = readVolume("music_volume");
     config.audioSoundEffectsVolume = readVolume("sound_effects_volume");
     config.audioUiVolume = readVolume("ui_volume");
+    config.audioRemoteSpeakerVolume = readVolume("remote_speaker_volume");
     config.audioVoicesVolume = readVolume("voices_volume");
     config.audioMuted = FindConfigValue<bool>(document, "audio", "muted");
     config.audioMixWorker = FindConfigValue<bool>(document, "audio", "mix_worker");
@@ -999,6 +1003,14 @@ inline bool SetUiVolume(float value) {
     return WriteSetting("audio", "ui_volume", formatted.str());
 }
 
+inline bool SetRemoteSpeakerVolume(float value) {
+    value = std::clamp(value, 0.0f, 1.0f);
+    Mutable().audioRemoteSpeakerVolume = value;
+    std::ostringstream formatted;
+    formatted << value;
+    return WriteSetting("audio", "remote_speaker_volume", formatted.str());
+}
+
 inline bool SetVoicesVolume(float value) {
     value = std::clamp(value, 0.0f, 1.0f);
     Mutable().audioVoicesVolume = value;
@@ -1087,6 +1099,10 @@ inline float MusicVolume(float fallback = 1.0f) {
 
 inline float SoundEffectsVolume(float fallback = 1.0f) {
     return std::clamp(Get().audioSoundEffectsVolume.value_or(fallback), 0.0f, 1.0f);
+}
+
+inline float RemoteSpeakerVolume(float fallback = 0.5f) {
+    return std::clamp(Get().audioRemoteSpeakerVolume.value_or(fallback), 0.0f, 1.0f);
 }
 
 inline float UiVolume(float fallback = 1.0f) {

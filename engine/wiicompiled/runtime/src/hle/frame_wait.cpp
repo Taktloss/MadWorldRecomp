@@ -27,6 +27,9 @@ extern "C" void FrameWait_MadWorld(CpuContext* cpu)
         // Interrupts are taken here on hardware; the guest version delivers what is due.
         OSRestoreInterrupts_Guest_801a65d4(OS__DisableInterrupts_801a65ac());
         Audio_HLE_PollDeferred();
+        // The sound library's thread has to run after every few audio blocks: it makes up for at most four per wake-up,
+        // and its fades and stops run late by whatever is lost.
+        OS_HLE_RunPendingReschedule(cpu);
         if (Memory::Read32(kAlarmsPassed) >= wanted) {
             break;
         }

@@ -144,6 +144,8 @@ public:
         m_mixThread.join();
     }
 
+    void SetRemoteSpeakerOnMain(float gain) { m_remoteOnMain.store(gain, std::memory_order_relaxed); }
+
     void SetMixWorkerEnabled(bool enabled) {
         std::lock_guard<std::mutex> lock(m_mutex);
         m_mixWorkerEnabled = enabled;
@@ -1013,9 +1015,10 @@ private:
         const uint32_t current = Hilo(pb.audio_addr.cur_addr_hi, pb.audio_addr.cur_addr_lo);
         const bool running = pb.running == 1;
         if (running && (!last.running || last.end != end || (current < last.current && !pb.audio_addr.looping))) {
-            RT_LOGF(RT_TAG_AUDIO, "voice %08X fmt %02X loop %d stream %d cur %08X end %08X ratio %.3f src %d/%d env %04X%+d ctl %08X "
+            RT_LOGF(RT_TAG_AUDIO, "voice %08X fmt %02X loop %d at %08X stream %d cur %08X end %08X ratio %.3f src %d/%d env %04X%+d ctl %08X "
                     "L %04X%+d R %04X%+d A %04X/%04X B %04X/%04X remote %d/%04X wm %04X lpf %d bq %d crc %08x layout %d\n",
-                    addr, pb.audio_addr.sample_format, pb.audio_addr.looping, pb.is_stream, current, end,
+                    addr, pb.audio_addr.sample_format, pb.audio_addr.looping,
+                    Hilo(pb.audio_addr.loop_addr_hi, pb.audio_addr.loop_addr_lo), pb.is_stream, current, end,
                     Hilo(pb.src.ratio_hi, pb.src.ratio_lo) / 65536.0, pb.src_type, pb.coef_select,
                     static_cast<uint16_t>(pb.vol_env.cur_volume), pb.vol_env.cur_volume_delta,
                     Hilo(pb.mixer_control_hi, pb.mixer_control_lo), pb.mixer.main_left.volume,
@@ -1023,6 +1026,10 @@ private:
                     static_cast<int16_t>(pb.mixer.main_right.volume_delta), pb.mixer.auxA_left.volume, pb.mixer.auxA_right.volume,
                     pb.mixer.auxB_left.volume, pb.mixer.auxB_right.volume, pb.remote, pb.remote_mixer_control,
                     pb.remote_mixer.main0.volume, pb.lpf.on, pb.biquad.on, crc, static_cast<int>(layout));
+        }
+        if (running && last.running && last.end == end && current < last.current && pb.audio_addr.looping && last.blocks < 3000) {
+            RT_LOGF(RT_TAG_AUDIO, "voice %08X end %08X wrapped to %08X after %d ms, env %04X L %04X R %04X\n", addr, end, current,
+                    last.blocks * 3, static_cast<uint16_t>(pb.vol_env.cur_volume), pb.mixer.main_left.volume, pb.mixer.main_right.volume);
         }
         if (last.running && (!running || last.end != end)) {
             RT_LOGF(RT_TAG_AUDIO, "voice %08X end %08X over: %d ms, loudest env %04X L %04X R %04X aux %04X\n", addr, last.end,
@@ -1082,6 +1089,14 @@ private:
         mix(MIX_AUXC_S, MIX_AUXC_S_RAMP, buffers[kBusAuxCS], pb.mixer.auxC_surround, pb.dpop.auxC_surround);
 
         if (pb.remote) {
+            const float hostGain = m_remoteOnMain.load(std::memory_order_relaxed);
+            if (hostGain > 0.0f && (pb.remote_mixer_control & 3u) != 0) {
+                const float gain = hostGain * pb.remote_mixer.main0.volume / 32768.0f;
+                const size_t first = static_cast<size_t>(buffers[kBusMainL] - m_bus[kBusMainL].data());
+                for (uint32_t i = 0; i < count && first + i < m_remoteMain.size(); ++i) {
+                    m_remoteMain[first + i] += samples[i] * gain;
+                }
+            }
             if (newFilter && pb.remote_iir.on) {
                 if (pb.remote_iir.on == 2) {
                     BiquadFilter(samples.data(), count, pb.remote_iir.biquad);
@@ -1298,9 +1313,11 @@ private:
             // clamped result (not the wide accumulator) so any mixing after it sees that value.
             m_bus[kBusMainL][i] = left;
             m_bus[kBusMainR][i] = right;
-            pcm[i * 2] = right;
-            pcm[i * 2 + 1] = left;
+            const int remote = static_cast<int>(m_remoteMain[i]);
+            pcm[i * 2] = ClampS16(right + remote);
+            pcm[i * 2 + 1] = ClampS16(left + remote);
         }
+        m_remoteMain.fill(0.0f);
         // The AI frame (contiguous right/left interleaved) lands in guest memory directly
         // even from the worker: its only reader, PushAudioBlock, runs after Audio_HLE_Tick
         // has joined the worker, so the guest never observes a half-written frame.
@@ -1315,6 +1332,9 @@ private:
             }
         }
     }
+
+    std::array<float, kAxSamplesPerFrame> m_remoteMain{}; // mix only
+    std::atomic<float> m_remoteOnMain{0.0f};
 
     void OutputWMSamples(uint32_t* addresses) {
         const AXBuffers all = MixBuffers();
@@ -1614,6 +1634,8 @@ bool MixWorkerBusy() {
 void ShutdownMixWorker() {
     Instance().ShutdownMixWorker();
 }
+
+void SetRemoteSpeakerOnMain(float gain) { Instance().SetRemoteSpeakerOnMain(gain); }
 
 void SetMixWorkerEnabled(bool enabled) {
     Instance().SetMixWorkerEnabled(enabled);

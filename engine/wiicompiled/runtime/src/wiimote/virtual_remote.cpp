@@ -99,7 +99,7 @@ void VirtualRemote::HandleOutput(const uint8_t* report, size_t size) {
     case 0x15: Status(); return;
     case 0x16: WriteMemory(report, size); return;
     case 0x17: ReadMemory(report, size); return;
-    case 0x18: return;                                     // speaker samples, see remote_speaker.h
+    case 0x18: return;                                     // speaker samples; the mixer plays them, see SetRemoteSpeakerOnMain
     case 0x19: m_speakerMuted = (flags & 0x04) != 0; break;
     case 0x1A: m_cameraOn = (flags & 0x04) != 0; break;
     default: return;

@@ -390,6 +390,16 @@ extern "C" void OS_HLE_ProcessAlarmsDeferred(int maxToProcess)
     DecrementSchedulerDisableCount();
 }
 
+void OS_HLE_RunPendingReschedule(CpuContext* cpu)
+{
+    if (!cpu || ::Memory::Read32(kSchedulerIdleFlagAddr) != 0) {
+        return;
+    }
+    const int32_t level = OS__DisableInterrupts_801a65ac();
+    RunDeferredReschedule(cpu);
+    OS__RestoreInterrupts_801a65d4(level);
+}
+
 extern "C" void OS_HLE_BeginDeferredGuestCallbacks()
 {
     IncrementSchedulerDisableCount();
