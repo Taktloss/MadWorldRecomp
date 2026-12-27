@@ -143,7 +143,15 @@
   - Elise besiegt: Schlusskampf, "WINNER", Ranking 18, gespeichert. Testhilfen: Elise auf 2 Leben gesetzt, Jacks Leben aufgefüllt
   - Mit vollem Leben nur angespielt (1000 bis 632 in etwa 1150 Spielsekunden, Jack dabei mehrmals gestorben), Sieg offen
   - Freischaltung geprüft: Nach Neustart startet die Szene vor "Access Hangar" (Area 66, Boss Kojack, 2.800.000 Punkte, Motorrad) über die Karte
-- Noch ungespielte Level laut Raumtabelle des Spiels: 0x401 (mit den Abschnitten 0x404 bis 0x406), 0x402, 0x403, 0x501, 0x502, 0x503
+- "Access Hangar" (Area 66, Raum 0x401, Motorrad), geprüft am 27.12.2026 (Sprung `ROOM=401`, Jacks Leben aufgefüllt):
+  - Normal gefahren: 790.000 Punkte in etwa 220 Spielsekunden ohne gesetzte Punkte. Der Weg ohne gesetzte Punkte bis zum Boss ist offen (2.800.000 nötig)
+  - Mit gesetzten Punkten (2.810.000) fährt Jack ohne Umsetzen weiter, das Spiel wechselt von selbst in den Bosskampf (Raum 0x404)
+  - Kojack besiegt: Schlusskampf, "WINNER", Ranking 11, gespeichert. Testhilfe: Kojack von 2000 auf 2 Leben gesetzt; mit vollem Leben nicht versucht
+  - Direktsprung `ROOM=404`: Kampf läuft, "FINISH!" erscheint, das Testprogramm löst den Schlusskampf aber in etwa 480 Spielsekunden nicht aus.
+    Ursache nicht untersucht (vermutet: Testprogramm trifft das Zeitfenster nicht)
+  - Bonusrunde "Road Rampage" (Raum 0x405) gespielt: 70.000 Punkte, danach weiter in Raum 0x406
+  - Freischaltung geprüft: Nach Neustart startet "Facility" (Bosse "The Masters", 2.900.000 Punkte) über die Karte
+- Noch ungespielte Level laut Raumtabelle des Spiels: 0x402, 0x403, 0x501, 0x502, 0x503
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
   - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Bosskampf von dort aus noch nicht gestartet
