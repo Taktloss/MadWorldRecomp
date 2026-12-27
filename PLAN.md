@@ -106,3 +106,13 @@ Parallel sinnvoll: in Dolphin Bildrate, RSO-Adresse und Referenzbilder der EU-Ve
 - Belegung im Einstellungsmenü frei änderbar, für Gamepad und Tastatur.
 - Kurz tippen und halten sind bei A verschiedene Aktionen (Schlag, Packen). Auch "FINISH!" bei Bossen verlangt Halten ab etwa 0,27 s:
   bei der Belegung berücksichtigen, zum Beispiel mit einem Hinweis oder einer eigenen Taste fürs Packen.
+
+## 9. Android (Wunsch vom 27.12.2026, erst nach der PC-Version)
+
+- Reihenfolge: zuerst PC-Version fertig (alle Level, Ton, Steuerung), dann Android. Noch nichts davon gebaut oder getestet.
+- Vorhanden: ARM-Zweige in der Laufzeit (`ppc_isa_*.h`, `flat_memory.h`, `host_context.cpp`), Android-Teile in Aurora (`platforms/android`).
+- Zuerst klären: Der Spielspeicher liegt fest bei `0x100000000000`. Manche Android-Kernel haben nur 39 Bit Adressraum, dort ginge das nicht.
+- Danach: Bauen für arm64, CPU-Vergleich (`tools/cputest`) auf ARM, Startbild, Tempo auf einem echten Gerät messen.
+- App: Start, Pausieren, Zugriff auf die Spieldateien. Speicherbedarf am PC gemessen: rund 650 MB.
+- Steuerung: Bluetooth-Gamepad zuerst, dann Touch; Bewegungssensor für die Schwünge prüfen (siehe Abschnitt 8).
+- Keine fertige App verteilen, sie enthielte übersetzten Spielcode. Jeder baut sie am PC aus der eigenen Disc.
