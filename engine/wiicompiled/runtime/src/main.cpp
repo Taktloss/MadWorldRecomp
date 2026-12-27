@@ -1726,7 +1726,7 @@ int RuntimeMain(int argc, char** argv) {
         // once during aurora_initialize, so both knobs only take effect on the next launch.
         // Dumps name each unmatched texture the way its replacement would have to be named,
         // which is only useful while the index is live - hence the conjunction.
-        auroraConfig.allowTextureReplacements = RuntimeConfigFile::TextureReplacements(false);
+        auroraConfig.allowTextureReplacements = RuntimeConfigFile::TextureReplacements(true);
         auroraConfig.allowTextureDumps = auroraConfig.allowTextureReplacements &&
                                          RuntimeConfigFile::TextureDumps(false);
         auroraConfig.vsync = RuntimeConfigFile::Vsync();

@@ -1881,6 +1881,27 @@ void DrawControlSettings() {
     DrawRumbleSettings();
 }
 
+void DrawTextureSettings() {
+    ImGui::Separator();
+    const uint32_t factor = aurora_get_texture_upscale();
+    int choice = factor == 4 ? 2 : factor == 2 ? 1 : 0;
+    if (ImGui::Combo("HD textures", &choice, "Off\0002x\0004x\0")) {
+        const uint32_t chosen = choice == 2 ? 4 : choice == 1 ? 2 : 0;
+        aurora_set_texture_upscale(chosen);
+        RuntimeConfigFile::SetTextureUpscale(chosen);
+    }
+    ImGui::TextDisabled("Enlarges the game's textures while it loads them. 4x takes up to 1 GB of video memory.");
+    if (bool own = RuntimeConfigFile::TextureReplacements(true); ImGui::Checkbox("Use own texture files (restart required)", &own)) {
+        RuntimeConfigFile::SetTextureReplacements(own);
+    }
+    ImGui::BeginDisabled(!RuntimeConfigFile::TextureReplacements(true));
+    if (bool dump = RuntimeConfigFile::TextureDumps(false); ImGui::Checkbox("Save the game's textures as files (restart required)", &dump)) {
+        RuntimeConfigFile::SetTextureDumps(dump);
+    }
+    ImGui::EndDisabled();
+    ImGui::TextDisabled("Own files come first. Folder texture_replacements, names as for Dolphin (tex1_...), DDS or PNG.");
+}
+
 void DrawPictureSettings() {
     if (ImGui::Checkbox("SMAA edge smoothing", &g_smaa)) {
         RuntimeConfigFile::SetSmaa(g_smaa);
@@ -1899,6 +1920,7 @@ void DrawPictureSettings() {
         aurora_set_disable_copy_filter(g_disableCopyFilter);
     }
     ImGui::TextDisabled("The Wii blends lines against flicker on old TVs. Off is sharper.");
+    DrawTextureSettings();
     ImGui::Separator();
 }
 
@@ -1980,6 +2002,27 @@ bool IsMouseActivity(const SDL_Event& event) {
 
 // Runs on the thread that pumps SDL events (the same one that calls Draw), so
 // the SDL cursor calls are safe here.
+// WIICOMPILED_FRAME_TRACE=1: every ten seconds the slowest pictures, and each one that came far too late.
+void TraceFrameTime() {
+    static const char* const trace = std::getenv("WIICOMPILED_FRAME_TRACE");
+    if (trace == nullptr || *trace != '1') return;
+    static const Clock::time_point start = Clock::now();
+    static Clock::time_point last = start, reported = start;
+    static std::vector<float> times;
+    const Clock::time_point now = Clock::now();
+    const float ms = std::chrono::duration<float, std::milli>(now - last).count();
+    const auto at = std::chrono::duration_cast<std::chrono::milliseconds>(now - start).count();
+    last = now;
+    times.push_back(ms);
+    if (ms > 50.0f) RT_LOG(RT_TAG_HLE) << "frame trace: " << at << " ms, picture took " << ms << " ms" << std::endl;
+    if (now - reported < std::chrono::seconds(10)) return;
+    reported = now;
+    std::sort(times.begin(), times.end());
+    RT_LOG(RT_TAG_HLE) << "frame trace: " << at << " ms, " << times.size() << " pictures, median " << times[times.size() / 2]
+                       << ", 99% " << times[times.size() * 99 / 100] << ", worst " << times.back() << std::endl;
+    times.clear();
+}
+
 void UpdateCursorAutoHide() {
     const bool shouldHide =
         !g_topBarVisible && Clock::now() - g_lastMouseActivity >= kCursorAutoHideDelay;
@@ -2066,6 +2109,7 @@ void InitializeRuntimeSettings() noexcept {
     aurora_set_display_mode(static_cast<AuroraDisplayMode>(g_displayMode));
     g_displayMode = static_cast<int>(aurora_get_display_mode());
     ApplyPictureFilter();
+    aurora_set_texture_upscale(RuntimeConfigFile::TextureUpscale(4));
     aurora_set_disable_copy_filter(g_disableCopyFilter);
     aurora_set_skip_unready_pipelines(g_skipUnreadyPipelines);
     VI_HLE_SetLateTickStart(g_lateTickStart);
@@ -2160,6 +2204,7 @@ void Draw() noexcept {
     ApplyConfiguredMappings();
     PersistDisplayModeIfChanged();
     Controls::UpdateMouseCapture(OverlayOpen());
+    TraceFrameTime();
     UpdateCursorAutoHide();
     UpdateBootShaderState();
     if (const int page = g_requestedSetupPage.exchange(-1); page >= 0) {

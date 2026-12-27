@@ -1,0 +1,672 @@
+diff --git a/cmake/aurora_gx.cmake b/cmake/aurora_gx.cmake
+index 8e58167..cbca039 100644
+--- a/cmake/aurora_gx.cmake
++++ b/cmake/aurora_gx.cmake
+@@ -21,6 +21,7 @@ add_library(aurora_gx STATIC
+         ${CMAKE_CURRENT_LIST_DIR}/../lib/gfx/dds_io.cpp
+         ${CMAKE_CURRENT_LIST_DIR}/../lib/gfx/tex_copy_conv.cpp
+         ${CMAKE_CURRENT_LIST_DIR}/../lib/gfx/tex_palette_conv.cpp
++        ${CMAKE_CURRENT_LIST_DIR}/../lib/gfx/tex_upscale.cpp
+         ${CMAKE_CURRENT_LIST_DIR}/../lib/gfx/texture.cpp
+         ${CMAKE_CURRENT_LIST_DIR}/../lib/gfx/texture_format.cpp
+         ${CMAKE_CURRENT_LIST_DIR}/../lib/gfx/texture_convert.cpp
+diff --git a/include/aurora/gfx.h b/include/aurora/gfx.h
+index e9cc12f..7e12e6d 100644
+--- a/include/aurora/gfx.h
++++ b/include/aurora/gfx.h
+@@ -129,6 +129,10 @@ uint32_t aurora_get_queued_pipeline_count();
+ void aurora_set_disable_copy_filter(bool disabled);
+ bool aurora_get_disable_copy_filter();
+ 
++// Enlarges the game's own textures on the GPU and redraws their hard edges: 0 off, 2 or 4 times the size.
++void aurora_set_texture_upscale(uint32_t factor);
++uint32_t aurora_get_texture_upscale();
++
+ // Guest-RAM write tracking. `generation` changes whenever guest RAM covering a host range was
+ // written (or returns AURORA_GUEST_WRITE_UNTRACKED); `notify` reports writes aurora made itself.
+ #define AURORA_GUEST_WRITE_UNTRACKED UINT64_MAX
+diff --git a/lib/gfx/encoding.cpp b/lib/gfx/encoding.cpp
+index 500073c..1838fdc 100644
+--- a/lib/gfx/encoding.cpp
++++ b/lib/gfx/encoding.cpp
+@@ -8,6 +8,7 @@
+ #include "readback/gpu.hpp"
+ #include "tex_copy_conv.hpp"
+ #include "tex_palette_conv.hpp"
++#include "tex_upscale.hpp"
+ #include "../gx/gx.hpp"
+ #include "../gx/pipeline.hpp"
+ #ifdef AURORA_ENABLE_RMLUI
+@@ -211,6 +212,10 @@ void render(wgpu::CommandEncoder& cmd, FramePacket& frame, RenderPass& passInfo,
+   for (const auto& conv : passInfo.paletteConvs) {
+     tex_palette_conv::run(cmd, conv);
+   }
++  // Once is enough: the result stays, also for interpolated replays of this pass.
++  for (const auto& upscale : std::exchange(passInfo.textureUpscales, {})) {
++    tex_upscale::run(cmd, upscale);
++  }
+   if (passInfo.discardable) {
+     // This pass has no effect and can be safely discarded (e.g. an empty EFB segment between two back-to-back pass
+     // breaks, or an unresolved offscreen pass).
+diff --git a/lib/gfx/frame.cpp b/lib/gfx/frame.cpp
+index 402e482..e3d0986 100644
+--- a/lib/gfx/frame.cpp
++++ b/lib/gfx/frame.cpp
+@@ -13,6 +13,7 @@
+ #include "resource_cache.hpp"
+ #include "tex_copy_conv.hpp"
+ #include "tex_palette_conv.hpp"
++#include "tex_upscale.hpp"
+ #include "texture_replacement.hpp"
+ #include "../gx/gx.hpp"
+ #ifdef AURORA_ENABLE_RMLUI
+@@ -473,6 +474,7 @@ void initialize() {
+   color_peek::initialize();
+   tex_copy_conv::initialize();
+   tex_palette_conv::initialize();
++  tex_upscale::initialize();
+ 
+   // For uniform & storage buffer offset alignments
+   g_device.GetLimits(&g_resources.limits);
+@@ -632,6 +634,7 @@ void shutdown() {
+   readback::shutdown();
+   tex_copy_conv::shutdown();
+   tex_palette_conv::shutdown();
++  tex_upscale::shutdown();
+   texture_replacement::shutdown();
+   gx::shutdown();
+ #ifdef AURORA_ENABLE_RMLUI
+diff --git a/lib/gfx/frame_packet.hpp b/lib/gfx/frame_packet.hpp
+index 3e36147..b2d9abc 100644
+--- a/lib/gfx/frame_packet.hpp
++++ b/lib/gfx/frame_packet.hpp
+@@ -3,6 +3,7 @@
+ #include "pipeline_cache.hpp"
+ #include "types.hpp"
+ #include "tex_palette_conv.hpp"
++#include "tex_upscale.hpp"
+ #include "texture.hpp"
+ 
+ #include <array>
+@@ -116,6 +117,7 @@ struct RenderPass {
+   // The pass feeds a texture the guest keeps, so its draws wait for pipelines instead of skipping.
+   bool requireReadyPipelines = false;
+   std::vector<tex_palette_conv::ConvRequest> paletteConvs;
++  std::vector<tex_upscale::Request> textureUpscales;
+ 
+   RenderTargetLayout target_layout() const noexcept;
+   // target_layout() without the key, which is the costly part to compute.
+diff --git a/lib/gfx/presentation.cpp b/lib/gfx/presentation.cpp
+index 7409a48..60cf60b 100644
+--- a/lib/gfx/presentation.cpp
++++ b/lib/gfx/presentation.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include "render_worker.hpp"
+ #include "resources.hpp"
++#include "../gx/texture.hpp"
+ #include "../gx/frame_interpolation.hpp"
+ #include "../internal.hpp"
+ #include "../window.hpp"
+@@ -557,6 +558,10 @@ uint32_t aurora_get_queued_pipeline_count() { return aurora_get_stats()->queuedP
+ 
+ void aurora_set_disable_copy_filter(bool disabled) { aurora::g_config.disableCopyFilter = disabled; }
+ 
++void aurora_set_texture_upscale(uint32_t factor) { aurora::gx::texture::set_upscale_factor(factor); }
++
++uint32_t aurora_get_texture_upscale() { return aurora::gx::texture::upscale_factor(); }
++
+ bool aurora_get_disable_copy_filter() { return aurora::g_config.disableCopyFilter; }
+ 
+ void aurora_set_guest_write_hooks(AuroraGuestWriteGenerationCallback generation,
+diff --git a/lib/gfx/recording.cpp b/lib/gfx/recording.cpp
+index c433ea8..33e802c 100644
+--- a/lib/gfx/recording.cpp
++++ b/lib/gfx/recording.cpp
+@@ -999,6 +999,13 @@ void queue_palette_conv(tex_palette_conv::ConvRequest req) {
+   renderPass.paletteConvs.push_back(std::move(req));
+ }
+ 
++void queue_texture_upscale(tex_upscale::Request req) {
++  auto& renderPass = current_render_passes()[g_recorder.currentRenderPass];
++  AURORA_ASSERT(!renderPass.sealed, "Attempted to append texture upscale to sealed render pass {}",
++                g_recorder.currentRenderPass);
++  renderPass.textureUpscales.push_back(std::move(req));
++}
++
+ bool is_offscreen() noexcept { return g_recorder.inOffscreen; }
+ 
+ bool has_normal_attachment() noexcept {
+diff --git a/lib/gfx/recording.hpp b/lib/gfx/recording.hpp
+index 83b3e35..9d1b48b 100644
+--- a/lib/gfx/recording.hpp
++++ b/lib/gfx/recording.hpp
+@@ -79,6 +79,10 @@ namespace tex_palette_conv {
+ struct ConvRequest;
+ }
+ void queue_palette_conv(tex_palette_conv::ConvRequest req);
++namespace tex_upscale {
++struct Request;
++}
++void queue_texture_upscale(tex_upscale::Request req);
+ 
+ Range push_verts(const uint8_t* data, size_t length, size_t alignment);
+ template <typename T>
+diff --git a/lib/gfx/tex_upscale.cpp b/lib/gfx/tex_upscale.cpp
+new file mode 100644
+index 0000000..861ce78
+--- /dev/null
++++ b/lib/gfx/tex_upscale.cpp
+@@ -0,0 +1,242 @@
++#include "tex_upscale.hpp"
++
++#include "../internal.hpp"
++#include "../webgpu/gpu.hpp"
++#include "../webgpu/gpu_prof.hpp"
++#include "texture.hpp"
++
++#include <algorithm>
++#include <array>
++#include <bit>
++#include <memory>
++
++namespace aurora::gfx::tex_upscale {
++using webgpu::g_device;
++
++static constexpr std::string_view ShaderSource = R"(
++struct VertexOutput {
++    @builtin(position) pos: vec4f,
++    @location(0) uv: vec2f,
++    @location(1) @interpolate(flat) params: u32,
++};
++
++// params: factor in bits 0-3, wrap modes in 4-5 and 6-7 (0 clamp, 1 repeat, 2 mirror), storage in 8-9
++// (1: one channel stands for all four, 2: second channel is alpha).
++@vertex fn vs_main(@builtin(vertex_index) vi: u32, @builtin(instance_index) params: u32) -> VertexOutput {
++    let corner = vec2f(f32((vi << 1u) & 2u), f32(vi & 2u));
++    var out: VertexOutput;
++    out.pos = vec4f(corner * vec2f(2.0, -2.0) + vec2f(-1.0, 1.0), 0.0, 1.0);
++    out.uv = corner;
++    out.params = params;
++    return out;
++}
++
++@group(0) @binding(0) var src: texture_2d<f32>;
++@group(0) @binding(1) var src_samp: sampler;
++
++fn wrap(value: i32, size: i32, mode: u32) -> i32 {
++    if (mode == 1u) {
++        return ((value % size) + size) % size;
++    }
++    if (mode == 2u) {
++        let period = size * 2;
++        let folded = ((value % period) + period) % period;
++        return min(folded, period - 1 - folded);
++    }
++    return clamp(value, 0, size - 1);
++}
++
++fn load(at: vec2i, size: vec2i, params: u32) -> vec4f {
++    let c = textureLoad(src, vec2i(wrap(at.x, size.x, (params >> 4u) & 3u), wrap(at.y, size.y, (params >> 6u) & 3u)), 0);
++    let storage = (params >> 8u) & 3u;
++    if (storage == 1u) { return c.rrrr; }
++    if (storage == 2u) { return c.rrrg; }
++    return c;
++}
++
++// Mitchell-Netravali family for the four texels around a point.
++fn cubic(f: f32, b: f32, c: f32) -> vec4f {
++    let d = vec4f(1.0 + f, f, 1.0 - f, 2.0 - f);
++    let near = ((12.0 - 9.0 * b - 6.0 * c) * d * d * d + (-18.0 + 12.0 * b + 6.0 * c) * d * d + (6.0 - 2.0 * b)) / 6.0;
++    let far = ((-b - 6.0 * c) * d * d * d + (6.0 * b + 30.0 * c) * d * d + (-12.0 * b - 48.0 * c) * d + (8.0 * b + 24.0 * c)) / 6.0;
++    return vec4f(far.x, near.y, near.z, far.w);
++}
++
++@fragment fn fs_enlarge(in: VertexOutput) -> @location(0) vec4f {
++    let factor = f32(in.params & 15u);
++    let size = vec2i(textureDimensions(src, 0));
++    let p = in.pos.xy / factor - vec2f(0.5);
++    let base = floor(p);
++    let f = p - base;
++
++    var texels: array<vec4f, 16>;
++    for (var y = 0; y < 4; y++) {
++        for (var x = 0; x < 4; x++) {
++            texels[y * 4 + x] = load(vec2i(base) + vec2i(x - 1, y - 1), size, in.params);
++        }
++    }
++
++    // `smooth_color` passes through the texels; `rounded` is softer, so that slanted edges lose the steps of the small texture.
++    let sx = cubic(f.x, 0.0, 0.5);
++    let sy = cubic(f.y, 0.0, 0.5);
++    let rx = cubic(f.x, 0.6, 0.2);
++    let ry = cubic(f.y, 0.6, 0.2);
++    var smooth_color = vec4f(0.0);
++    var rounded = vec4f(0.0);
++    for (var y = 0; y < 4; y++) {
++        for (var x = 0; x < 4; x++) {
++            smooth_color += texels[y * 4 + x] * sx[x] * sy[y];
++            rounded += texels[y * 4 + x] * rx[x] * ry[y];
++        }
++    }
++
++    // Darkest and brightest neighbour, interpolated between the four closest texels.
++    var low = vec4f(0.0);
++    var high = vec4f(0.0);
++    for (var j = 0; j < 2; j++) {
++        for (var i = 0; i < 2; i++) {
++            var lowest = vec4f(1.0);
++            var highest = vec4f(0.0);
++            for (var y = 0; y < 3; y++) {
++                for (var x = 0; x < 3; x++) {
++                    let texel = texels[(y + j) * 4 + x + i];
++                    lowest = min(lowest, texel);
++                    highest = max(highest, texel);
++                }
++            }
++            let weight = select(1.0 - f.x, f.x, i == 1) * select(1.0 - f.y, f.y, j == 1);
++            low += lowest * weight;
++            high += highest * weight;
++        }
++    }
++
++    let span = high - low;
++    let t = clamp((rounded - low) / max(span, vec4f(1.0 / 255.0)), vec4f(0.0), vec4f(1.0));
++    let steep = smoothstep(vec4f(0.0), vec4f(1.0), (t - 0.5) * factor * 0.75 + 0.5);
++    // Neighbours less than 80 of 255 steps apart are a gradient, from 160 on it is a drawn edge.
++    let hard = clamp((span * 255.0 - 80.0) / 80.0, vec4f(0.0), vec4f(1.0));
++    return clamp(mix(smooth_color, low + steep * span, hard), vec4f(0.0), vec4f(1.0));
++}
++
++@fragment fn fs_halve(in: VertexOutput) -> @location(0) vec4f {
++    return textureSampleLevel(src, src_samp, in.uv, 0.0);
++}
++)"sv;
++
++static wgpu::RenderPipeline g_enlarge;
++static wgpu::RenderPipeline g_halve;
++static wgpu::Sampler g_sampler;
++
++static wgpu::RenderPipeline create_pipeline(const wgpu::ShaderModule& module, const char* entryPoint) {
++  constexpr std::array colorTargets{wgpu::ColorTargetState{.format = wgpu::TextureFormat::RGBA8Unorm}};
++  const wgpu::FragmentState fragmentState{
++      .module = module,
++      .entryPoint = entryPoint,
++      .targetCount = colorTargets.size(),
++      .targets = colorTargets.data(),
++  };
++  const wgpu::RenderPipelineDescriptor descriptor{
++      .label = "TexUpscale Pipeline",
++      .vertex = wgpu::VertexState{.module = module, .entryPoint = "vs_main"},
++      .primitive = wgpu::PrimitiveState{.topology = wgpu::PrimitiveTopology::TriangleList},
++      .fragment = &fragmentState,
++  };
++  return g_device.CreateRenderPipeline(&descriptor);
++}
++
++void initialize() {
++  wgpu::ShaderSourceWGSL source{};
++  source.code = ShaderSource;
++  const wgpu::ShaderModuleDescriptor moduleDescriptor{.nextInChain = &source, .label = "TexUpscale"};
++  const auto module = g_device.CreateShaderModule(&moduleDescriptor);
++  g_enlarge = create_pipeline(module, "fs_enlarge");
++  g_halve = create_pipeline(module, "fs_halve");
++  constexpr wgpu::SamplerDescriptor samplerDescriptor{
++      .label = "TexUpscale Sampler",
++      .magFilter = wgpu::FilterMode::Linear,
++      .minFilter = wgpu::FilterMode::Linear,
++  };
++  g_sampler = g_device.CreateSampler(&samplerDescriptor);
++}
++
++void shutdown() {
++  g_enlarge = {};
++  g_halve = {};
++  g_sampler = {};
++}
++
++TextureHandle new_target(uint32_t width, uint32_t height) {
++  const wgpu::Extent3D size{.width = width, .height = height, .depthOrArrayLayers = 1};
++  const auto mips = static_cast<uint32_t>(std::bit_width(std::max(width, height)));
++  const wgpu::TextureDescriptor descriptor{
++      .label = "Upscaled Texture",
++      .usage = wgpu::TextureUsage::TextureBinding | wgpu::TextureUsage::RenderAttachment,
++      .dimension = wgpu::TextureDimension::e2D,
++      .size = size,
++      .format = wgpu::TextureFormat::RGBA8Unorm,
++      .mipLevelCount = mips,
++      .sampleCount = 1,
++  };
++  auto texture = g_device.CreateTexture(&descriptor);
++  auto view = texture.CreateView();
++  auto handle = std::make_shared<TextureRef>(std::move(texture), std::move(view), wgpu::TextureView{}, size,
++                                             wgpu::TextureFormat::RGBA8Unorm, mips, InvalidTextureFormat);
++  handle->isReplacement = true;
++  return handle;
++}
++
++static void draw_level(const wgpu::CommandEncoder& cmd, const wgpu::RenderPipeline& pipeline,
++                       const wgpu::TextureView& source, const wgpu::TextureView& target, uint32_t params) {
++  const std::array entries{
++      wgpu::BindGroupEntry{.binding = 0, .textureView = source},
++      wgpu::BindGroupEntry{.binding = 1, .sampler = g_sampler},
++  };
++  const bool halve = pipeline.Get() == g_halve.Get();
++  const wgpu::BindGroupDescriptor bindGroupDescriptor{
++      .layout = pipeline.GetBindGroupLayout(0),
++      .entryCount = halve ? 2u : 1u, // enlarging reads texels without the sampler
++      .entries = entries.data(),
++  };
++  const auto bindGroup = g_device.CreateBindGroup(&bindGroupDescriptor);
++  const wgpu::RenderPassColorAttachment attachment{
++      .view = target,
++      .loadOp = wgpu::LoadOp::Clear,
++      .storeOp = wgpu::StoreOp::Store,
++      .clearValue = {0.0, 0.0, 0.0, 0.0},
++  };
++  const wgpu::RenderPassDescriptor passDescriptor{
++      .label = "TexUpscale Pass",
++      .colorAttachmentCount = 1,
++      .colorAttachments = &attachment,
++      .timestampWrites = webgpu::gpu_prof::pass_writes("Texture upscale"),
++  };
++  const auto pass = cmd.BeginRenderPass(&passDescriptor);
++  pass.SetPipeline(pipeline);
++  pass.SetBindGroup(0, bindGroup);
++  pass.Draw(3, 1, 0, params);
++  pass.End();
++}
++
++void run(const wgpu::CommandEncoder& cmd, const Request& req) {
++  uint32_t storage = 0;
++  if (!webgpu::g_textureComponentSwizzleSupported) {
++    storage = req.src->format == wgpu::TextureFormat::R8Unorm    ? 1
++              : req.src->format == wgpu::TextureFormat::RG8Unorm ? 2
++                                                                 : 0;
++  }
++  const uint32_t params = req.factor | (req.wrapS << 4) | (req.wrapT << 6) | (storage << 8);
++  wgpu::TextureView previous = req.src->sampleTextureView;
++  for (uint32_t mip = 0; mip < req.dst->mipCount; ++mip) {
++    const wgpu::TextureViewDescriptor viewDescriptor{
++        .format = req.dst->format,
++        .dimension = wgpu::TextureViewDimension::e2D,
++        .baseMipLevel = mip,
++        .mipLevelCount = 1,
++    };
++    auto target = req.dst->texture.CreateView(&viewDescriptor);
++    draw_level(cmd, mip == 0 ? g_enlarge : g_halve, previous, target, params);
++    previous = std::move(target);
++  }
++}
++
++} // namespace aurora::gfx::tex_upscale
+diff --git a/lib/gfx/tex_upscale.hpp b/lib/gfx/tex_upscale.hpp
+new file mode 100644
+index 0000000..4215645
+--- /dev/null
++++ b/lib/gfx/tex_upscale.hpp
+@@ -0,0 +1,23 @@
++#pragma once
++
++#include "types.hpp"
++
++#include <cstdint>
++
++namespace aurora::gfx::tex_upscale {
++
++// Enlarges `src` into every mip level of `dst`. Hard edges are redrawn narrow, soft gradients stay as they are.
++struct Request {
++  TextureHandle src;
++  TextureHandle dst;
++  uint32_t factor = 4;
++  uint32_t wrapS = 0; // GXTexWrapMode
++  uint32_t wrapT = 0;
++};
++
++void initialize();
++void shutdown();
++TextureHandle new_target(uint32_t width, uint32_t height);
++void run(const wgpu::CommandEncoder& cmd, const Request& req);
++
++} // namespace aurora::gfx::tex_upscale
+diff --git a/lib/gfx/texture.hpp b/lib/gfx/texture.hpp
+index bdb0a49..e110f1b 100644
+--- a/lib/gfx/texture.hpp
++++ b/lib/gfx/texture.hpp
+@@ -1,5 +1,6 @@
+ #pragma once
+ #include <bit>
++#include <memory>
+ #include <dolphin/gx.h>
+ 
+ #include <utility>
+@@ -52,6 +53,11 @@ struct TextureRef {
+   // last GX texture frame whose draws sampled this texture (UINT64_MAX: never).
+   uint32_t contentVersion = 0;
+   uint64_t lastSampledFrame = UINT64_MAX;
++  // Upscaling, also owned by the GX texture cache: contents that never change in place may get an enlarged twin.
++  bool upscalable = false;
++  uint32_t upscaleFactor = 0;
++  uint64_t firstSampledFrame = UINT64_MAX;
++  std::shared_ptr<TextureRef> upscaled;
+ 
+   TextureRef(wgpu::Texture texture, wgpu::TextureView sampleTextureView, wgpu::TextureView attachmentTextureView,
+              wgpu::Extent3D size, wgpu::TextureFormat format, uint32_t mipCount, u32 gxFormat)
+diff --git a/lib/gx/texture.cpp b/lib/gx/texture.cpp
+index 43ab8d8..77d490e 100644
+--- a/lib/gx/texture.cpp
++++ b/lib/gx/texture.cpp
+@@ -5,6 +5,7 @@
+ #include "../gfx/recording.hpp"
+ #include "../gfx/tex_copy_conv.hpp"
+ #include "../gfx/tex_palette_conv.hpp"
++#include "../gfx/tex_upscale.hpp"
+ #include "../gfx/texture_convert.hpp"
+ #include "../gfx/texture_replacement.hpp"
+ #include "shader_info.hpp"
+@@ -21,6 +22,7 @@
+ #include <cstring>
+ #include <optional>
+ #include <utility>
++#include <vector>
+ 
+ namespace aurora::gx {
+ namespace {
+@@ -361,6 +363,8 @@ void retire_copy_texture(const GXState::CopyTextureRef& copy) {
+ }
+ 
+ void cache_content_texture(TextureContentKey key, const gfx::TextureHandle& handle) {
++  // Shared contents are never rewritten in place, and mips drawn by hand must not be replaced by computed ones.
++  handle->upscalable = !handle->hasArbitraryMips;
+   const uint64_t bytes = texture_handle_size(handle);
+   if (bytes == 0 || bytes > s_contentCache.budget()) {
+     return;
+@@ -369,6 +373,110 @@ void cache_content_texture(TextureContentKey key, const gfx::TextureHandle& hand
+   update_cache_stats();
+ }
+ 
++std::atomic<uint32_t> s_upscaleFactor = 0;
++std::vector<std::weak_ptr<gfx::TextureRef>> s_upscaledSources;
++uint64_t s_upscaleTexelsThisFrame = 0;
++uint64_t s_upscaleFullUntil = 0;
++uint32_t s_upscaledSinceLog = 0;
++uint64_t s_lastUpscaleFrame = 0;
++
++uint64_t upscaled_bytes() {
++  uint64_t bytes = 0;
++  std::erase_if(s_upscaledSources, [&](const auto& weak) {
++    const auto source = weak.lock();
++    if (!source || !source->upscaled) {
++      return true;
++    }
++    bytes += texture_handle_size(source->upscaled);
++    return false;
++  });
++  return bytes;
++}
++
++// Drops the twins unused for longest until `needed` more bytes fit.
++bool make_upscale_room(uint64_t needed) {
++  uint64_t bytes = upscaled_bytes();
++  while (bytes + needed > texture::UpscaleBudgetBytes) {
++    gfx::TextureHandle oldest;
++    for (const auto& weak : s_upscaledSources) {
++      const auto source = weak.lock();
++      if (source && source->upscaled && s_frameCount - source->upscaled->lastSampledFrame > texture::UpscaleIdleFrames &&
++          (!oldest || source->upscaled->lastSampledFrame < oldest->upscaled->lastSampledFrame)) {
++        oldest = source;
++      }
++    }
++    if (!oldest) {
++      return false;
++    }
++    bytes -= texture_handle_size(oldest->upscaled);
++    oldest->upscaled.reset();
++  }
++  return true;
++}
++
++// The enlarged twin of `handle`, or `handle` itself while there is none (yet).
++gfx::TextureHandle upscaled_or_same(const gfx::TextureHandle& handle, const GXTexObj_& obj) {
++  uint32_t factor = s_upscaleFactor.load(std::memory_order_relaxed);
++  if (!handle || !handle->upscalable) {
++    return handle;
++  }
++  if (handle->upscaled) {
++    if (handle->upscaleFactor == factor) {
++      return handle->upscaled;
++    }
++    handle->upscaled.reset();
++  }
++  if (factor < 2) {
++    return handle;
++  }
++  if (handle->firstSampledFrame == UINT64_MAX) {
++    handle->firstSampledFrame = s_frameCount;
++  }
++  if (s_frameCount - handle->firstSampledFrame < texture::UpscaleDelayFrames || s_frameCount < s_upscaleFullUntil) {
++    return handle;
++  }
++  const uint32_t wanted = factor;
++  const uint32_t largest = std::max(handle->size.width, handle->size.height);
++  while (factor > 1 && largest * factor > texture::UpscaleMaxDim) {
++    factor /= 2;
++  }
++  const uint64_t texels = static_cast<uint64_t>(handle->size.width) * handle->size.height * factor * factor;
++  if (factor < 2 || std::min(handle->size.width, handle->size.height) < 8 ||
++      (s_upscaleTexelsThisFrame != 0 && s_upscaleTexelsThisFrame + texels > texture::UpscaleTexelsPerFrame)) {
++    return handle;
++  }
++  if (!make_upscale_room(texels * 4 * 4 / 3)) {
++    s_upscaleFullUntil = s_frameCount + texture::UpscaleIdleFrames;
++    Log.warn("texture upscale: budget of {} MiB is in use, new textures stay small for now",
++             texture::UpscaleBudgetBytes >> 20);
++    return handle;
++  }
++  handle->upscaled = gfx::tex_upscale::new_target(handle->size.width * factor, handle->size.height * factor);
++  handle->upscaleFactor = wanted;
++  gfx::queue_texture_upscale({
++      .src = handle,
++      .dst = handle->upscaled,
++      .factor = factor,
++      .wrapS = static_cast<uint32_t>(obj.wrap_s()),
++      .wrapT = static_cast<uint32_t>(obj.wrap_t()),
++  });
++  handle->upscaled->lastSampledFrame = s_frameCount;
++  s_upscaledSources.push_back(handle);
++  s_upscaleTexelsThisFrame += texels;
++  ++s_upscaledSinceLog;
++  s_lastUpscaleFrame = s_frameCount;
++  return handle->upscaled;
++}
++
++void end_upscale_frame() {
++  s_upscaleTexelsThisFrame = 0;
++  if (s_upscaledSinceLog != 0 && s_frameCount - s_lastUpscaleFrame > texture::UpscaleIdleFrames) {
++    const uint64_t bytes = upscaled_bytes();
++    Log.info("texture upscale: {} new, {} in use, {} MiB", s_upscaledSinceLog, s_upscaledSources.size(), bytes >> 20);
++    s_upscaledSinceLog = 0;
++  }
++}
++
+ struct TextureKeys {
+   TextureContentKey contentKey;
+   std::optional<aurora::texture::TextureSourceKey> sourceKey;
+@@ -1017,6 +1125,7 @@ void end_frame() noexcept {
+   s_stats.pendingLoads = streamingStats.pendingLoads;
+   s_stats.publishes = streamingStats.publishes;
+   s_stats.publishBytes = streamingStats.publishBytes;
++  end_upscale_frame();
+   ++s_frameCount;
+   apply_pending_invalidations();
+   sweep_object_caches();
+@@ -1034,6 +1143,8 @@ void shutdown() noexcept {
+   s_streamingSources.clear();
+   s_contentCache.clear();
+   s_sourceKeyCache.clear();
++  s_upscaledSources.clear();
++  s_upscaleFullUntil = 0;
+   s_contentCache.set_budget(ContentCacheBudgetBytes);
+   s_frameCount = 0;
+   s_bindGeneration = 1;
+@@ -1042,6 +1153,13 @@ void shutdown() noexcept {
+   s_stats = {};
+ }
+ 
++void set_upscale_factor(uint32_t factor) noexcept {
++  s_upscaleFactor.store(factor >= 4 ? 4 : factor >= 2 ? 2 : 0, std::memory_order_relaxed);
++  invalidate_bindings();
++}
++
++uint32_t upscale_factor() noexcept { return s_upscaleFactor.load(std::memory_order_relaxed); }
++
+ void set_content_cache_budget_for_testing(uint64_t bytes) noexcept {
+   s_contentCache.set_budget(bytes);
+   update_cache_stats();
+@@ -1123,6 +1241,7 @@ void resolve_sampled_textures(const ShaderInfo& info) noexcept {
+       // Every draw of a frame binds textures resolved here first (fifo::end_frame clears the draw cache), so this
+       // marks everything a streaming rewrite later in the frame must not touch.
+       if (textureBind.ref) {
++        textureBind.ref = upscaled_or_same(textureBind.ref, textureBind.texObj);
+         textureBind.ref->lastSampledFrame = s_frameCount;
+       }
+       continue;
+@@ -1154,6 +1273,10 @@ void resolve_sampled_textures(const ShaderInfo& info) noexcept {
+       s_validationRevisionUsed = true;
+     }
+ 
++    if (handle) {
++      handle->lastSampledFrame = s_frameCount;
++      handle = upscaled_or_same(handle, obj);
++    }
+     obj.mFormat = resolved_format_for_handle(handle);
+     textureBind = gfx::TextureBind{obj, std::move(handle), s_bindGeneration};
+     if (textureBind.ref) {
+diff --git a/lib/gx/texture.hpp b/lib/gx/texture.hpp
+index 161e5b5..9b40148 100644
+--- a/lib/gx/texture.hpp
++++ b/lib/gx/texture.hpp
+@@ -37,6 +37,13 @@ constexpr uint64_t ObjectCacheIdleFrames = 600;
+ // A static source whose bytes change twice within this many frames gets one texture updated in place.
+ constexpr uint64_t StreamingChangeWindowFrames = 8;
+ constexpr uint64_t StreamingIdleFrames = 120;
++// Upscaled textures: wait until the contents have stayed for a few frames (video frames never do), then enlarge a
++// limited number of texels per frame. Twins unused for a while give way once the budget is full.
++constexpr uint64_t UpscaleDelayFrames = 4;
++constexpr uint64_t UpscaleIdleFrames = 60;
++constexpr uint64_t UpscaleTexelsPerFrame = 8ull * 1024ull * 1024ull;
++constexpr uint64_t UpscaleBudgetBytes = 1024ull * 1024ull * 1024ull;
++constexpr uint32_t UpscaleMaxDim = 2048;
+ constexpr bool AsyncTextureReplacements = true;
+ constexpr uint32_t ReplacementThumbnailDim = 64;
+ constexpr uint64_t ReplacementPublishBudgetBytes = 12ull * 1024ull * 1024ull;
+@@ -51,6 +58,9 @@ uint64_t current_bind_generation() noexcept;
+ void invalidate_replacement(uint64_t replacementId) noexcept;
+ void end_frame() noexcept;
+ void shutdown() noexcept;
++// 0 or 1: off, 2 or 4: enlarge textures of the game that way. Any thread.
++void set_upscale_factor(uint32_t factor) noexcept;
++uint32_t upscale_factor() noexcept;
+ 
+ GXState::CopyTextureRef resolve_copy_texture(const GXState::CopyTextureKey& key) noexcept;
+ 

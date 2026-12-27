@@ -56,6 +56,7 @@ TESTORDNER=work/test_a tools/run_game.sh foto 60     # eigener Ordner je Lauf (a
 python3 tools/make_shader_seed.py ZIEL.db QUELLE.db …   # Shader-Startliste aus Testläufen sammeln, Ziel: runtime/assets/pipeline/initial_pipeline_cache.db
 WIICOMPILED_INPUT_SCRIPT="26:PAD=a 98:PAD=-righty/0.1"   # Gamepad, das es nur im Spiel gibt (SDL-Namen, Dauer)
 WIICOMPILED_INPUT_TRACE=1                            # protokolliert, welche Tasten beim Spiel ankommen, und ob Menü oder Kampf
+WIICOMPILED_FRAME_TRACE=1                            # meldet jedes Bild über 50 ms und alle 10 s Mittel und schlechtestes Bild
 WIICOMPILED_AUDIO_TRACE=1                            # meldet jede leere Ton-Warteschlange; Aufnahme auswerten: tools/check_audio.py
 python3 tools/make_hd_textures.py AUSGABE/texture_dumps ZIEL   # Texturen vergrößern; ausgeben mit texture_replacements und texture_dumps = true in [video]
 tools/test_setup_menu.sh                             # Setup-Menü mit Pfeiltasten und Steuerkreuz bedienen, ohne Spiel

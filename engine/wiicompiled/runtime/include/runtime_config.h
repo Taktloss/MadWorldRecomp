@@ -58,6 +58,7 @@ struct RuntimeUserConfig {
     std::optional<bool> vsync;
     std::optional<bool> gxWorker;
     std::optional<bool> disableCopyFilter;
+    std::optional<float> textureUpscale;
     std::optional<bool> textureReplacements;
     std::optional<bool> textureDumps;
     std::optional<bool> showFps;
@@ -311,13 +312,15 @@ inline void EnsureConfigFile() {
               "gx_worker = true\n"
               "disable_copy_filter = true\n"
               "show_fps = true\n"
+              "# Enlarges the game's textures while it loads them: 0 (off), 2 or 4.\n"
+              "texture_upscale = 4\n"
               "# Dolphin-style custom textures. When enabled, the renderer indexes\n"
               "# texture_replacements/ next to this file at startup and substitutes\n"
               "# any tex1_<W>x<H>_<hash>[_<tlut hash>]_<format>.dds or .png it finds\n"
               "# there for the matching game texture. texture_dumps writes every\n"
               "# unmatched texture to Cache/texture_dumps under the name a\n"
               "# replacement would need. Both are read once, at startup.\n"
-              "texture_replacements = false\n"
+              "texture_replacements = true\n"
               "texture_dumps = false\n\n"
               "[audio]\n"
               "volume = 1.0\n"
@@ -509,6 +512,7 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
     config.debugOptions = FindConfigValue<bool>(document, "video", "debug_options");
     config.lateTickStart = FindConfigValue<bool>(document, "video", "late_tick_start");
     config.vblankPacedPresents = FindConfigValue<bool>(document, "video", "vblank_paced_presents");
+    config.textureUpscale = FindConfigFloat(document, "video", "texture_upscale");
     config.textureReplacements = FindConfigValue<bool>(document, "video", "texture_replacements");
     config.textureDumps = FindConfigValue<bool>(document, "video", "texture_dumps");
     if (auto value = FindConfigUint(document, "video", "disabled_post_processing_paths");
@@ -786,6 +790,26 @@ inline std::optional<std::string> Control(const std::string& key) {
 inline bool SetControl(const std::string& key, const std::optional<std::string>& value) {
     Mutable().controls[key] = value.value_or("default");
     return WriteSetting("controls", key, FormatString(value.value_or("default")));
+}
+
+inline uint32_t TextureUpscale(uint32_t fallback) {
+    const float value = Get().textureUpscale.value_or(static_cast<float>(fallback));
+    return value >= 4 ? 4 : value >= 2 ? 2 : 0;
+}
+
+inline bool SetTextureUpscale(uint32_t value) {
+    Mutable().textureUpscale = static_cast<float>(value);
+    return WriteSetting("video", "texture_upscale", std::to_string(value));
+}
+
+inline bool SetTextureReplacements(bool value) {
+    Mutable().textureReplacements = value;
+    return WriteSetting("video", "texture_replacements", value ? "true" : "false");
+}
+
+inline bool SetTextureDumps(bool value) {
+    Mutable().textureDumps = value;
+    return WriteSetting("video", "texture_dumps", value ? "true" : "false");
 }
 
 inline bool SetSmaa(bool value) {
