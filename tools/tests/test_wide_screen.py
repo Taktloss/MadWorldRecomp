@@ -33,7 +33,18 @@ int main() {
     Gleich("Blende innen", Nach(teil(-67.2f, 9.6f, true), 9.6f), rand(9.6f));
     Gleich("rechte Blende innen", Nach(teil(470.4f, 748.8f, true), 470.4f), rand(470.4f));
     Gleich("rechte Blende aussen", Nach(teil(470.4f, 748.8f, true), 748.8f), 748.8f);
+    Gleich("Blende knapp draussen, innen", Nach(teil(-142.1f, -34.6f, true), -34.6f), rand(-34.6f));
+    Gleich("Blende knapp draussen, aussen", Nach(teil(-142.1f, -34.6f, true), -142.1f), -142.1f);
+    Gleich("hohe Flaeche weit draussen", Nach(teil(-500, -200, true), -200), -200);
     Gleich("im Originalformat", Nach(ForPart(30, 110, 640, 1, false, false), 30), 30);
+    const auto seite = [&](uint32_t nr, float x, float y) { return Nach(ToSide(640, k, SideOf(nr, x, y).x, 1), x); };
+    Gleich("Karte am linken Rand", seite(0x24, 41, 290), 41 / k);
+    Gleich("Waffe am rechten Rand", seite(0x26, 614, 300), 640 - 26 / k);
+    Gleich("Punkt auf der Karte", seite(0x04, 80, 290), 80 / k);
+    Gleich("dieselbe Zeichnung anderswo", seite(0x04, 400, 100), rand(400));
+    Gleich("unbekannte Anzeige", seite(0x09, 100, 100), rand(100));
+    Gleich("Regler auf 0", Nach(ToSide(640, k, 1, 0), 614), rand(614));
+    Gleich("bei 16:9", Nach(ToSide(640, 1, 1, 1), 614), 614);
     float m[16] = {2 / 640.f, 0, 0, -1, 0, -2 / 360.f, 0, 1};
     if (!IsFlatDrawing(m, true)) { std::puts("Menue nicht erkannt"); ++fehler; }
     Apply(m, Middle(k, 640), Middle(1, 360));

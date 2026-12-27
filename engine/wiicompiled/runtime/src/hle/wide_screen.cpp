@@ -7,7 +7,9 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstdint>
+#include <string_view>
 
 namespace {
 WideScreen::Factors g_factors;
@@ -28,6 +30,73 @@ struct BesidePoint {
 std::array<BesidePoint, 32> g_besidePoints;
 uint32_t g_besideCount = 0, g_picture = 0;
 
+std::atomic<float> g_toEdge = 1.0f;
+
+// The game keeps the list of its flat drawings (etc/core_*.idd) in memory from the start on, but no pointer to it. Its
+// head is the same in all four languages: name, 72 entries, then pairs of number and place, beginning with 0 and 0x248.
+struct DisplayList {
+    static constexpr uint32_t kCount = 72;
+    uint32_t address = 0, nextSearch = 0;
+    std::array<std::array<uint32_t, 2>, kCount> entries; // place, number
+
+    bool IsAt(uint32_t a) const {
+        return Memory::Read32(a) == 0x49445400u && Memory::Read32(a + 4) == kCount && Memory::Read32(a + 8) == 0 &&
+               Memory::Read32(a + 12) == 0x248u;
+    }
+
+    bool Find() {
+        if (address != 0 && IsAt(address)) return true;
+        if (address == 0 && g_picture < nextSearch) return false;
+        address = 0;
+        nextSearch = g_picture + 60;
+        constexpr uint32_t start = 0x90000000u, size = 0x04000000u;
+        constexpr char head[] = "IDT\0\0\0\0\x48\0\0\0\0\0\0\x02\x48";
+        const char* memory = reinterpret_cast<const char*>(Memory::GetPointer(start, size));
+        if (memory == nullptr) return false;
+        const size_t at = std::string_view(memory, size).find(std::string_view(head, 16));
+        if (at == std::string_view::npos) return false;
+        address = start + static_cast<uint32_t>(at);
+        for (uint32_t i = 0; i < kCount; ++i) {
+            entries[i] = {Memory::Read32(address + 12 + i * 8), Memory::Read32(address + 8 + i * 8)};
+        }
+        std::sort(entries.begin(), entries.end());
+        return true;
+    }
+
+    // The number of the drawing whose data is at this address, or -1.
+    int64_t Number(uint32_t data) {
+        if (data < 0x90000000u || !Find() || data < address + entries.front()[0]) return -1;
+        const uint32_t place = data - address;
+        if (place >= entries.back()[0] + 0x2000u) return -1;
+        const auto next = std::upper_bound(entries.begin(), entries.end(), std::array<uint32_t, 2>{place, 0xFFFFFFFFu});
+        return (*std::prev(next))[1];
+    }
+};
+DisplayList g_displays;
+
+// Agent XIII's message is on a board; its letters are not in the list and follow the board they are on.
+struct {
+    float low[2], high[2];
+    uint32_t picture = 0;
+} g_board;
+
+WideScreen::Side SideOfPart(uint32_t part, const float* low, const float* high) {
+    const uint32_t owner = Memory::Read32(part + 0x50u);
+    if (!Memory::Contains(owner, 0x1Cu)) return {};
+    const int64_t number = g_displays.Number(Memory::Read32(owner + 0x18u));
+    if (number < 0) {
+        const bool onBoard = g_picture - g_board.picture <= 1 && low[0] >= g_board.low[0] - 1 && low[1] >= g_board.low[1] - 1 &&
+                             high[0] <= g_board.high[0] + 1 && high[1] <= g_board.high[1] + 1;
+        return onBoard ? WideScreen::SideOf(0x4A, 0, 0) : WideScreen::Side{};
+    }
+    if (number == 0x4A && high[0] - low[0] > 200) {
+        std::copy_n(low, 2, g_board.low);
+        std::copy_n(high, 2, g_board.high);
+        g_board.picture = g_picture;
+    }
+    return WideScreen::SideOf(static_cast<uint32_t>(number), (low[0] + high[0]) / 2, (low[1] + high[1]) / 2);
+}
+
 bool IsAtWorldPoint(const float* low, const float* high) {
     constexpr float reach = 60;
     for (uint32_t i = 0; i < std::min<uint32_t>(g_besideCount, g_besidePoints.size()); ++i) {
@@ -43,6 +112,7 @@ namespace WideScreen {
 Factors Current() { return g_factors; }
 
 void EndPicture() { ++g_picture; }
+void SetDisplaysToEdge(int percent) { g_toEdge.store(static_cast<float>(percent) / 100, std::memory_order_relaxed); }
 
 // MadWorld 0x800D0A38 draws one part of a menu or display and sets the projection first. r25 is the part: its corner
 // points (x, y, z) are at +0x34, or from number +0x1C on in a shared list if that is not negative; +0x48 says how many.
@@ -63,10 +133,12 @@ void AdaptFlatDrawing(CpuContext* cpu, float* matrix) {
                     high[axis] = std::max(high[axis], value);
                 }
             }
+            const Side side = SideOfPart(part, low, high);
+            const float toEdge = g_toEdge.load(std::memory_order_relaxed);
             const bool inWorld = IsAtWorldPoint(low, high);
-            const bool fillsX = high[0] - low[0] >= 0.9f * width, fillsY = high[1] - low[1] >= 0.9f * height;
-            x = ForPart(low[0], high[0], width, g_factors.x, fillsY, inWorld);
-            y = ForPart(low[1], high[1], height, g_factors.y, fillsX, inWorld);
+            const bool fillsX = high[0] - low[0] >= 0.75f * width, fillsY = high[1] - low[1] >= 0.75f * height;
+            x = side.x != 0 ? ToSide(width, g_factors.x, side.x, toEdge) : ForPart(low[0], high[0], width, g_factors.x, fillsY, inWorld);
+            y = side.y != 0 ? ToSide(height, g_factors.y, side.y, toEdge) : ForPart(low[1], high[1], height, g_factors.y, fillsX, inWorld);
         }
     }
     Apply(matrix, x, y);

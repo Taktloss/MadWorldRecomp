@@ -1,3 +1,4 @@
+#include "wide_screen.h"
 #include "settings_overlay.h"
 #include "settings_scale.h"
 #include "present_filter.h"
@@ -150,6 +151,7 @@ bool g_debugOverlay = g_debugOptions && RuntimeConfigFile::DebugOverlay(false);
 bool g_lateTickStart = RuntimeConfigFile::LateTickStart(false);
 bool g_vblankPacedPresents = RuntimeConfigFile::VblankPacedPresents(false);
 bool g_forceAspect = RuntimeConfigFile::ForceAspectEnabled();
+int g_displaysToEdge = RuntimeConfigFile::DisplaysToEdge();
 bool g_widescreen = RuntimeConfigFile::WidescreenEnabled(true);
 #if defined(__APPLE__)
 bool g_metalFxSpatialUpscaling = RuntimeConfigFile::MetalFxSpatialUpscaling(false);
@@ -1182,6 +1184,13 @@ void DrawGraphicsSettings() {
         RuntimeConfigFile::SetForceAspect(g_forceAspect);
     }
     ImGui::TextDisabled(Tr("21:9, 32:9 or 16:10 without bars or distortion. Off: the original picture with black bars."));
+    if (fillScreen) {
+        if (ImGui::SliderInt(Tr("Displays towards the edge"), &g_displaysToEdge, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp)) {
+            WideScreen::SetDisplaysToEdge(g_displaysToEdge);
+        }
+        if (ImGui::IsItemDeactivatedAfterEdit()) RuntimeConfigFile::SetDisplaysToEdge(g_displaysToEdge);
+        ImGui::TextDisabled(Tr("Map, energy and points on wide screens. 0%: as far in as on a 16:9 screen."));
+    }
     ImGui::Separator();
     if (ChoiceCombo(Tr("Display mode"), &g_displayMode, {"Windowed", "Borderless fullscreen", "Exclusive fullscreen"})) {
         const auto mode = static_cast<AuroraDisplayMode>(g_displayMode);

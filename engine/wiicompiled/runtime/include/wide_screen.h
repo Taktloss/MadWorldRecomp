@@ -44,12 +44,53 @@ inline Axis ForPart(float low, float high, float size, float factor, bool fillsO
     constexpr float slack = 0.5f;
     const Axis middle = Middle(factor, size);
     if (factor == 1 || high - low >= size - slack) return {};
-    if (!inWorld && (low >= size - slack || high <= slack)) return {};
+    const bool closeCover = fillsOther && low < size + 60 && high > -60; // may be just outside for a moment
+    if (!inWorld && !closeCover && (low >= size - slack || high <= slack)) return {};
     if (!fillsOther || high - low < 1) return middle;
-    const float to = low <= slack ? low : low * middle.scale + middle.shift;
-    const float end = high >= size - slack ? high : high * middle.scale + middle.shift;
+    const float to = low <= slack && high < size - slack ? low : low * middle.scale + middle.shift;
+    const float end = high >= size - slack && low > slack ? high : high * middle.scale + middle.shift;
     const float scale = (end - to) / (high - low);
     return {scale, to - low * scale};
+}
+
+// The displays during play belong to a side of the picture. The number is the one in the game's own list of flat drawings
+// (section IDT of etc/core_*.idd), -1 is left or top, 1 right or bottom, 0 stays in the middle.
+struct Side {
+    int x = 0, y = 0;
+};
+
+inline Side SideOf(uint32_t display, float x, float y) {
+    switch (display) {
+    case 0x24: // map
+    case 0x36: // Deathwatch challenge
+    case 0x37: // speedometer
+        return {-1, 1};
+    case 0x1F: // a boss's energy
+        return {-1, -1};
+    case 0x04: // dots on the map; the game uses the same drawing elsewhere, too
+    case 0x12:
+        return x < 150 && y > 220 ? Side{-1, 1} : Side{};
+    case 0x1D: // points
+    case 0x25: // Jack's energy, weapon and what belongs to it
+    case 0x26:
+    case 0x27:
+    case 0x39: // lives
+        return {1, 1};
+    case 0x18: // what a kill brings
+        return {1, 0};
+    case 0x28:
+    case 0x4A: // Agent XIII's messages
+        return {1, -1};
+    default:
+        return {};
+    }
+}
+
+// amount: 0 leaves it where it is on a 16:9 screen, 1 puts it as close to the edge of the window as it was to the old one.
+inline Axis ToSide(float size, float factor, int side, float amount) {
+    Axis axis = Middle(factor, size);
+    axis.shift += static_cast<float>(side) * amount * axis.shift;
+    return axis;
 }
 
 inline void Apply(float* m, Axis x, Axis y) {
@@ -61,6 +102,7 @@ inline void Apply(float* m, Axis x, Axis y) {
 
 Factors Current();
 void Set(Factors factors); // on the thread that runs the game
+void SetDisplaysToEdge(int percent); // any thread
 void AdaptFlatDrawing(CpuContext* cpu, float* matrix); // when the game sets the projection for one
 void EndPicture(); // the game has finished one
 

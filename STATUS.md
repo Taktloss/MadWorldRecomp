@@ -379,9 +379,14 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
   Ausblenden am Rand (`ckBoundingBox`, `ckBoundingSphere`) und Zielmarken (`get2DPos`) nutzen dieselbe Kameramatrix und gehen mit.
   Flächen über das ganze Bild füllen es weiter, Teile, die außerhalb warten, bleiben draußen, Blenden am Rand reichen bis zum neuen Rand.
   Geprüft mit Bildern: 21:9 (Titel, Speicherauswahl, Ladebild, Vorspann, VS-Bild, Kampf, Motorradfahrt; auch in 3440x1440),
-  32:9 (VS-Bild, Level), 16:10 (Vorspann, VS-Bild), 16:9 wie vorher. Offen: Pausemenü, Levelkarte, Duelle, Bosse, Abspann im breiten Bild,
-  Umschalten im laufenden Spiel, Marken über Gegnern ganz außen. Es fehlt noch: Lage der Anzeigen wählbar (jetzt immer in der 16:9-Mitte)
-  und eigene Option für Zwischensequenzen im Originalformat (Videos behalten es, Szenen in Spielgrafik werden breit)
+  32:9 (VS-Bild, Level), 16:10 (Vorspann, VS-Bild, Kampf), 16:9 wie vorher. Offen: Pausemenü, Levelkarte, Duelle, Abspann im breiten Bild,
+  Umschalten im laufenden Spiel, Marken über Gegnern ganz außen, eigene Option für Zwischensequenzen im Originalformat
+  (Videos behalten es, Szenen in Spielgrafik werden breit)
+- Lage der Anzeigen im breiten Bild: Regler „Anzeigen zum Rand“ (`displays_to_edge`, 0 bis 100 %, sonst 100). Jedes gezeichnete Teil verweist auf
+  seine Daten in der Liste `IDT` von `etc/core_*.idd`; die Nummer darin sagt, zu welcher Anzeige es gehört (`SideOf` in `wide_screen.h`):
+  24 Karte, 36 Deathwatch, 37 Tacho, 1F Boss-Energie links; 1D Punkte, 25/26/27 Energie und Waffe, 39 Leben, 18 Punkte für Treffer, 4A Hinweistafel rechts.
+  Geprüft mit Bildern in 21:9: Kampf, Motorrad, Tutorialtafel, Boss Rinrin, Regler auf 0 und 100. `28` rechts oben ist nur aus der Lage geschlossen.
+  Andere Anzeigen (zum Beispiel Zeit, Zähler, Bonusrunden, zwei Spieler) bleiben in der Mitte, bis sie einzeln zugeordnet sind
 - Bildrate bei der Fernbedienungs-Meldung: einmal 44 bis 48 gesehen, beim Prüfer 49,5 bis 50
 - Modulprüfung läuft nur beim Freigeben der Interrupts und nach dem ersten Erfolg nie wieder; besser direkt beim Binden
 - Weckt ein zugestellter Interrupt einen wichtigeren Thread, wechselt die Laufzeit erst am nächsten Planungspunkt. Beim Warten aufs nächste Bild

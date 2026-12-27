@@ -6,6 +6,7 @@
 #include "aurora_events.h"
 #include "hle/gx/gx_dynamic_aspect.h"
 #include "wide_screen.h"
+#include "runtime_config.h"
 
 #include <dolphin/vi.h>
 
@@ -212,6 +213,7 @@ void ConfigureMkwDynamicAspect(bool widescreen, bool forceAspect, uint32_t surfa
     g_widescreen = widescreen;
     g_forceAspect = forceAspect;
     g_requestedForceAspect.store(forceAspect, std::memory_order_relaxed);
+    WideScreen::SetDisplaysToEdge(RuntimeConfigFile::DisplaysToEdge());
     g_policyDirty = true;
     g_dynamicAspectRatioEnabled = true;
     g_lastEggWidth43 = 0;
