@@ -78,6 +78,12 @@ inline Side SideOf(uint32_t display, float x, float y) {
         return {1, 1};
     case 0x18: // what a kill brings
         return {1, 0};
+    case 0x33: // two players: target, points and energy, once in each half
+        return {1, 0};
+    case 0x06: // digits; on the board of a bonus round they follow it
+    case 0x47:
+        return x > 490 && y < 130 ? Side{1, -1} : Side{};
+    case 0x1C: // time and points of a bonus round
     case 0x28:
     case 0x4A: // Agent XIII's messages
         return {1, -1};
@@ -105,5 +111,6 @@ void Set(Factors factors); // on the thread that runs the game
 void SetDisplaysToEdge(int percent); // any thread
 void AdaptFlatDrawing(CpuContext* cpu, float* matrix); // when the game sets the projection for one
 void EndPicture(); // the game has finished one
+bool InBossFight(); // a boss's energy was shown in this room within the last five minutes; only known while the picture is wider
 
 } // namespace WideScreen

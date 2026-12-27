@@ -1,5 +1,6 @@
 #include "wide_screen.h"
 
+#include "debug_rooms.h"
 #include "hle_stubs.h"
 #include "memory.h"
 #include "ppc_runtime.h"
@@ -9,6 +10,8 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <cstdlib>
+#include <map>
 #include <string_view>
 
 namespace {
@@ -29,6 +32,7 @@ struct BesidePoint {
 };
 std::array<BesidePoint, 32> g_besidePoints;
 uint32_t g_besideCount = 0, g_picture = 0;
+uint32_t g_bossRoom = 0, g_bossPicture = 0; // where and when a boss's energy was last shown
 
 std::atomic<float> g_toEdge = 1.0f;
 
@@ -80,10 +84,28 @@ struct {
     uint32_t picture = 0;
 } g_board;
 
+// WIICOMPILED_DISPLAY_TRACE=1: one line whenever a flat drawing appears after at least a second without it.
+void TraceDisplay(int64_t number, const float* low, const float* high) {
+    static const char* const trace = std::getenv("WIICOMPILED_DISPLAY_TRACE");
+    if (trace == nullptr || *trace != '1' || number < 0) return;
+    static std::map<std::array<int, 3>, uint32_t> seen; // number and rough place -> last picture
+    const auto [entry, isNew] = seen.try_emplace({static_cast<int>(number), static_cast<int>(low[0] / 40), static_cast<int>(low[1] / 40)}, 0);
+    if (isNew || g_picture - entry->second > 30) {
+        RT_LOGF(RT_TAG_GX, "display %02X room %03X x %.0f..%.0f y %.0f..%.0f picture %u\n", static_cast<unsigned>(number), DebugRooms::Current(),
+                low[0], high[0], low[1], high[1], g_picture);
+    }
+    entry->second = g_picture;
+}
+
 WideScreen::Side SideOfPart(uint32_t part, const float* low, const float* high) {
     const uint32_t owner = Memory::Read32(part + 0x50u);
     if (!Memory::Contains(owner, 0x1Cu)) return {};
     const int64_t number = g_displays.Number(Memory::Read32(owner + 0x18u));
+    TraceDisplay(number, low, high);
+    if (number == 0x1F) {
+        g_bossRoom = DebugRooms::Current();
+        g_bossPicture = g_picture;
+    }
     if (number < 0) {
         const bool onBoard = g_picture - g_board.picture <= 1 && low[0] >= g_board.low[0] - 1 && low[1] >= g_board.low[1] - 1 &&
                              high[0] <= g_board.high[0] + 1 && high[1] <= g_board.high[1] + 1;
@@ -112,6 +134,11 @@ namespace WideScreen {
 Factors Current() { return g_factors; }
 
 void EndPicture() { ++g_picture; }
+
+bool InBossFight() {
+    return g_bossRoom != 0 && g_bossRoom == DebugRooms::Current() && g_picture - g_bossPicture < 5 * 60 * 30; // it can hide for more than a minute
+}
+
 void SetDisplaysToEdge(int percent) { g_toEdge.store(static_cast<float>(percent) / 100, std::memory_order_relaxed); }
 
 // MadWorld 0x800D0A38 draws one part of a menu or display and sets the projection first. r25 is the part: its corner

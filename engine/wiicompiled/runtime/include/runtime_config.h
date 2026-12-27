@@ -46,6 +46,7 @@ struct RuntimeUserConfig {
     std::optional<uint32_t> windowHeight;
     std::optional<float> resolutionMultiplier;
     std::optional<int> displaysToEdge;
+    std::optional<bool> originalCutscenes;
     std::optional<std::string> graphicsApi;
     std::optional<std::string> displayMode;
     std::optional<uint32_t> frameInterpolationFps;
@@ -306,6 +307,7 @@ inline void EnsureConfigFile() {
               "widescreen = true\n"
               "force_aspect = false\n"
               "displays_to_edge = 100\n"
+              "original_cutscenes = false\n"
               "resolution_multiplier = 1.0\n"
               "frame_interpolation_fps = 0\n"
               "display_mode = \"windowed\"\n"
@@ -483,6 +485,7 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
     if (auto value = FindConfigUint(document, "video", "window_height"); value && *value != 0) {
         config.windowHeight = *value;
     }
+    config.originalCutscenes = FindConfigValue<bool>(document, "video", "original_cutscenes");
     if (const auto value = FindConfigInt(document, "video", "displays_to_edge"); value && *value >= 0 && *value <= 100) {
         config.displaysToEdge = static_cast<int>(*value);
     }
@@ -1053,6 +1056,13 @@ inline bool WidescreenEnabled(bool fallback = false) {
 
 inline bool ForceAspectEnabled(bool fallback = false) {
     return Get().forceAspect.value_or(fallback);
+}
+
+inline bool OriginalCutscenes() { return Get().originalCutscenes.value_or(false); }
+
+inline bool SetOriginalCutscenes(bool value) {
+    Mutable().originalCutscenes = value;
+    return WriteSetting("video", "original_cutscenes", value ? "true" : "false");
 }
 
 inline int DisplaysToEdge() { return Get().displaysToEdge.value_or(100); }

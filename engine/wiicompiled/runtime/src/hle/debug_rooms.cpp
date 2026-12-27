@@ -174,6 +174,8 @@ bool InFight() {
            (Memory::Read32(kDemoFlags) >> 31) == 0 && Memory::Read32(kPauseMenu) != 2;
 }
 
+bool InCutscene() { return Current() != 0 && Memory::Read32(kGameState) == 1 && (Memory::Read32(kDemoFlags) >> 31) != 0; }
+
 bool OnBike() {
     if (!InFight()) return false;
     const auto object = [](uint32_t address) { return address >= 0x80000000u && address < 0x817F0000u && address % 4 == 0; };

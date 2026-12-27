@@ -399,14 +399,22 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
   Ausblenden am Rand (`ckBoundingBox`, `ckBoundingSphere`) und Zielmarken (`get2DPos`) nutzen dieselbe Kameramatrix und gehen mit.
   Flächen über das ganze Bild füllen es weiter, Teile, die außerhalb warten, bleiben draußen, Blenden am Rand reichen bis zum neuen Rand.
   Geprüft mit Bildern: 21:9 (Titel, Speicherauswahl, Ladebild, Vorspann, VS-Bild, Kampf, Motorradfahrt; auch in 3440x1440),
-  32:9 (VS-Bild, Level), 16:10 (Vorspann, VS-Bild, Kampf), 16:9 wie vorher. Offen: Pausemenü, Levelkarte, Duelle, Abspann im breiten Bild,
-  Umschalten im laufenden Spiel, Marken über Gegnern ganz außen, eigene Option für Zwischensequenzen im Originalformat
-  (Videos behalten es, Szenen in Spielgrafik werden breit)
+  32:9 (VS-Bild, Level), 16:10 (Vorspann, VS-Bild, Kampf), 16:9 wie vorher. Am 27.12.2026 in 21:9 dazu: Pausemenü mit Karte und Spielprotokoll,
+  Weltkarte, Levelauswahl, Abspann, Einführungen von sechs Bonusrunden, Zwei-Spieler-Bild, Kettensägen-Duell gegen Von Twirlenkiller. Offen: Duelle der anderen Bosse,
+  Umschalten im laufenden Spiel, Marken über Gegnern ganz außen
+- Option „Zwischensequenzen im Originalformat“ (`original_cutscenes`, sonst aus): Solange das Spiel eine Szene in Spielgrafik zeigt
+  (`DebugRooms::InCutscene`, dieselbe Marke wie `IsDemoMode`), gilt 16:9 mit Balken. Geprüft in 21:9 mit Bildern: Szene vor dem Boss und Vorspann
+  mit Balken, Kampf danach breit. Videos behalten ihr Format immer.
+  Das Spiel führt auch Duelle als Szene. Damit sie breit bleiben, zählt eine Szene zum Kampf, wenn im selben Raum in den letzten fünf Minuten
+  Boss-Energie (1F) zu sehen war (`WideScreen::InBossFight`); geprüft mit zwei gewonnenen Duellen (Bossleben als Testhilfe gesetzt).
+  Folge: Auch die Siegszene im Bossraum bleibt breit (nicht angesehen). Finisher an normalen Gegnern mit der Option: nicht geprüft
 - Lage der Anzeigen im breiten Bild: Regler „Anzeigen zum Rand“ (`displays_to_edge`, 0 bis 100 %, sonst 100). Jedes gezeichnete Teil verweist auf
   seine Daten in der Liste `IDT` von `etc/core_*.idd`; die Nummer darin sagt, zu welcher Anzeige es gehört (`SideOf` in `wide_screen.h`):
-  24 Karte, 36 Deathwatch, 37 Tacho, 1F Boss-Energie links; 1D Punkte, 25/26/27 Energie und Waffe, 39 Leben, 18 Punkte für Treffer, 4A Hinweistafel rechts.
-  Geprüft mit Bildern in 21:9: Kampf, Motorrad, Tutorialtafel, Boss Rinrin, Regler auf 0 und 100. `28` rechts oben ist nur aus der Lage geschlossen.
-  Andere Anzeigen (zum Beispiel Zeit, Zähler, Bonusrunden, zwei Spieler) bleiben in der Mitte, bis sie einzeln zugeordnet sind
+  24 Karte, 36 Deathwatch, 37 Tacho, 1F Boss-Energie links; 1D Punkte, 25/26/27 Energie und Waffe, 39 Leben, 18 Punkte für Treffer, 4A Hinweistafel rechts,
+  1C Zeit- und Punktetafel der Bonusrunden mit den Ziffern 06 und 47 rechts oben, 33 Leisten im Zwei-Spieler-Bild rechts.
+  Geprüft mit Bildern in 21:9: Kampf, Motorrad, Tutorialtafel, Boss Rinrin, Regler auf 0 und 100, Tafel in „Road Rampage“, zwei Spieler in „Death Press“. `28` rechts oben ist nur aus der Lage geschlossen.
+  Welche Anzeige welche Nummer hat, zeigt `WIICOMPILED_DISPLAY_TRACE=1`. Nicht zugeordnete bleiben in der Mitte, auch die Uhr zwischen zwei Spielern.
+  Tafeln der anderen Bonusrunden im Einzelspieler nicht angesehen
 - Bildrate bei der Fernbedienungs-Meldung: einmal 44 bis 48 gesehen, beim Prüfer 49,5 bis 50
 - Modulprüfung läuft nur beim Freigeben der Interrupts und nach dem ersten Erfolg nie wieder; besser direkt beim Binden
 - Weckt ein zugestellter Interrupt einen wichtigeren Thread, wechselt die Laufzeit erst am nächsten Planungspunkt. Beim Warten aufs nächste Bild

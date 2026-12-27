@@ -26,6 +26,8 @@ std::vector<Room> List();
 uint32_t Current(); // 0 before the game has started
 // The player controls Jack: a level is running, without a cutscene and without the game's pause menu.
 bool InFight();
+// A scene in game graphics runs by itself.
+bool InCutscene();
 // The player sits on the motorbike, where the two hands mean two sides.
 bool OnBike();
 void Request(uint32_t id);

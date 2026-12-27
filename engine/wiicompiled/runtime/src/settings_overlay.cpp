@@ -154,6 +154,7 @@ bool g_lateTickStart = RuntimeConfigFile::LateTickStart(false);
 bool g_vblankPacedPresents = RuntimeConfigFile::VblankPacedPresents(false);
 bool g_forceAspect = RuntimeConfigFile::ForceAspectEnabled();
 int g_displaysToEdge = RuntimeConfigFile::DisplaysToEdge();
+bool g_originalCutscenes = RuntimeConfigFile::OriginalCutscenes();
 bool g_widescreen = RuntimeConfigFile::WidescreenEnabled(true);
 #if defined(__APPLE__)
 bool g_metalFxSpatialUpscaling = RuntimeConfigFile::MetalFxSpatialUpscaling(false);
@@ -1211,6 +1212,11 @@ void DrawGraphicsSettings() {
         }
         if (ImGui::IsItemDeactivatedAfterEdit()) RuntimeConfigFile::SetDisplaysToEdge(g_displaysToEdge);
         ImGui::TextDisabled(Tr("Map, energy and points on wide screens. 0%: as far in as on a 16:9 screen."));
+        if (setup_menu::Toggle(Tr("Cutscenes in the original format"), &g_originalCutscenes)) {
+            SetOriginalCutscenes(g_originalCutscenes);
+            RuntimeConfigFile::SetOriginalCutscenes(g_originalCutscenes);
+        }
+        ImGui::TextDisabled(Tr("Scenes in game graphics get black bars at the sides, as they were made. Videos always keep their format."));
     }
     if (ChoiceCombo(Tr("Display mode"), &g_displayMode, {"Windowed", "Borderless fullscreen", "Exclusive fullscreen"})) {
         const auto mode = static_cast<AuroraDisplayMode>(g_displayMode);

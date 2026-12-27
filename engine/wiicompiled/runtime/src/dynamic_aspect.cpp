@@ -1,8 +1,10 @@
+#include "debug_rooms.h"
 #include "hle_stubs.h"
 #include "memory.h"
 
 #include <algorithm>
 #include <atomic>
+#include <utility>
 #include "aurora_events.h"
 #include "hle/gx/gx_dynamic_aspect.h"
 #include "wide_screen.h"
@@ -19,6 +21,7 @@ namespace {
 bool g_widescreen = true;
 bool g_forceAspect = false;
 std::atomic_bool g_requestedForceAspect{false};
+std::atomic_bool g_originalCutscenes = false;
 bool g_policyDirty = false;
 uint32_t g_lastEggWidth43 = 0;
 uint32_t g_lastEggWidth169 = 0;
@@ -180,7 +183,13 @@ void AssertMkwOffscreenScreenBypass() {
 }
 
 void UpdateMkwDynamicAspectSurface(uint32_t surfaceWidth, uint32_t surfaceHeight) {
-    const bool requestedForceAspect = g_requestedForceAspect.load(std::memory_order_acquire);
+    // Cutscenes were framed for 16:9; on a wide screen things may stand at the side that nobody was meant to see.
+    // The duels in a boss fight count as cutscenes for the game, but the player is playing. A scene never changes halfway.
+    static bool inScene = false, partOfFight = false;
+    const bool wasInScene = std::exchange(inScene, DebugRooms::InCutscene());
+    if (inScene && !wasInScene) partOfFight = WideScreen::InBossFight();
+    const bool requestedForceAspect = g_requestedForceAspect.load(std::memory_order_acquire) ||
+                                      (g_originalCutscenes.load(std::memory_order_relaxed) && inScene && !partOfFight);
     if (g_forceAspect != requestedForceAspect) {
         g_forceAspect = requestedForceAspect;
         g_policyDirty = true;
@@ -205,6 +214,8 @@ void UpdateMkwDynamicAspectSurface(uint32_t surfaceWidth, uint32_t surfaceHeight
                                                                  : MkwDynamicAspect::kPresentationAspect43));
 }
 
+void SetOriginalCutscenes(bool enabled) { g_originalCutscenes.store(enabled, std::memory_order_relaxed); }
+
 void SetMkwForceAspect(bool enabled) {
     g_requestedForceAspect.store(enabled, std::memory_order_release);
 }
@@ -214,6 +225,7 @@ void ConfigureMkwDynamicAspect(bool widescreen, bool forceAspect, uint32_t surfa
     g_forceAspect = forceAspect;
     g_requestedForceAspect.store(forceAspect, std::memory_order_relaxed);
     WideScreen::SetDisplaysToEdge(RuntimeConfigFile::DisplaysToEdge());
+    SetOriginalCutscenes(RuntimeConfigFile::OriginalCutscenes());
     g_policyDirty = true;
     g_dynamicAspectRatioEnabled = true;
     g_lastEggWidth43 = 0;
