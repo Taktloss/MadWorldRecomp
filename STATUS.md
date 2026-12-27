@@ -196,6 +196,12 @@
   einer Warteschlange. Fragt das Spiel in dieser Zeit nach der Lautstärke, antwortet die Tonbibliothek 0, und `802668E8` schreibt diese 0 zurück.
   Ersatz: `hle/audio/sound_volume.cpp` (`804F969C`) nennt die bestellte Lautstärke. Schlagtest im ersten Level: vorher 92 von 93 Stimmen stumm,
   jetzt 2 von 110. Die eigentliche Ursache war der nächste Punkt; der Ersatz greift seitdem fast nie (1 Mal in 4 Läufen) und bleibt als Absicherung
+- Behoben: Auf dem Motorrad ging das Seitenmanöver nur nach rechts (27.12.2026, vom Nutzer gemeldet).
+  - Ursache: Das Spiel verteilt die Seiten auf die Hände (`801A69EC`, `801A6A20`): Ruck der Fernbedienung quer über 1,3 g = Zustand 3 (rechts),
+    Ruck des Nunchuks quer = Zustand 4 (links). Zustand an der Maschine `+0x48c`. Unsere Eingabe bewegte den Nunchuk nur auf und ab
+  - Jetzt ruckt bei "Schwung links" auf dem Motorrad der Nunchuk (`SwingWhileRiding`, `DebugRooms::OnBike`), zu Fuß bleibt alles wie vorher
+  - Geprüft in Raum 0x106: 8 von 8 Schwüngen per Tastenplan und 4 von 4 mit dem rechten Stick des Skript-Gamepads auf der richtigen Seite;
+    zu Fuß (Raum 0x201) bleibt der Nunchuk quer bei 0. Offen: echtes Gamepad, Maus, Access Hangar, Treffer an Gegnern links
 - Behoben: Geräusche klangen beim Sterben der Gegner wie in einer Schleife, alles war zu laut und durcheinander (27.12.2026, vom Nutzer gemeldet).
   Der Ton-Thread des Spiels (`804F86CC`) holt je Aufwachen höchstens 4 Takte zu 3 ms nach. Unser Ersatz für das Warten aufs nächste Bild
   (`frame_wait.cpp`) stellte die Takte zu, ließ den Thread aber nicht laufen. So gingen knapp zwei Drittel der Takte verloren, Ausblenden und Stoppen

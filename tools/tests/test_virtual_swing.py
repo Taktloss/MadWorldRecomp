@@ -9,7 +9,16 @@ using Wiimote::SwingQueue; using Wiimote::Vec3;
 float Kraft(Vec3 a, float limit) { const auto cut = [&](float v) { return std::fmin(limit, std::fmax(-limit, v)); };
     return std::fabs(std::hypot(cut(a.y), cut(1 + a.z)) - 1); }
 // argv: Abstand der Tastendruecke in ms, Anzahl. Zaehlt die Schwuenge (Vorzeichenwechsel von plus nach minus).
-int main(int, char** v) {
+int main(int n_, char** v) {
+    if (n_ == 2) {   // Motorrad: Richtung -1 oder 1. Zeitpunkte in ms, ab denen das Spiel eine Hand erkennt (Fernbedienung: Spielwert = -x)
+        const auto r = Wiimote::SwingWhileRiding(Vec3{static_cast<float>(std::atof(v[1])), 0, 0}); SwingQueue remote, left; int tr = 9999, tl = 9999;
+        for (int ms = 1; ms < 400; ++ms) {
+            const Vec3 a = remote.Update(ms == 1, r.remote, ms * 1000ull), b = left.Update(ms == 1 && r.nunchukX != 0, Vec3{r.nunchukX, 0, 0}, ms * 1000ull);
+            if (-a.x > 1.3f && tr == 9999) tr = ms;
+            if (-b.x > 1.3f && tl == 9999) tl = ms;
+        }
+        std::printf("%d %d", tr, tl); return 0;
+    }
     const int gap = std::atoi(v[1]), count = std::atoi(v[2]); SwingQueue swing; int strokes = 0, last = 0, n = 0; double sum = 0;
     for (int ms = 1; ms < gap * count + 2000; ms += 5) {
         const bool pressed = (ms - 1) % gap < 5 && (ms - 1) / gap < count;
@@ -37,4 +46,9 @@ class Schwuenge(unittest.TestCase):
     def test_hoert_auf(self): self.assertLessEqual(self.zahl(150, 20), 13)
     def test_kraft(self):   # Kraeftemessen: beide Haende zusammen ueber 3,25, mit etwas Luft
         self.assertGreater(float(subprocess.check_output([self.exe, "150", "30", "kraft"])), 3.8)
+    def motorrad(self, x): return [int(t) for t in subprocess.check_output([self.exe, x]).split()]
+    def test_motorrad_rechts(self):   # nur die Fernbedienung, sofort
+        fern, nunchuk = self.motorrad("1"); self.assertLess(fern, 40); self.assertEqual(nunchuk, 9999)
+    def test_motorrad_links(self):    # der Nunchuk, lange vor der Fernbedienung, die sonst nach rechts springen laesst
+        fern, nunchuk = self.motorrad("-1"); self.assertLess(nunchuk, 40); self.assertGreater(fern, nunchuk + 80)
 if __name__ == "__main__": unittest.main()

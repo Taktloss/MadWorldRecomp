@@ -301,13 +301,16 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
     if (mouseSwing) direction = *mouseSwing;
     const bool both = (controls & kShakeBoth) != 0; // repeats while held, like the Nunchuk
     if (both) direction = Vec3{0, 0, 1};
-    const Vec3 swing = m_swing.Update(start || mouseSwing || both, direction, nowUs);
+    const bool swings = start || mouseSwing || both;
+    const RidingSwing riding = swings && DebugRooms::OnBike() ? SwingWhileRiding(direction) : RidingSwing{direction, 0.0f};
+    const Vec3 swing = m_swing.Update(swings, riding.remote, nowUs);
     input.remote.x += swing.x;
     input.remote.y += swing.y;
     input.remote.z += swing.z;
 
     const bool shake = both || (controls & kNunchukShake) != 0;
     const Vec3 nunchuk = m_shake.Update(shake, Vec3{0, 0, 1}, nowUs); // repeats while held
+    input.nunchuk.x += m_leftHand.Update(riding.nunchukX != 0, Vec3{riding.nunchukX, 0, 0}, nowUs).x;
     input.nunchuk.z += nunchuk.z; // up and down, the direction the game asks for in a clash
 
     // The motor runs for the given time only, so renew it while the game keeps it on.

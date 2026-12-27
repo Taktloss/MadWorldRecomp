@@ -47,4 +47,18 @@ private:
     bool m_waiting = false;
 };
 
+struct RidingSwing {
+    Vec3 remote;
+    float nunchukX;
+};
+
+// On the motorbike each hand has its side: a sideways jerk of the remote throws the bike to the right, one of the
+// Nunchuk to the left (801A69EC and 801A6A20: x above 1.3, the remote is asked first). The remote's half that counts
+// comes first to the right; to the left it comes last, when the Nunchuk's jerk has already been taken.
+inline RidingSwing SwingWhileRiding(Vec3 direction) {
+    if (direction.x == 0 || std::fabs(direction.x) < std::fabs(direction.z)) return {direction, 0.0f};
+    const bool left = direction.x < 0;
+    return {Vec3{left ? 1.0f : -1.0f, direction.y, 0.0f}, left ? -1.0f : 0.0f};
+}
+
 } // namespace Wiimote

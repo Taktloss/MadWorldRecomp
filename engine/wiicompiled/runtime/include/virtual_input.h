@@ -41,7 +41,7 @@ private:
     SDL_Joystick* m_scriptPad = nullptr;
     uint64_t m_startUs = 0, m_nextPadSearchUs = 0, m_nextRumbleUs = 0;
     uint32_t m_pad = 0;
-    SwingQueue m_swing, m_shake;
+    SwingQueue m_swing, m_shake, m_leftHand;
     Controls::GrabHold m_grab;
     Controls::ReleaseGate m_gate;
     Controls::MouseSwing m_mouse;

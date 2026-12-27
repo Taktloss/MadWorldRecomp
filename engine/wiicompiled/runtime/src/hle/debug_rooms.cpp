@@ -34,6 +34,8 @@ constexpr uint32_t kPlacePlayer = 0x80124988u; // (place, direction), used by th
 constexpr uint32_t kDemoFlags = 0x80603FE0u;   // highest bit: cutscene (IsDemoMode)
 constexpr uint32_t kPauseMenu = 0x805C9D28u;   // 2 while the pause menu is open (80246ED0), otherwise 1
 constexpr uint32_t kFirstLevelRoom = 0x100, kEndOfLevelRooms = 0xA00;
+// The player object, and in it the motorbike from getting on (802CB580) to getting off (802CB6B4).
+constexpr uint32_t kPlayer = 0x8069BCA8u, kPlayerBike = 0x28D8, kBikeClass = 0x805ACAC8u;
 constexpr uint32_t kGameScore = kGame + 0x70u;
 constexpr uint32_t kRequiredPoints = 0x80189C10u; // (room) -> points its boss asks for, shown before the level
 // The gong in front of every boss (cBossSwitch) and the game's own function for its place.
@@ -170,6 +172,14 @@ bool InFight() {
     const uint32_t room = Current();
     return room >= kFirstLevelRoom && room < kEndOfLevelRooms && Memory::Read32(kGameState) == 1 &&
            (Memory::Read32(kDemoFlags) >> 31) == 0 && Memory::Read32(kPauseMenu) != 2;
+}
+
+bool OnBike() {
+    if (!InFight()) return false;
+    const auto object = [](uint32_t address) { return address >= 0x80000000u && address < 0x817F0000u && address % 4 == 0; };
+    const uint32_t player = Memory::Read32(kPlayer);
+    const uint32_t bike = object(player) ? Memory::Read32(player + kPlayerBike) : 0;
+    return object(bike) && Memory::Read32(bike) == kBikeClass;
 }
 
 uint32_t Current() { return Memory::Read32(kGameRoom); }
