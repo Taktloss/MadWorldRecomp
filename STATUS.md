@@ -208,7 +208,8 @@
     ein Schwung beides. Dazu `HeldShake`: Ein kurzer Druck ist genau ein Schwung (vorher zwei), Halten schüttelt weiter. 2 neue Tests
   - Geprüft mit Skript-Gamepad im Tutorial ohne Zeitraffer: 5 Drücke, 5 Saltos; dazu im Laufen, mit LT und gehalten. Vorher in demselben Ablauf 0 von 5
   - Gegenprobe: ein Duell in Raum 107 gewonnen, im zweiten Lauf kam es zu keinem Duell. Nicht nachgeprüft: Black Baron (Testlauf kam nicht in den Kampf; der
-    Nunchuk schüttelt jetzt rechnerisch stärker als vorher), Motorrad, echtes Gamepad
+    Nunchuk schüttelt jetzt rechnerisch stärker als vorher), Motorrad
+  - Mit dem echten 8BitDo bestätigt: Lauf des Nutzers im Tutorial, 6 Drücke, 6 Saltos (Tastenprotokoll und Jacks Ort)
   - Falle: Ein Testschalter für die Richtung hatte y immer mitgeschickt und deshalb "nicht nachstellbar" vorgetäuscht. Vergleiche immer auch mit dem unveränderten Programm
 - Texte: Wo das Spiel "den Nunchuk schwingen" verlangt (Salto, Kopfstoß), steht mit Gamepad oder Tastatur jetzt "press the" und das Symbol, in vier Sprachen
   (`TEXT_PHRASE` in `text_prompts.inc`, nur eigene Wörter). Im Spiel gesehen: Salto auf Englisch; die übrigen nur mit der Schrift des Spiels gezeichnet
