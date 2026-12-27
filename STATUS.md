@@ -158,7 +158,16 @@
     Jack ans Tor umgesetzt, Bosse von 2000 auf 2 Leben gesetzt; mit vollem Leben nicht versucht
   - Bonusrunde "Money Shot II" wird freigeschaltet, nicht gespielt
   - Freischaltung geprüft: Nach Neustart startet die Szene vor "Robot Factory" (Boss Martin) über die Karte
-- Noch ungespielte Level laut Raumtabelle des Spiels: 0x403, 0x501, 0x502, 0x503
+- "Robot Factory" (Area 66, Raum 0x403, reiner Bosskampf gegen Martin, einen großen Roboter), geprüft am 27.12.2026:
+  - Martin (`em0650` in `enemyRSO.rso`, 2500 Leben) nimmt durch Schläge vom Podest in der Hallenmitte Schaden (Fläche 5 in `80694040`,
+    2,6 m hoch), beobachtet je 150. Schläge vom Boden aus blieben in den Läufen ohne Wirkung
+  - Martin besiegt: Schlussangriff, "WINNER", Ranking 2, gespeichert. Testhilfen: Martin auf 2 Leben gesetzt, Jack aufs Podest umgesetzt,
+    Jacks Leben aufgefüllt. Mit vollem Leben in etwa 280 Spielsekunden nur 2500 auf 2200, Sieg offen
+  - Freischaltung geprüft: Nach Neustart startet die Szene vor "The Strip" (Casino Land, Boss "Champion", 2.500.000 Punkte) über die Karte
+- **Offen, möglicher Fehler:** "FINISH!" steht auf dem Bild, A löst den Schlussangriff aber nicht aus. Gesehen bei Kojack (Direktsprung `ROOM=404`,
+  etwa 480 Spielsekunden) und in einem von zwei Läufen gegen Martin (über 200 Spielsekunden; Jack schlägt stattdessen, Aktion `0x6d`).
+  Im jeweils anderen Lauf klappte es. Ob das am Testprogramm oder an der Übersetzung liegt, ist nicht untersucht
+- Noch ungespielte Level laut Raumtabelle des Spiels: 0x501, 0x502, 0x503
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
   - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Bosskampf von dort aus noch nicht gestartet

@@ -3,7 +3,7 @@
 Native PC-Version von **MadWorld** (Wii, 2009) per statischer Rekompilierung: Der PowerPC-Code der europäischen Disc
 (`RZZP8P`, Rev 0) wird nach C++ übersetzt und läuft mit einer eigenen Laufzeit direkt auf dem PC, ohne Emulator.
 
-> **In Arbeit.** Das Spiel startet und ist in Tests bis ins vierte Gebiet gespielt, aber noch nicht zum normalen Spielen fertig.
+> **In Arbeit.** Das Spiel startet und ist in Tests bis vor das letzte Gebiet gespielt, aber noch nicht zum normalen Spielen fertig.
 > Dieses Repo enthält **keine Spieldaten**. Wer es bauen will, braucht die eigene Disc.
 
 | | |
@@ -20,8 +20,8 @@ Native PC-Version von **MadWorld** (Wii, 2009) per statischer Rekompilierung: De
 | Bereich | Stand |
 |---|---|
 | Start, Logo-Videos, Menü, Speichern und Laden | läuft |
-| Varrigan City, Asian Town, Mad Castle und Area 66 bis auf ein Level (11 Level) | in Tests bis zum Boss-Sieg gespielt, **mit Testhilfen** |
-| Letztes Level von Area 66 und das Finale (4 Level) | noch offen |
+| Varrigan City, Asian Town, Mad Castle und Area 66 (12 Level) | in Tests bis zum Boss-Sieg gespielt, **mit Testhilfen** |
+| Casino Land, das letzte Gebiet (3 Level) | noch offen |
 | Tempo | 30 Bilder pro Sekunde wie im Original, an einzelnen Stellen gemessen |
 | Steuerung | virtuelle Wii-Fernbedienung; Gamepad und echte Wiimote noch ungeprüft |
 | Ton | noch nicht geprüft |
