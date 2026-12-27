@@ -50,6 +50,8 @@ if [ "${1:-}" = foto ]; then
   # Tastenplan und Bilder zaehlen ab Programmstart: nicht auf Shader warten. Mit Warten: WIICOMPILED_PRECOMPILE=1
   # Das Startmenue wuerde auf eine Eingabe warten. Mit Startmenue: WIICOMPILED_START_MENU=1
   export WIICOMPILED_START_MENU=${WIICOMPILED_START_MENU-0}
+  # Mit Wiimote-Hinweis wie im Original, damit die Zeiten der Tastenplaene stimmen. Ohne: WIICOMPILED_SKIP_STRAP=1, wie eingestellt: leer
+  export WIICOMPILED_SKIP_STRAP=${WIICOMPILED_SKIP_STRAP-0}
   export WIICOMPILED_PRECOMPILE=${WIICOMPILED_PRECOMPILE-0}
   export ZEITRAFFER="" RAFFER=""
   if [ -n "${VORSPULEN:-}" ]; then

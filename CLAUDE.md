@@ -52,7 +52,7 @@ WIICOMPILED_INPUT_SCRIPT="… 128:ENDTUTORIAL"           # beendet das Tutorial 
 WIICOMPILED_TUTORIAL_LESSON=805A52FC                  # ENDTUTORIAL hält vor dieser Lektion an. Reihenfolge: 805A549C 545C 541C 53DC 539C 535C 52FC (Punkte) 52BC (Kiste)
 WIICOMPILED_TEXT_TRACE=1                             # protokolliert die Nummer jedes neuen Textes im Raum (idpac_cXXX_us.dat)
 WIICOMPILED_INPUT_SCRIPT="… 110:BOSS"                  # im Level: Punkte für den Boss setzen, aufs offene Boss-Tor warten, Jack davorstellen (auch F10 → Debug)
-WIICOMPILED_INPUT_SCRIPT="4:A 24:SETUP=2 30:KEY=F10"   # Setup-Menü auf Seite 0 bis 3 öffnen, echte Tasten drücken (läuft gut 2 s hinter den Bildern her)
+WIICOMPILED_INPUT_SCRIPT="4:A 24:SETUP=2 30:KEY=F10"   # Setup-Menü auf Seite 0 bis 3 öffnen, Tasten im Setup-Menü drücken; im Spiel selbst kommt KEY= nicht an (läuft gut 2 s hinter den Bildern her)
 WIICOMPILED_INPUT_LIVE=<Datei>                        # Tasten aus einer Datei; "MOVE=x/y/z/Nr" darin setzt Jack im Level um (neue Nr = neuer Befehl)
 SPIELSTAND=nand_boss1 tools/run_game.sh foto 60      # anderer Speicherstand als Vorlage (Ordner in work/run), sonst nand_grund
 BREITE=1720 HOEHE=720 tools/run_game.sh foto 60       # andere Bildschirmgröße; [video] window_width/window_height und force_aspect = false dazu in der Config.toml des Testordners
@@ -68,6 +68,7 @@ WIICOMPILED_VOICE_TRACE=1                            # eine Zeile je Stimme: Dau
 python3 tools/make_prompt_table.py                   # wo die Tastensymbole in den Texturen der vier Sprachen liegen -> prompt_sprites.inc
 python3 tools/make_text_prompts.py                   # wo die Texte Wii-Tasten nennen (vier Sprachen) -> text_prompts.inc; meldet nicht erfasste Texte
 python3 tools/make_hd_textures.py AUSGABE/texture_dumps ZIEL   # Texturen vergrößern; ausgeben mit texture_replacements und texture_dumps = true in [video]
+WIICOMPILED_SKIP_STRAP=1 tools/run_game.sh foto 7       # ohne Wiimote-Hinweis (rund 20 s früher); foto zeigt ihn sonst, damit alte Tastenpläne passen
 WIICOMPILED_START_MENU=1 tools/run_game.sh foto 7       # mit Startmenü; foto überspringt es sonst, weil es auf eine Eingabe wartet
 tools/test_setup_menu.sh                             # Setup-Menü mit Pfeiltasten, Gamepad und Maus bedienen, ohne Spiel
 tools/build_and_photo.sh 5 9                         # bauen, starten, Bilder und gefiltertes Protokoll

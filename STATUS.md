@@ -2,14 +2,14 @@
 
 **Meilenstein M1:** Vom unabhängigen Prüfer am 26.12.2026 im zweiten Anlauf abgenommen (Commit `f858a8c`).
 **Meilenstein M2:** Vom unabhängigen Prüfer am 26.12.2026 angenommen, mit Nacharbeiten (unten unter "Offen").
-**Meilenstein M3:** begonnen mit der virtuellen Fernbedienung.
+**Meilenstein M3:** Vom unabhängigen Prüfer am 27.12.2026 abgenommen (Commit `b05ec82`), mit Nacharbeiten (unten unter "Nach der Abnahme von M3").
 
 ## Geprüft (selbst ausgeführt)
 - `main.dol` und `enemyRSO.rso` übersetzt: 26.793 Funktionen (22.885 + 3.908), Abschluss ohne Fehler
 - Vollständig gegen zwei Listen, die nicht aus der Übersetzung stammen: 22.835 Funktionen aus `MAP.txt` und 3.903 aus den
   Tabellen des RSO. Die 55 weiteren hat der Übersetzer selbst angelegt (Sprungziele und Scheinadressen wie `80120000`)
 - Alle 26.793 Funktionen kompiliert (Clang, 536 Bündel, 0 Fehlschläge, 153 s), keine fehlenden oder doppelten Symbole
-- Übersetzer-Tests: 1.439 von 1.439 bestanden. Gegentests der Werkzeuge (`tools/tests`): 48 von 48
+- Übersetzer-Tests: 1.439 von 1.439 bestanden. Gegentests der Werkzeuge (`tools/tests`): 54 von 54
 - CPU-Vergleich, 199.322 Ergebnisse aus 1.329 Testprogrammen gegen Dolphins Interpreter: 186.970 bitgleich,
   12.352 durch benannte Regeln zugelassen, 0 Fehler. Gegen qemu (75.008): 73.133 bitgleich, 1.875 zugelassen, 0 Fehler
 - Echte Doubles in Paired-Befehlen: 3 Leser im ganzen Spiel, alle in `80306C04`, alle mit voller Genauigkeit
@@ -20,7 +20,7 @@
 ### M2 bisher
 - `tools/build_game.sh` baut das Programm mit allem übersetzten Code (4 Kerne, etwa 4 Minuten ganz neu)
 - Beobachtet: OS-Init, 4 Spiel-Threads, Disc-Dateien, GX, VI, WPAD/KPAD, AI und AX starten. Ton wurde nicht angehört
-- Bilder (`tools/run_game.sh foto`): Sicherheitshinweis bis etwa 14 s, zwei Logo-Videos (17 bis 24 s),
+- Bilder (`tools/run_game.sh foto`): (Zeiten vom 26.12., heute steht der Hinweis bis etwa 22 s) Sicherheitshinweis bis etwa 14 s, zwei Logo-Videos (17 bis 24 s),
   "A Nunchuk is required to play" (24 bis 26 s), danach TV-Rauschen mit "Communications … interrupted". Läuft 5 Minuten ohne Absturz
 - `enemyRSO.rso` lädt und bindet das Spiel selbst. Adresse in 4 Starts gleich: Modul `0x81549860`, BSS `0x817E4860`.
   Die Laufzeit bricht ab, wenn es woanders liegt
@@ -31,6 +31,15 @@
   Ergebnis in `projects/rzzp8p/sdk_map.txt`, Gegenprobe 215 richtig, 1 falsch, 36 offen. Ob jede Ersatzfunktion zu MadWorlds
   SDK-Fassung passt, ist offen
 - SDL ist hier nur mit PipeWire gebaut; die Entwicklerdateien für ALSA und PulseAudio fehlen auf diesem Rechner
+
+### Nach der Abnahme von M3
+- Der Wiimote-Hinweis vor den Logos wird übersprungen (`strap_screen.cpp`, `[video] skip_strap_screen`, Vorgabe an; Schalter unter Grafik, "Start und Leistung"). Geprüft: Logos beginnen nach etwa 4 s
+  statt 24 s, danach Titel und Speicherauswahl; Schalter umgelegt und in der `Config.toml` gespeichert. Aus: Die Schleife `8026F4F8` ist in C++ nachgebildet, weil ein Ersatz das Original aus dem
+  Programm nimmt. Hinweis endet nach etwa 22 s wie vorher, A blendet ihn aus. Nicht geprüft: der Zweig für Progressive Scan
+  - `tools/run_game.sh foto` zeigt den Hinweis weiter, damit die Zeiten der Tastenpläne stimmen (`WIICOMPILED_SKIP_STRAP=1` überspringt ihn)
+- Behoben (Befund des Prüfers): Beide Sticks im selben Moment gedrückt öffneten das Setup-Menü und schlossen es sofort wieder. Geprüft mit dem Test-Gamepad, 0 ms Abstand: geht auf und beim nächsten Mal zu
+- Offen (Befunde des Prüfers): Unser Ton war in seinen Dateiaufnahmen gegenüber Dolphin um etwa 0,5 % verschoben, das ist die Grenze der Tonregelung (`kMaxSteer`). Vermutlich liegt es am Takt der
+  Dateiausgabe, am echten Tongerät nachmessen. Beschädigter Spielstand: kein Absturz, aber auch keine Warnung; was das Original tut, ist nicht verglichen
 
 ### M3 bisher
 - Virtuelle Wii-Fernbedienung mit Nunchuk (`virtual_remote.cpp` Protokoll, `virtual_input.cpp` Eingaben): das Spiel erkennt sie.

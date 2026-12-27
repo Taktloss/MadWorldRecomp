@@ -54,6 +54,7 @@ struct RuntimeUserConfig {
     std::optional<bool> skipUnreadyPipelines;
     std::optional<bool> precompileShaders;
     std::optional<bool> startMenu;
+    std::optional<bool> skipStrapScreen;
     std::optional<std::string> menuLanguage; // [menu] language: auto, en, de
     std::optional<bool> smaa;
     std::map<std::string, std::string> controls; // [controls], see controls.cpp
@@ -316,6 +317,8 @@ inline void EnsureConfigFile() {
               "skip_unready_pipelines = true\n"
               "precompile_shaders = true\n"
               "start_menu = true\n"
+              "# Skips the notice about the Wii Remote's wrist strap when the game starts.\n"
+              "skip_strap_screen = true\n"
               "vsync = false\n"
               "# Runs GX command processing on its own thread. Read once, at startup.\n"
               "gx_worker = true\n"
@@ -518,6 +521,7 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
     config.skipUnreadyPipelines = FindConfigValue<bool>(document, "video", "skip_unready_pipelines");
     config.precompileShaders = FindConfigValue<bool>(document, "video", "precompile_shaders");
     config.startMenu = FindConfigValue<bool>(document, "video", "start_menu");
+    config.skipStrapScreen = FindConfigValue<bool>(document, "video", "skip_strap_screen");
     config.menuLanguage = FindConfigValue<std::string>(document, "menu", "language");
     config.smaa = FindConfigValue<bool>(document, "video", "smaa");
     config.fsr1 = FindConfigValue<bool>(document, "video", "fsr1");
@@ -860,6 +864,11 @@ inline bool SetSharpness(float value) {
 inline bool SetPrecompileShaders(bool value) {
     Mutable().precompileShaders = value;
     return WriteSetting("video", "precompile_shaders", value ? "true" : "false");
+}
+
+inline bool SetSkipStrapScreen(bool value) {
+    Mutable().skipStrapScreen = value;
+    return WriteSetting("video", "skip_strap_screen", value ? "true" : "false");
 }
 
 inline bool SetStartMenu(bool value) {
@@ -1252,6 +1261,10 @@ inline bool SkipUnreadyPipelines(bool fallback = true) {
 
 inline bool PrecompileShaders(bool fallback = true) {
     return Get().precompileShaders.value_or(fallback);
+}
+
+inline bool SkipStrapScreen(bool fallback = true) {
+    return Get().skipStrapScreen.value_or(fallback);
 }
 
 inline bool StartMenu(bool fallback = true) {

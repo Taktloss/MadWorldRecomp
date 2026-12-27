@@ -24,6 +24,7 @@ const std::unordered_map<std::string_view, const char*>& German() {
         {"Screen", "Bildschirm"},
         {"Start and performance", "Start und Leistung"},
         {"Show the start menu", "Startmenü zeigen"},
+        {"Skip the Wii Remote notice at startup", "Wiimote-Hinweis beim Start überspringen"},
         {"Volume", "Lautstärke"},
         {"Playback", "Wiedergabe"},
         {"Assignment", "Belegung"},

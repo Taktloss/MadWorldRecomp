@@ -140,6 +140,7 @@ int g_displayMode = [] {
 bool g_skipUnreadyPipelines = RuntimeConfigFile::SkipUnreadyPipelines(true);
 bool g_precompileShaders = RuntimeConfigFile::PrecompileShaders(true);
 bool g_showStartMenu = RuntimeConfigFile::StartMenu();
+bool g_skipStrapScreen = RuntimeConfigFile::SkipStrapScreen();
 bool g_smaa = RuntimeConfigFile::Get().smaa.value_or(false);
 bool g_fsr1 = RuntimeConfigFile::Get().fsr1.value_or(false);
 float g_sharpness = RuntimeConfigFile::Get().sharpness.value_or(0.0f);
@@ -1318,6 +1319,9 @@ void DrawGraphicsSettings() {
         RuntimeConfigFile::SetPrecompileShaders(g_precompileShaders);
     }
     if (setup_menu::Toggle(Tr("Show the start menu"), &g_showStartMenu)) RuntimeConfigFile::SetStartMenu(g_showStartMenu);
+    if (setup_menu::Toggle(Tr("Skip the Wii Remote notice at startup"), &g_skipStrapScreen)) {
+        RuntimeConfigFile::SetSkipStrapScreen(g_skipStrapScreen);
+    }
     if (setup_menu::Toggle(Tr("VSync"), &g_vsync)) {
         aurora_enable_vsync(g_vsync);
         RuntimeConfigFile::SetVsync(g_vsync);
@@ -2264,6 +2268,7 @@ void HandleEvents(const AuroraEvent* events) noexcept {
     if (!events) {
         return;
     }
+    bool sticksUsed = false; // pressed at the same moment, both events see the other stick down: count them once
     for (const AuroraEvent* ev = events; ev->type != AURORA_NONE; ++ev) {
         if (ev->type == AURORA_CONTROLLER_ADDED || ev->type == AURORA_CONTROLLER_REMOVED) {
             g_configuredControllerIndices.fill(std::numeric_limits<int32_t>::min());
@@ -2288,7 +2293,9 @@ void HandleEvents(const AuroraEvent* events) noexcept {
             CompleteRebind(g_rebind.kind == RebindKind::Controller ? PAD_NATIVE_BUTTON_DISABLED
                                                                   : static_cast<uint32_t>(PAD_KEY_INVALID));
         }
-        if (!g_rebind.active && (IsToggleKey(ev->sdl, SDL_SCANCODE_F10) || IsGamepadToggle(ev->sdl))) {
+        const bool sticks = !sticksUsed && IsGamepadToggle(ev->sdl);
+        sticksUsed |= sticks;
+        if (!g_rebind.active && (IsToggleKey(ev->sdl, SDL_SCANCODE_F10) || sticks)) {
             SetTopBarVisible(!g_topBarVisible);
             ApplyInputBlockState();
         }
