@@ -187,8 +187,11 @@
   - Offen: Wird der betäubte Baron (Leben 1) angegriffen statt A zu halten, stand sein Leben danach auf 1689, er blieb betäubt und
     der Kampf ging bis zum Ende des Laufs nicht weiter. Einmal beobachtet; ob das im Original auch so ist, ist nicht geklärt
   - Nach dem Schlussangriff wartet die Szene an der Dartscheibe auf einen Schwung von rechts nach links; danach "WINNER" und Schlussszenen
-- Abspann (Raum 0xE03), geprüft am 27.12.2026 per Direktsprung: Motorradfahrt mit den Namen auf Leuchttafeln, 220 Spielsekunden ohne Absturz.
-  Offen: Übergang vom Sieg in den Abspann, was danach kommt und ob gespeichert wird. FPS-Anzeige im Vorspulen 20 bis 31, normales Tempo nicht gemessen
+- Ende am Stück, geprüft am 27.12.2026 (Direktsprung ins Finale, danach ohne Sprung): Champion, Dartscheibe, "WINNER", Schlussszenen, letzter Schwung
+  nach oben, Abspann (Raum 0xE03: Motorradfahrt, danach Namen auf Schwarz, zusammen etwa 430 Spielsekunden), Logos, Titelbild. Kein Absturz
+  - Ranking 1 steht im Speicherstand. START auf diesem Spielstand bietet ein neues Spiel mit NORMAL oder HARD an; mit NORMAL beginnt die Einleitung
+  - Offen: HARD starten; ob die Auswahl erst nach dem Durchspielen erscheint; neue Waffen, die der Abspann ankündigt;
+    normales Tempo im Abspann (im Vorspulen zeigte die FPS-Anzeige 20 bis 31)
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
   - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Bosskampf von dort aus noch nicht gestartet
