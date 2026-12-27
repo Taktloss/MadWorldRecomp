@@ -138,6 +138,12 @@
   - Frank lädt sich im Kampf wieder auf (2 bis über 500 Leben); passt zum Spieltext "in a rechargeable package", also vermutlich gewollt
   - Mit vollem Leben nur angespielt (2500 bis 2170 in etwa 450 Spielsekunden), Sieg offen
   - Freischaltung geprüft: Nach Neustart starten Szene und Vorstellung von "Sanctuary" (Boss Elise, Ranking 18) über die Karte
+- "Sanctuary" (Mad Castle, Raum 0x303, reiner Bosskampf gegen Elise), geprüft am 27.12.2026:
+  - Jack läuft zu Fuß über die Brücke (Start z = 118) in die Kirche (Tür z = 31,6); dort beginnt Elises Auftritt
+  - Elise besiegt: Schlusskampf, "WINNER", Ranking 18, gespeichert. Testhilfen: Elise auf 2 Leben gesetzt, Jacks Leben aufgefüllt
+  - Mit vollem Leben nur angespielt (1000 bis 632 in etwa 1150 Spielsekunden, Jack dabei mehrmals gestorben), Sieg offen
+  - Freischaltung geprüft: Nach Neustart startet die Szene vor "Access Hangar" (Area 66, Boss Kojack, 2.800.000 Punkte, Motorrad) über die Karte
+- Noch ungespielte Level laut Raumtabelle des Spiels: 0x401 (mit den Abschnitten 0x404 bis 0x406), 0x402, 0x403, 0x501, 0x502, 0x503
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
   - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Bosskampf von dort aus noch nicht gestartet
