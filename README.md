@@ -20,8 +20,8 @@ Native PC-Version von **MadWorld** (Wii, 2009) per statischer Rekompilierung: De
 | Bereich | Stand |
 |---|---|
 | Start, Logo-Videos, Menü, Speichern und Laden | läuft |
-| Varrigan City, Asian Town, Mad Castle und Beginn von Area 66 (10 Level) | in Tests bis zum Boss-Sieg gespielt, **mit Testhilfen** |
-| Rest von Area 66 und das Finale (5 Level) | noch offen |
+| Varrigan City, Asian Town, Mad Castle und Area 66 bis auf ein Level (11 Level) | in Tests bis zum Boss-Sieg gespielt, **mit Testhilfen** |
+| Letztes Level von Area 66 und das Finale (4 Level) | noch offen |
 | Tempo | 30 Bilder pro Sekunde wie im Original, an einzelnen Stellen gemessen |
 | Steuerung | virtuelle Wii-Fernbedienung; Gamepad und echte Wiimote noch ungeprüft |
 | Ton | noch nicht geprüft |

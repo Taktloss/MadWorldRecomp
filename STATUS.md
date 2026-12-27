@@ -151,7 +151,14 @@
     Ursache nicht untersucht (vermutet: Testprogramm trifft das Zeitfenster nicht)
   - Bonusrunde "Road Rampage" (Raum 0x405) gespielt: 70.000 Punkte, danach weiter in Raum 0x406
   - Freischaltung geprüft: Nach Neustart startet "Facility" (Bosse "The Masters", 2.900.000 Punkte) über die Karte
-- Noch ungespielte Level laut Raumtabelle des Spiels: 0x402, 0x403, 0x501, 0x502, 0x503
+- "Facility" (Area 66, Raum 0x402), geprüft am 27.12.2026 (Sprung `ROOM=402`, Jacks Leben aufgefüllt):
+  - Normal gespielt: 56.000 Punkte in etwa 220 Spielsekunden. Der Weg ohne gesetzte Punkte bis zum Boss ist offen (2.900.000 nötig)
+  - Mit gesetzten Punkten öffnet sich das Boss-Tor (0,0 / 9,1 / -5,6; Objekt `bl0531` statt `bl0533` wie in den Leveln davor)
+  - "The Masters" besiegt: Auftritt, Kampf, "FINISH!", "WINNER", Ranking 5, gespeichert. Testhilfen: normale Gegner mit 1 Leben,
+    Jack ans Tor umgesetzt, Bosse von 2000 auf 2 Leben gesetzt; mit vollem Leben nicht versucht
+  - Bonusrunde "Money Shot II" wird freigeschaltet, nicht gespielt
+  - Freischaltung geprüft: Nach Neustart startet die Szene vor "Robot Factory" (Boss Martin) über die Karte
+- Noch ungespielte Level laut Raumtabelle des Spiels: 0x403, 0x501, 0x502, 0x503
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
   - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Bosskampf von dort aus noch nicht gestartet
