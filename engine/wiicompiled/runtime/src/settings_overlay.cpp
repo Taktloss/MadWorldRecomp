@@ -816,6 +816,20 @@ void DrawRumbleSettings() {
     if (ImGui::IsItemHovered()) {
         ImGui::SetTooltip(Tr("Applies to every port."));
     }
+    if (!g_rumbleEnabled) return;
+    static int strength = RuntimeConfigFile::RumbleStrength();
+    setup_menu::Slider(Tr("Strength on gamepads"), &strength, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp);
+    if (ImGui::IsItemDeactivatedAfterEdit()) {
+        RuntimeConfigFile::SetRumbleStrength(strength);
+        int count = 0; // a short sample of the new strength
+        SDL_JoystickID* ids = SDL_GetGamepads(&count);
+        const auto level = static_cast<Uint16>(strength * 0xFFFF / 100);
+        for (int i = 0; ids != nullptr && i < count; ++i) {
+            if (SDL_Gamepad* pad = SDL_GetGamepadFromID(ids[i])) SDL_RumbleGamepad(pad, level, level, 300);
+        }
+        SDL_free(ids);
+    }
+    ImGui::TextDisabled(Tr("Only while you play with the gamepad. A real Wii Remote always vibrates the way it does on the Wii."));
 }
 
 const char* TrickDirectionLabel(MotionTrick::Direction direction) {
@@ -1920,11 +1934,12 @@ void DrawControlSettings() {
     if (ImGui::Button(Tr("Reset gamepad"))) Controls::ResetBindings(Controls::Device::Gamepad);
     ImGui::SameLine();
     if (ImGui::Button(Tr("Reset keyboard and mouse"))) Controls::ResetBindings(Controls::Device::Keyboard);
+    setup_menu::Section(Tr("Vibration"));
+    DrawRumbleSettings();
     setup_menu::Section(Tr("Wii Remote"));
     ImGui::TextUnformatted(Tr("A real Wii Remote with Nunchuk works as well:"));
     if (const Wiimote::SlotInfo remote = Wiimote::Slot(0); remote.attached) DrawWiiRemoteDetails(0, remote);
     DrawWiiRemoteSetup();
-    DrawRumbleSettings();
 }
 
 void DrawTextureSettings() {

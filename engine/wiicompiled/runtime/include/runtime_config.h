@@ -116,6 +116,7 @@ struct RuntimeUserConfig {
     // configs written before per-port bindings keep applying to every port unchanged.
     std::array<std::array<std::optional<std::string>, 12>, 4> controllerPortButtons;
     std::optional<bool> rumbleEnabled;
+    std::optional<int> rumbleStrength;
     // Shake a motion controller to press the D-pad, like shaking a Wii Remote.
     std::optional<bool> motionTrick;
     std::optional<int32_t> motionTrickSensitivity;
@@ -435,6 +436,9 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
     }
 
     config.rumbleEnabled = FindConfigValue<bool>(document, "controller", "rumble");
+    if (const auto value = FindConfigInt(document, "controller", "rumble_strength"); value && *value >= 0 && *value <= 100) {
+        config.rumbleStrength = static_cast<int>(*value);
+    }
     config.motionTrick = FindConfigValue<bool>(document, "controller", "motion_trick");
     if (const auto value = FindConfigInt(document, "controller", "motion_trick_sensitivity"); value && *value >= 1 && *value <= 5) {
         config.motionTrickSensitivity = *value;
@@ -953,6 +957,14 @@ inline bool SetControllerExpression(const std::string& key, const std::string& v
 
 inline bool RumbleEnabled(bool fallback = true) {
     return Get().rumbleEnabled.value_or(fallback);
+}
+
+// Percent. The game only switches the motor of the Wii Remote on and off; a gamepad's motors are much stronger.
+inline int RumbleStrength() { return Get().rumbleStrength.value_or(60); }
+
+inline bool SetRumbleStrength(int percent) {
+    Mutable().rumbleStrength = percent;
+    return WriteSetting("controller", "rumble_strength", std::to_string(percent));
 }
 
 inline bool SetRumbleEnabled(bool value) {

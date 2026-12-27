@@ -35,7 +35,7 @@
 ### M3 bisher
 - Virtuelle Wii-Fernbedienung mit Nunchuk (`virtual_remote.cpp` Protokoll, `virtual_input.cpp` Eingaben): das Spiel erkennt sie.
   Geprüft nur mit Tastendrücken nach Zeitplan (`WIICOMPILED_INPUT_SCRIPT`). Tastatur mit echten Tastendrücken (XTest) vom Start bis zur Spielstandwahl geprüft, im Kampf noch nicht.
-  Echtes Gamepad, echte Wiimote und Rumble: offen
+  Echtes Gamepad und echte Wiimote: offen. Vibration: siehe unten
 - Damit erreicht: Titel, Spielstand-Auswahl, "New Game", Speichern und Laden (`save.dat`), Comic-Vorspann, Hauptmenü,
   Gebietsauswahl und das erste Level "Central Station" bis ins Tutorial. 225 s ohne Fehler im Aurora-Befehlsstrom, 48 bis 50 FPS.
   Jack läuft mit dem Stick (Tastenplan, Bilder); A löst Schläge aus, das Tutorial erkennt die Combo und verlangt danach
@@ -353,7 +353,11 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
   - Packen hält A mindestens 0,4 s. Was beim Schließen des Setup-Menüs noch gedrückt ist, kommt nicht im Spiel an. Esc ist Pause, Beenden über F10 und QUIT GAME
   - Mauswischen: vier Richtungen auf einem virtuellen Bildschirm (Xvfb) mit demselben Code richtig erkannt. In gamescope verfälscht XTest die Mausbewegung,
     darum im Spiel nicht von Hand geprüft; ob sich die Empfindlichkeit gut anfühlt, ist offen
-  - Offen: echtes Gamepad, echte Wiimote, Vibration, Duelle und Finisher von Hand, Steuerkreuz-Funktionen im Spiel (Aufheben, Waffenwechsel) am Bild
+  - Vibration, geprüft am 27.12.2026 mit einem nur im Spiel vorhandenen Gamepad: Das Spiel schaltet den Motor der Fernbedienung an und aus, im Bosskampf
+    20-mal in 30 s, jedes Mal kam es beim Gamepad an. Wer mit Tastatur und Maus spielt, hört vom Gamepad nichts (13-mal gewollt, 0-mal gebrummt), beim Öffnen
+    des Setup-Menüs geht der Motor sofort aus. Stärke einstellbar (`[controller] rumble_strength`, 0 bis 100, sonst 60) mit kurzer Probe.
+    `WIICOMPILED_INPUT_TRACE=1` protokolliert es. Wie es sich am echten Gamepad anfühlt und die Vibration einer echten Wiimote: offen
+  - Offen: echtes Gamepad, echte Wiimote, Duelle und Finisher von Hand, Steuerkreuz-Funktionen im Spiel (Aufheben, Waffenwechsel) am Bild
   - Aus der Seite CONTROLS im Spiel: Plus, 1 und 2 haben dort keine Aktion
 - Tastenanzeigen passend zum Gerät, geprüft am 27.12.2026: Statt der Wii-Symbole zeigt das Spiel Gamepad-Tasten oder Maus und Tastatur, je nachdem, was zuletzt
   benutzt wurde und wie es belegt ist (`prompts.cpp`; wählbar unter CONTROLS → "Button symbols", `[controls] prompts`)

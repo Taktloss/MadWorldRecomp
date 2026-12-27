@@ -181,6 +181,8 @@ void Used(bool gamepad, bool keyboard, int gamepadType, Scene scene) {
     if (changed) aurora_refresh_texture_patches();
 }
 
+bool GamepadInUse() { return g_device == Style::Gamepad; }
+
 void UsedWiiRemote() {
     if (g_device.exchange(Style::Wii) != Style::Wii) aurora_refresh_texture_patches();
 }

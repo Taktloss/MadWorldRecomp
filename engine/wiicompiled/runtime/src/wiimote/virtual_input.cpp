@@ -7,6 +7,7 @@
 #include "debug_rooms.h"
 #include "settings_overlay.h"
 #include "input_bindings.h"
+#include "runtime_config.h"
 #include "runtime_log.h"
 
 #include <SDL3/SDL_gamepad.h>
@@ -177,6 +178,15 @@ SDL_Gamepad* VirtualInputSource::Pad(uint64_t nowUs) {
     return found;
 }
 
+// The motor runs for the given time only, so renew it while the game keeps it on.
+void VirtualInputSource::Rumble(SDL_Gamepad* pad, bool wanted, uint64_t nowUs) {
+    if (pad == nullptr || (wanted == m_rumble && !(wanted && nowUs >= m_nextRumbleUs))) return;
+    const auto strength = static_cast<Uint16>(wanted ? RuntimeConfigFile::RumbleStrength() * 0xFFFF / 100 : 0);
+    SDL_RumbleGamepad(pad, strength, strength, wanted ? 1000 : 0);
+    m_nextRumbleUs = nowUs + 500'000;
+    m_rumble = wanted;
+}
+
 void VirtualInputSource::PlayPadScript(uint64_t sinceStartUs) {
     if (m_padScript.empty()) return;
     if (m_scriptPad == nullptr) {
@@ -186,6 +196,10 @@ void VirtualInputSource::PlayPadScript(uint64_t sinceStartUs) {
         desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
         desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
         desc.name = "Scripted gamepad";
+        desc.Rumble = [](void*, Uint16 low, Uint16 high) -> bool {
+            RT_LOGF(RT_TAG_HLE, "scripted gamepad: motors at %d %% and %d %%\n", low * 100 / 0xFFFF, high * 100 / 0xFFFF);
+            return true;
+        };
         m_scriptPad = SDL_OpenJoystick(SDL_AttachVirtualJoystick(&desc));
         if (m_scriptPad == nullptr) {
             RT_LOG(RT_TAG_HLE) << "input script: no virtual gamepad: " << SDL_GetError() << std::endl;
@@ -227,6 +241,7 @@ uint32_t VirtualInputSource::PlayScript(uint64_t t) {
 
 void VirtualInputSource::UpdateWhilePaused(uint64_t nowUs) {
     if (m_startUs == 0) return;
+    Rumble(Pad(nowUs), false, nowUs);
     PlayPadScript(nowUs - m_startUs);
     PlayScript(nowUs - m_startUs);
     TakeMouseMotion();
@@ -332,13 +347,12 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
     input.nunchuk.x += m_leftHand.Update(riding.nunchukX != 0, Vec3{riding.nunchukX, 0, 0}, nowUs).x;
     input.nunchuk.z += nunchuk.z; // up and down, the direction the game asks for in a clash
 
-    // The motor runs for the given time only, so renew it while the game keeps it on.
-    const bool wanted = rumble && PAD_HLE_RumbleEnabled();
-    if (pad != nullptr && (wanted != m_rumble || (wanted && nowUs >= m_nextRumbleUs))) {
-        SDL_RumbleGamepad(pad, wanted ? 0x9000 : 0, wanted ? 0x9000 : 0, wanted ? 1000 : 0);
-        m_nextRumbleUs = nowUs + 500'000;
-        m_rumble = wanted;
+    if (trace != nullptr && *trace == '1' && rumble != m_rumbleTraced) {
+        RT_LOG(RT_TAG_HLE) << "input " << (nowUs - m_startUs) / 1000 << " ms game switches vibration " << (rumble ? "on" : "off") << std::endl;
+        m_rumbleTraced = rumble;
     }
+    // A gamepad that lies on the table while someone plays with the mouse stays quiet.
+    Rumble(pad, rumble && PAD_HLE_RumbleEnabled() && Prompts::GamepadInUse(), nowUs);
     return input;
 }
 

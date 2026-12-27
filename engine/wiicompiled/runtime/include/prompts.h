@@ -24,6 +24,7 @@ void Install();
 // From the virtual remote's input: what was used just now, and what the pad's buttons are called (SDL_GamepadType).
 enum class Scene { Menu, OnFoot, Riding };
 void Used(bool gamepad, bool keyboard, int gamepadType, Scene scene);
+bool GamepadInUse(); // rather than keyboard and mouse
 // A real Wii Remote plays: the game's own symbols are right.
 void UsedWiiRemote();
 

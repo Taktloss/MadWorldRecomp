@@ -38,6 +38,8 @@ private:
 
     std::vector<Press> m_script;
     std::vector<PadPress> m_padScript;
+    void Rumble(SDL_Gamepad* pad, bool wanted, uint64_t nowUs);
+
     SDL_Joystick* m_scriptPad = nullptr;
     uint64_t m_startUs = 0, m_nextPadSearchUs = 0, m_nextRumbleUs = 0;
     uint32_t m_pad = 0;
@@ -46,7 +48,7 @@ private:
     Controls::ReleaseGate m_gate;
     Controls::MouseSwing m_mouse;
     uint32_t m_traced = 0;
-    bool m_swingHeld = false, m_flicked = false, m_rumble = false;
+    bool m_swingHeld = false, m_flicked = false, m_rumble = false, m_rumbleTraced = false;
 };
 
 } // namespace Wiimote
