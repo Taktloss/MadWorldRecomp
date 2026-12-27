@@ -2142,6 +2142,7 @@ void ShowStartMenu() noexcept {
             {
                 const setup_menu::Theme theme;
                 if (g_topBarVisible) {
+                    action = setup_menu::StartAction::None; // done with, or "back" would open the settings again
                     DrawMenus();
                     opened = true; // the cursor returns to the entry it left
                 } else {
