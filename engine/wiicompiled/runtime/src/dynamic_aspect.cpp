@@ -5,6 +5,7 @@
 #include <atomic>
 #include "aurora_events.h"
 #include "hle/gx/gx_dynamic_aspect.h"
+#include "wide_screen.h"
 
 #include <dolphin/vi.h>
 
@@ -197,6 +198,10 @@ void UpdateMkwDynamicAspectSurface(uint32_t surfaceWidth, uint32_t surfaceHeight
         g_policyDirty = false;
     }
     ApplyEggScreenRecords(surfaceWidth, surfaceHeight);
+    WideScreen::Set(g_forceAspect ? WideScreen::Factors{}
+                                  : WideScreen::For(surfaceWidth, surfaceHeight,
+                                                    g_widescreen ? MkwDynamicAspect::kPresentationAspect169
+                                                                 : MkwDynamicAspect::kPresentationAspect43));
 }
 
 void SetMkwForceAspect(bool enabled) {

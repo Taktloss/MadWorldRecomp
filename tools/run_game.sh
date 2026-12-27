@@ -4,6 +4,7 @@
 # run_game.sh foto SEK [SEK ...]: ohne Fenster (gamescope) und stumm, Bilder nach SEK Sekunden in work/run/bild_SEK.png
 #   Eigener Ordner work/test mit frischem Speicherstand (Kopie von work/run/nand_grund); der Spielstand in work/run/nand
 #   bleibt unberuehrt. Ausgabe in work/test/lauf.log, Prozessnummer in work/test/pid
+#   BREITE=1720 HOEHE=720: andere Bildschirmgroesse (das Fenster selbst stellt [video] window_width/window_height ein)
 #   TESTORDNER=work/test_NAME: mehrere Laeufe nebeneinander, Bilder und Protokoll liegen dann alle in diesem Ordner
 #   SPIELSTAND=ORDNER: anderer Speicherstand als Vorlage (Ordner in work/run)
 #   VORSPULEN=SEK: bis zu dieser Spielsekunde schneller (TEMPO, sonst 4), Bilder und Tastenplan zaehlen weiter in Spielsekunden
@@ -58,7 +59,7 @@ if [ "${1:-}" = foto ]; then
   rm -f "$ZIEL"/bild_*.png
   exec > "$HEIM/lauf.log" 2>&1
   timeout -k 5 $(( $(printf '%s\n' "$@" | sort -n | tail -1) + 20 )) \
-    gamescope --backend headless -W 1280 -H 720 "${HERTZ[@]}" -- bash -c '
+    gamescope --backend headless -W "${BREITE:-1280}" -H "${HOEHE:-720}" "${HERTZ[@]}" -- bash -c '
       # Spielsekunde -> echte Millisekunden seit Start
       echt() { local A=${1} B; set -- $ZEITRAFFER; B=${2:-0}
         [ $# = 3 ] && [ "$A" -gt "$1" ] || { echo $((A * 1000)); return; }

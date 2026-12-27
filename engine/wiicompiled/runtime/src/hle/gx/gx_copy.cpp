@@ -1,4 +1,5 @@
 // gx_copy.cpp - Framebuffer Copy Operations
+#include "wide_screen.h"
 #include "gx_internal.h"
 
 #include "settings_overlay.h"
@@ -170,6 +171,7 @@ PPC_NATIVE_OVERRIDE_VOID(8016fc24, GX__SetDispCopyGamma_8016fc24, (uint32_t g), 
 // ============================================================================
 
 extern "C" void GX__CopyDisp_8016fc38(uint32_t da, uint32_t c) {
+    WideScreen::EndPicture();
     EnsureAuroraFrameActive();
     if (GxWorker::ShouldDefer()) {
         // The copy is ordered with draws in Aurora's FIFO; frame end drains it.

@@ -52,6 +52,7 @@ WIICOMPILED_INPUT_SCRIPT="… 110:BOSS"                  # im Level: Punkte für
 WIICOMPILED_INPUT_SCRIPT="4:A 24:SETUP=2 30:KEY=F10"   # Setup-Menü auf Seite 0 bis 3 öffnen, echte Tasten drücken (läuft gut 2 s hinter den Bildern her)
 WIICOMPILED_INPUT_LIVE=<Datei>                        # Tasten aus einer Datei; "MOVE=x/y/z/Nr" darin setzt Jack im Level um (neue Nr = neuer Befehl)
 SPIELSTAND=nand_boss1 tools/run_game.sh foto 60      # anderer Speicherstand als Vorlage (Ordner in work/run), sonst nand_grund
+BREITE=1720 HOEHE=720 tools/run_game.sh foto 60       # andere Bildschirmgröße; [video] window_width/window_height und force_aspect = false dazu in der Config.toml des Testordners
 TESTORDNER=work/test_a tools/run_game.sh foto 60     # eigener Ordner je Lauf (auch Bilder und Protokoll), damit mehrere nebeneinander gehen
 python3 tools/make_shader_seed.py ZIEL.db QUELLE.db …   # Shader-Startliste aus Testläufen sammeln, Ziel: runtime/assets/pipeline/initial_pipeline_cache.db
 WIICOMPILED_INPUT_SCRIPT="… 107:BIND=0 109:KEY=K"      # Taste umlegen wie im Menü: Aktion Nr. 0 (`kActions` in control_logic.h) bekommt die nächste Taste

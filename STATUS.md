@@ -374,8 +374,14 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
   erreicht werden und etwas bewirken, ist offen
 - `GXLoadTexObj` lehnt Texturobjekte `806A1A58` und `806A1B18` ab (`no-metadata`), etwa 64 Meldungen je Lauf, danach schweigt das Protokoll.
   `8025BC64` richtet sie ein; in Speicherabbildern von Titel, Karte und Level sind sie gefüllt. Vermutlich nur vor dem Einrichten leer und harmlos
-- Echtes 21:9: Das Spiel zeichnet 16:9, auf breiteren Bildschirmen bleiben links und rechts Ränder (3440x1440: Bild 2560x1440).
-  Dafür müssen Kamera, Ausblenden am Rand und Anzeigen geändert werden (M7). Ausschalten des festen Seitenverhältnisses verzerrt nur
+- Echtes Breitbild (`wide_screen.cpp`, Schalter „Breite Bildschirme ausnutzen“, sonst Originalbild mit Balken). Das Spiel zeichnet weiter
+  in 640x448, das wird auf das ganze Fenster gestreckt; Kamera und Anzeigen werden vorher um denselben Faktor gestaucht.
+  Ausblenden am Rand (`ckBoundingBox`, `ckBoundingSphere`) und Zielmarken (`get2DPos`) nutzen dieselbe Kameramatrix und gehen mit.
+  Flächen über das ganze Bild füllen es weiter, Teile, die außerhalb warten, bleiben draußen, Blenden am Rand reichen bis zum neuen Rand.
+  Geprüft mit Bildern: 21:9 (Titel, Speicherauswahl, Ladebild, Vorspann, VS-Bild, Kampf, Motorradfahrt; auch in 3440x1440),
+  32:9 (VS-Bild, Level), 16:10 (Vorspann, VS-Bild), 16:9 wie vorher. Offen: Pausemenü, Levelkarte, Duelle, Bosse, Abspann im breiten Bild,
+  Umschalten im laufenden Spiel, Marken über Gegnern ganz außen. Es fehlt noch: Lage der Anzeigen wählbar (jetzt immer in der 16:9-Mitte)
+  und eigene Option für Zwischensequenzen im Originalformat (Videos behalten es, Szenen in Spielgrafik werden breit)
 - Bildrate bei der Fernbedienungs-Meldung: einmal 44 bis 48 gesehen, beim Prüfer 49,5 bis 50
 - Modulprüfung läuft nur beim Freigeben der Interrupts und nach dem ersten Erfolg nie wieder; besser direkt beim Binden
 - Weckt ein zugestellter Interrupt einen wichtigeren Thread, wechselt die Laufzeit erst am nächsten Planungspunkt. Beim Warten aufs nächste Bild

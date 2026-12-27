@@ -1,0 +1,155 @@
+#include "wide_screen.h"
+
+#include "hle_stubs.h"
+#include "memory.h"
+#include "ppc_runtime.h"
+#include "runtime_log.h"
+
+#include <algorithm>
+#include <array>
+#include <cstdint>
+
+namespace {
+WideScreen::Factors g_factors;
+WideScreen::Axis g_partX, g_partY; // where the part goes that is being drawn
+
+constexpr uint32_t kCameras = 0x8069BD40u, kCameraSize = 0x324u, kCameraCount = 5;
+constexpr uint32_t kProjection = 0x244u; // 4x4 matrix, then the values it was made from
+constexpr uint32_t kFovy = 0x288u, kAspect = 0x28Cu, kNear = 0x2B4u, kFar = 0x2B8u;
+
+float Read(uint32_t address) { return Memory::ReadFloat32(address); }
+
+// The last points of the world that landed beside the game's own picture. What the game draws there belongs to them
+// (marks over enemies, for example) and is not something that waits outside.
+struct BesidePoint {
+    float x, y;
+    uint32_t picture;
+};
+std::array<BesidePoint, 32> g_besidePoints;
+uint32_t g_besideCount = 0, g_picture = 0;
+
+bool IsAtWorldPoint(const float* low, const float* high) {
+    constexpr float reach = 60;
+    for (uint32_t i = 0; i < std::min<uint32_t>(g_besideCount, g_besidePoints.size()); ++i) {
+        const auto& p = g_besidePoints[i];
+        if (g_picture - p.picture <= 2 && p.x > low[0] - reach && p.x < high[0] + reach && p.y > low[1] - reach &&
+            p.y < high[1] + reach) return true;
+    }
+    return false;
+}
+} // namespace
+
+namespace WideScreen {
+Factors Current() { return g_factors; }
+
+void EndPicture() { ++g_picture; }
+
+// MadWorld 0x800D0A38 draws one part of a menu or display and sets the projection first. r25 is the part: its corner
+// points (x, y, z) are at +0x34, or from number +0x1C on in a shared list if that is not negative; +0x48 says how many.
+void AdaptFlatDrawing(CpuContext* cpu, float* matrix) {
+    if (g_factors == Factors{} || !IsFlatDrawing(matrix, true)) return;
+    const float width = 2 / matrix[0], height = -2 / matrix[5];
+    Axis x = Middle(g_factors.x, width), y = Middle(g_factors.y, height);
+    if (cpu->lr == 0x800D0B14u) {
+        const uint32_t part = cpu->gpr[25], count = Memory::Read32(part + 0x48u);
+        const int32_t first = static_cast<int32_t>(Memory::Read32(part + 0x1Cu));
+        const uint32_t points = first < 0 ? Memory::Read32(part + 0x34u) : Memory::Read32(0x8069E26Cu) + first * 12u;
+        if (count != 0 && count <= 0xFFFFu && Memory::Contains(points, count * 12u)) {
+            float low[2] = {1e9f, 1e9f}, high[2] = {-1e9f, -1e9f};
+            for (uint32_t i = 0; i < count; ++i) {
+                for (uint32_t axis = 0; axis < 2; ++axis) {
+                    const float value = Read(points + i * 12u + axis * 4u);
+                    low[axis] = std::min(low[axis], value);
+                    high[axis] = std::max(high[axis], value);
+                }
+            }
+            const bool inWorld = IsAtWorldPoint(low, high);
+            const bool fillsX = high[0] - low[0] >= 0.9f * width, fillsY = high[1] - low[1] >= 0.9f * height;
+            x = ForPart(low[0], high[0], width, g_factors.x, fillsY, inWorld);
+            y = ForPart(low[1], high[1], height, g_factors.y, fillsX, inWorld);
+        }
+    }
+    Apply(matrix, x, y);
+    g_partX = x;
+    g_partY = y;
+}
+
+void Set(Factors factors) {
+    if (factors == g_factors) return;
+    const Factors before = g_factors;
+    g_factors = factors;
+    RT_LOGF(RT_TAG_GX, "picture %.3f times wider and %.3f times higher than the game's own\n", factors.x, factors.y);
+    if (::GuestRegion::Current() != ::GuestRegion::Id::Rzzp8p) return;
+    for (uint32_t i = 0; i < kCameraCount; ++i) { // the game sets them only now and then
+        const uint32_t matrix = kCameras + i * kCameraSize + kProjection;
+        Memory::WriteFloat32(matrix, Read(matrix) * before.x / factors.x);
+        Memory::WriteFloat32(matrix + 0x14u, Read(matrix + 0x14u) * before.y / factors.y);
+    }
+}
+} // namespace WideScreen
+
+// MadWorld 0x8007F90C cCamera::setProjection(fovy, aspect, near, far). Only the matrix gets wider. Drawing, leaving out
+// what is off the screen (cObj::ckBoundingBox, ckBoundingSphere) and get2DPos all use it. The kept aspect stays the
+// game's own, because the game passes it in again.
+extern "C" void SetCameraProjection_MadWorld(CpuContext* cpu)
+{
+    const uint32_t camera = cpu->gpr[3];
+    const float fovy = static_cast<float>(cpu->fpr[1].d), aspect = static_cast<float>(cpu->fpr[2].d);
+    const float nearPlane = static_cast<float>(cpu->fpr[3].d), farPlane = static_cast<float>(cpu->fpr[4].d);
+    cpu->gpr[3] = camera + kProjection;
+    InvokeIndirectCpu(0x803066BCu, cpu); // C_MTXPerspective
+    const uint32_t matrix = camera + kProjection;
+    Memory::WriteFloat32(matrix, Read(matrix) / g_factors.x);
+    Memory::WriteFloat32(matrix + 0x14u, Read(matrix + 0x14u) / g_factors.y);
+    Memory::WriteFloat32(camera + kFovy, fovy);
+    Memory::WriteFloat32(camera + kAspect, aspect);
+    Memory::WriteFloat32(camera + kNear, nearPlane);
+    Memory::WriteFloat32(camera + kFar, farPlane);
+}
+PPC_NATIVE_OVERRIDE_VOID(F007F90C, SetCameraProjection_MadWorld, (CpuContext* ctx), (ctx));
+
+// MadWorld 0x8021FE44 cViewPort::get2DPos(out, point): where a point of the world is on the screen, in the units of the
+// flat drawings. Those are narrowed towards the middle, so the result moves outwards by the same factor.
+extern "C" void ScreenPosition_MadWorld(CpuContext* cpu)
+{
+    const uint32_t viewport = cpu->gpr[3], out = cpu->gpr[4], point = cpu->gpr[5];
+    const uint32_t camera = Memory::Read32(viewport);
+    const float in[3] = {Read(point), Read(point + 4), Read(point + 8)};
+    cpu->gpr[3] = camera;
+    InvokeIndirectCpu(0x8007F85Cu, cpu); // the camera's view matrix
+    const uint32_t view = cpu->gpr[3];
+    float eye[4] = {0, 0, 0, 1};
+    for (uint32_t r = 0; r < 3; ++r) {
+        const uint32_t row = view + r * 16;
+        eye[r] = Read(row) * in[0] + Read(row + 4) * in[1] + Read(row + 8) * in[2] + Read(row + 12);
+    }
+    float clip[4] = {};
+    for (uint32_t r = 0; r < 4; ++r) {
+        for (uint32_t c = 0; c < 4; ++c) clip[r] += Read(camera + kProjection + r * 16 + c * 4) * eye[c];
+    }
+    const float x = Read(viewport + 4) + 0.5f * Read(viewport + 0xC) * (1 + clip[0] / clip[3]);
+    const float y = 180 - 180 * (clip[1] / clip[3]) + Read(viewport + 8) - 16;
+    const float wideX = 320 + (x - 320) * g_factors.x, wideY = 180 + (y - 180) * g_factors.y;
+    if (clip[3] > 0 && x >= 0 && x <= 640 && y >= 0 && y <= 360 && (wideX < 0 || wideX > 640 || wideY < 0 || wideY > 360)) {
+        g_besidePoints[g_besideCount++ % g_besidePoints.size()] = {wideX, wideY, g_picture};
+    }
+    Memory::WriteFloat32(out, wideX);
+    Memory::WriteFloat32(out + 4, wideY);
+    Memory::WriteFloat32(out + 8, clip[2] / clip[3]);
+}
+PPC_NATIVE_OVERRIDE_VOID(F021FE44, ScreenPosition_MadWorld, (CpuContext* ctx), (ctx));
+
+// MadWorld 0x80306500 C_MTXLightOrtho(matrix, top, bottom, left, right, scaleS, scaleT, transS, transT). The function
+// above (0x800D0A38) cuts some parts, the portraits before a boss, with a picture of the screen. It looks that up by
+// their place on the screen, so the lookup has to follow where the part really goes.
+extern "C" void ScreenMask_MadWorld(CpuContext* cpu)
+{
+    const auto arg = [&](int i) { return static_cast<float>(cpu->fpr[i].d); };
+    const float top = arg(1), bottom = arg(2), left = arg(3), right = arg(4);
+    float matrix[12] = {2 / (right - left) * arg(5), 0, 0, -(right + left) / (right - left) * arg(5) + arg(7),
+                        0, 2 / (top - bottom) * arg(6), 0, -(top + bottom) / (top - bottom) * arg(6) + arg(8),
+                        0, 0, 0, 1};
+    if (g_factors != WideScreen::Factors{} && cpu->lr == 0x800D146Cu) WideScreen::Apply(matrix, g_partX, g_partY);
+    for (uint32_t i = 0; i < 12; ++i) Memory::WriteFloat32(cpu->gpr[3] + i * 4u, matrix[i]);
+}
+PPC_NATIVE_OVERRIDE_VOID(F0306500, ScreenMask_MadWorld, (CpuContext* ctx), (ctx));

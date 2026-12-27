@@ -1175,11 +1175,13 @@ void DrawGraphicsSettings() {
         }
         ImGui::EndCombo();
     }
-    if (ImGui::Checkbox(Tr("Force aspect ratio"), &g_forceAspect)) {
+    bool fillScreen = !g_forceAspect;
+    if (ImGui::Checkbox(Tr("Show more on wide screens"), &fillScreen)) {
+        g_forceAspect = !fillScreen;
         SetMkwForceAspect(g_forceAspect);
         RuntimeConfigFile::SetForceAspect(g_forceAspect);
     }
-    ImGui::TextDisabled(Tr("Keep the current aspect ratio with black bars when the window has another shape."));
+    ImGui::TextDisabled(Tr("21:9, 32:9 or 16:10 without bars or distortion. Off: the original picture with black bars."));
     ImGui::Separator();
     if (ChoiceCombo(Tr("Display mode"), &g_displayMode, {"Windowed", "Borderless fullscreen", "Exclusive fullscreen"})) {
         const auto mode = static_cast<AuroraDisplayMode>(g_displayMode);

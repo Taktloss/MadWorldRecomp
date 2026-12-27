@@ -1,4 +1,6 @@
 // gx_transform.cpp - Viewport, Projection, and Matrix Functions
+#include "wide_screen.h"
+#include "ppc_runtime.h"
 #include "gx_stream_common.h"
 
 namespace {
@@ -104,12 +106,14 @@ PPC_NATIVE_OVERRIDE_VOID(80173430, GX__SetScissor_80173430, (uint32_t l, uint32_
 // Projection
 // ============================================================================
 
-extern "C" void GX__SetProjection_8017301c(uint32_t ma, uint32_t pt) {
-    const auto mtx = GxStream::ReadBEF32Array<16>(GuestToHostPtr(ma, 64));
+extern "C" void GX__SetProjection_8017301c(CpuContext* ctx) {
+    const uint32_t ma = ctx->gpr[3], pt = ctx->gpr[4];
+    auto mtx = GxStream::ReadBEF32Array<16>(GuestToHostPtr(ma, 64));
+    if (pt == GX_ORTHOGRAPHIC) WideScreen::AdaptFlatDrawing(ctx, mtx.data());
     GxWorker::Run([mtx, pt] { GXSetProjection(mtx.data(), static_cast<GXProjectionType>(pt)); });
     UpdateProjectionVectorFromMatrix(mtx.data(), static_cast<GXProjectionType>(pt));
 }
-PPC_NATIVE_OVERRIDE_VOID(8017301c, GX__SetProjection_8017301c, (uint32_t ma, uint32_t pt), (ma, pt));
+PPC_NATIVE_OVERRIDE_VOID(8017301c, GX__SetProjection_8017301c, (CpuContext* ctx), (ctx));
 
 extern "C" void GX__SetProjectionv_80173080(uint32_t pa) {
     const auto v = GxStream::ReadBEF32Array<7>(GuestToHostPtr(pa, 28));
