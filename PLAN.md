@@ -104,3 +104,5 @@ Parallel sinnvoll: in Dolphin Bildrate, RSO-Adresse und Referenzbilder der EU-Ve
   Laufzeit vorhanden (`wiimote_host.cpp`), mit MadWorld noch nicht getestet.
 - Sinnvolle Standardbelegung für Gamepad und Tastatur, auch für Kettensäge, Schwünge und Finisher. Gemeinsam festlegen.
 - Belegung im Einstellungsmenü frei änderbar, für Gamepad und Tastatur.
+- Kurz tippen und halten sind bei A verschiedene Aktionen (Schlag, Packen). Auch "FINISH!" bei Bossen verlangt Halten ab etwa 0,27 s:
+  bei der Belegung berücksichtigen, zum Beispiel mit einem Hinweis oder einer eigenen Taste fürs Packen.

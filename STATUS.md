@@ -147,8 +147,7 @@
   - Normal gefahren: 790.000 Punkte in etwa 220 Spielsekunden ohne gesetzte Punkte. Der Weg ohne gesetzte Punkte bis zum Boss ist offen (2.800.000 nötig)
   - Mit gesetzten Punkten (2.810.000) fährt Jack ohne Umsetzen weiter, das Spiel wechselt von selbst in den Bosskampf (Raum 0x404)
   - Kojack besiegt: Schlusskampf, "WINNER", Ranking 11, gespeichert. Testhilfe: Kojack von 2000 auf 2 Leben gesetzt; mit vollem Leben nicht versucht
-  - Direktsprung `ROOM=404`: Kampf läuft, "FINISH!" erscheint, das Testprogramm löst den Schlusskampf aber in etwa 480 Spielsekunden nicht aus.
-    Ursache nicht untersucht (vermutet: Testprogramm trifft das Zeitfenster nicht)
+  - Direktsprung `ROOM=404`: geht ebenfalls bis "WINNER" (siehe unten: "FINISH!" ohne Wirkung)
   - Bonusrunde "Road Rampage" (Raum 0x405) gespielt: 70.000 Punkte, danach weiter in Raum 0x406
   - Freischaltung geprüft: Nach Neustart startet "Facility" (Bosse "The Masters", 2.900.000 Punkte) über die Karte
 - "Facility" (Area 66, Raum 0x402), geprüft am 27.12.2026 (Sprung `ROOM=402`, Jacks Leben aufgefüllt):
@@ -164,9 +163,13 @@
   - Martin besiegt: Schlussangriff, "WINNER", Ranking 2, gespeichert. Testhilfen: Martin auf 2 Leben gesetzt, Jack aufs Podest umgesetzt,
     Jacks Leben aufgefüllt. Mit vollem Leben in etwa 280 Spielsekunden nur 2500 auf 2200, Sieg offen
   - Freischaltung geprüft: Nach Neustart startet die Szene vor "The Strip" (Casino Land, Boss "Champion", 2.500.000 Punkte) über die Karte
-- **Offen, möglicher Fehler:** "FINISH!" steht auf dem Bild, A löst den Schlussangriff aber nicht aus. Gesehen bei Kojack (Direktsprung `ROOM=404`,
-  etwa 480 Spielsekunden) und in einem von zwei Läufen gegen Martin (über 200 Spielsekunden; Jack schlägt stattdessen, Aktion `0x6d`).
-  Im jeweils anderen Lauf klappte es. Ob das am Testprogramm oder an der Übersetzung liegt, ist nicht untersucht
+- "FINISH!" ohne Wirkung: geklärt am 27.12.2026, Bedienfehler des Testprogramms, kein Fehler der Übersetzung gefunden. A muss **gehalten** werden:
+  - Spielcode: `802C5198` und `802C4A50` starten den Schlussangriff (`802A47F0`, Zustand `0x44`) nur, wenn A noch gedrückt ist und
+    der Zähler fürs Tippen (`+0x10F8`, etwa 8 Schritte) abgelaufen ist. Kürzeres Drücken ist immer ein Schlag
+  - Messung gegen Martin: 31-mal 0,15 s getippt, kein Schlussangriff; das erste Halten über 0,5 s löste ihn aus, danach "WINNER"
+  - Kojack per Direktsprung (`ROOM=404`): herangefahren (2,2 m), A 0,6 s gehalten, beim ersten Mal ausgelöst, "WINNER".
+    Vorher hielt das Testprogramm A nur selten und maß den Abstand vermutlich zum eigenen Motorrad
+  - Nicht mit einer echten Wii verglichen
 - Noch ungespielte Level laut Raumtabelle des Spiels: 0x501, 0x502, 0x503
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
