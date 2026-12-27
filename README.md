@@ -12,6 +12,7 @@ Native PC-Version von **MadWorld** (Wii, 2009) per statischer Rekompilierung: De
 | ![Samurai-Halle](docs/bilder/samurai_halle.jpg) Samurai-Halle im Bistro | ![Shogun auf dem Dach](docs/bilder/shogun.jpg) Der Shogun auf dem Dach |
 | ![Schlusskampf gegen die Shamans](docs/bilder/shamans.jpg) Schluss mit den Shamans | ![Schlusskampf gegen Frank](docs/bilder/frank.jpg) Frank: Fernbedienung im Kreis drehen |
 | ![Elise in der Kirche](docs/bilder/elise.jpg) Elise in der Kirche | ![WINNER-Tafel nach dem Champion](docs/bilder/champion.jpg) Champion besiegt, Platz 1 |
+| ![Setup-Menü](docs/bilder/setup_menue.jpg) Setup-Menü (F10) | ![Ladebildschirm](docs/bilder/ladebildschirm.jpg) Shader werden vor dem Start gebaut |
 
 *Alle Bilder stammen aus eigenen Testläufen der PC-Version unter Linux.*
 

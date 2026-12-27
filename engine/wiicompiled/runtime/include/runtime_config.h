@@ -50,6 +50,7 @@ struct RuntimeUserConfig {
     std::optional<uint32_t> frameInterpolationFps;
     std::optional<bool> metalFxSpatialUpscaling;
     std::optional<bool> skipUnreadyPipelines;
+    std::optional<bool> precompileShaders;
     std::optional<bool> vsync;
     std::optional<bool> gxWorker;
     std::optional<bool> disableCopyFilter;
@@ -300,6 +301,7 @@ inline void EnsureConfigFile() {
               "display_mode = \"windowed\"\n"
               "graphics_api = \"auto\"\n"
               "skip_unready_pipelines = true\n"
+              "precompile_shaders = true\n"
               "vsync = false\n"
               "# Runs GX command processing on its own thread. Read once, at startup.\n"
               "gx_worker = true\n"
@@ -489,6 +491,7 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
     config.metalFxSpatialUpscaling =
         FindConfigValue<bool>(document, "video", "metalfx_spatial_upscaling");
     config.skipUnreadyPipelines = FindConfigValue<bool>(document, "video", "skip_unready_pipelines");
+    config.precompileShaders = FindConfigValue<bool>(document, "video", "precompile_shaders");
     config.vsync = FindConfigValue<bool>(document, "video", "vsync");
     config.gxWorker = FindConfigValue<bool>(document, "video", "gx_worker");
     config.disableCopyFilter = FindConfigValue<bool>(document, "video", "disable_copy_filter");
@@ -758,6 +761,11 @@ inline bool SetGraphicsApi(std::string value) {
 inline bool SetSkipUnreadyPipelines(bool value) {
     Mutable().skipUnreadyPipelines = value;
     return WriteSetting("video", "skip_unready_pipelines", value ? "true" : "false");
+}
+
+inline bool SetPrecompileShaders(bool value) {
+    Mutable().precompileShaders = value;
+    return WriteSetting("video", "precompile_shaders", value ? "true" : "false");
 }
 
 inline bool SetVsync(bool value) {
@@ -1109,6 +1117,10 @@ inline bool SkipUnreadyPipelines(bool fallback = true) {
     return Get().skipUnreadyPipelines.value_or(fallback);
 }
 
+inline bool PrecompileShaders(bool fallback = true) {
+    return Get().precompileShaders.value_or(fallback);
+}
+
 inline bool Vsync(bool fallback = false) {
     return Get().vsync.value_or(fallback);
 }
@@ -1244,6 +1256,9 @@ inline void LogLoadedConfig() {
             }
             if (config.skipUnreadyPipelines) {
                 std::cout << " skip_unready_pipelines=" << (*config.skipUnreadyPipelines ? "true" : "false");
+            }
+            if (config.precompileShaders) {
+                std::cout << " precompile_shaders=" << (*config.precompileShaders ? "true" : "false");
             }
             if (config.vsync) {
                 std::cout << " vsync=" << (*config.vsync ? "true" : "false");

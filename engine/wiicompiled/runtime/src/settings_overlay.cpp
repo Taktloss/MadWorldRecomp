@@ -35,6 +35,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <limits>
 #include <iostream>
 #include <string>
@@ -128,6 +129,7 @@ int g_displayMode = [] {
     return static_cast<int>(AURORA_DISPLAY_MODE_WINDOWED);
 }();
 bool g_skipUnreadyPipelines = RuntimeConfigFile::SkipUnreadyPipelines(true);
+bool g_precompileShaders = RuntimeConfigFile::PrecompileShaders(true);
 bool g_vsync = RuntimeConfigFile::Vsync();
 bool g_disableCopyFilter = RuntimeConfigFile::DisableCopyFilter(true);
 bool g_showFps = RuntimeConfigFile::ShowFps(true);
@@ -193,14 +195,14 @@ constexpr std::array<std::string_view, 3> kDisplayModeConfigNames = {
     "windowed", "borderless", "exclusive",
 };
 
+bool g_precompiling = false;
+bool g_precompileSkipped = false;
 uint64_t g_presentedFrame = 0;
 std::atomic_bool g_strapInputAccepted = false;
 std::atomic_uint64_t g_startupDismissFrame = UINT64_MAX;
 constexpr uint64_t kStrapTransitionCoverFrames = 60;
 std::atomic_bool g_bootShadersReady = false;
-bool g_bootShaderNotice = false;
 Clock::time_point g_bootShaderWaitStart{};
-constexpr uint32_t kBootShaderNoticeThreshold = 100;
 constexpr auto kBootShaderWaitLimit = std::chrono::minutes(3);
 
 constexpr std::array<ResolutionItem, 8> kResolutions = {{
@@ -1316,6 +1318,9 @@ void DrawGraphicsSettings() {
         aurora_set_skip_unready_pipelines(g_skipUnreadyPipelines);
         RuntimeConfigFile::SetSkipUnreadyPipelines(g_skipUnreadyPipelines);
     }
+    if (ImGui::Checkbox("Build shaders before the game starts", &g_precompileShaders)) {
+        RuntimeConfigFile::SetPrecompileShaders(g_precompileShaders);
+    }
     if (ImGui::Checkbox("VSync", &g_vsync)) {
         aurora_enable_vsync(g_vsync);
         RuntimeConfigFile::SetVsync(g_vsync);
@@ -1818,47 +1823,7 @@ void DrawStartupScreen() {
         return;
     }
 
-    const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(viewport->Pos, ImGuiCond_Always);
-    ImGui::SetNextWindowSize(viewport->Size, ImGuiCond_Always);
-    ImGui::SetNextWindowBgAlpha(1.0f);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(0, 0, 0, 255));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-    constexpr ImGuiWindowFlags kFlags = ImGuiWindowFlags_NoDecoration |
-                                        ImGuiWindowFlags_NoFocusOnAppearing |
-                                        ImGuiWindowFlags_NoInputs |
-                                        ImGuiWindowFlags_NoMove |
-                                        ImGuiWindowFlags_NoNav |
-                                        ImGuiWindowFlags_NoSavedSettings |
-                                        ImGuiWindowFlags_NoBringToFrontOnFocus;
-    if (ImGui::Begin("Wiicompiled Startup", nullptr, kFlags)) {
-        ImGui::SetWindowFontScale(1.25f);
-        constexpr const char* kTitle = "WiiCompiled";
-        const ImVec2 titleSize = ImGui::CalcTextSize(kTitle);
-        const float titleX = std::max(0.0f, (viewport->Size.x - titleSize.x) * 0.5f);
-        const float startY = std::max(0.0f, (viewport->Size.y - titleSize.y) * 0.5f);
-        ImGui::SetCursorPos(ImVec2(titleX, startY));
-        ImGui::TextUnformatted(kTitle);
-        float nextY = startY + titleSize.y + 12.0f;
-        if (g_bootShaderNotice && !g_bootShadersReady.load(std::memory_order_relaxed)) {
-            ImGui::SetWindowFontScale(0.9f);
-            char line[96];
-            std::snprintf(line, sizeof(line), "Compiling shaders, please hold on: %u remaining",
-                          aurora_get_queued_pipeline_count());
-            const float lineX = std::max(0.0f, (viewport->Size.x - ImGui::CalcTextSize(line).x) * 0.5f);
-            ImGui::SetCursorPos(ImVec2(lineX, startY + titleSize.y * 1.8f));
-            ImGui::TextUnformatted(line);
-            nextY = ImGui::GetCursorPosY() + 4.0f;
-        }
-        constexpr const char* kHint = "Press F10 to open settings";
-        ImGui::SetWindowFontScale(0.8f);
-        const ImVec2 hintSize = ImGui::CalcTextSize(kHint);
-        ImGui::SetCursorPos(ImVec2(std::max(0.0f, (viewport->Size.x - hintSize.x) * 0.5f), nextY));
-        ImGui::TextUnformatted(kHint);
-    }
-    ImGui::End();
-    ImGui::PopStyleVar();
-    ImGui::PopStyleColor();
+    setup_menu::DrawStartScreen();
 }
 
 void UpdateBootShaderState() {
@@ -1870,7 +1835,6 @@ void UpdateBootShaderState() {
         g_bootShaderWaitStart = now;
     }
     const uint32_t queued = aurora_get_queued_pipeline_count();
-    g_bootShaderNotice |= queued > kBootShaderNoticeThreshold;
     if (queued == 0 || now - g_bootShaderWaitStart > kBootShaderWaitLimit) {
         g_bootShadersReady.store(true, std::memory_order_release);
     }
@@ -2025,6 +1989,31 @@ void ApplyInputBlockState() {
 }
 } // namespace
 
+void PrecompileShaders() noexcept {
+    const char* override = std::getenv("WIICOMPILED_PRECOMPILE");
+    const bool enabled = override != nullptr && *override != '\0' ? std::string_view(override) != "0" : g_precompileShaders;
+    const uint32_t total = aurora_get_queued_pipeline_count();
+    // Built here or, on request, during play: either way the start screen no longer waits for them.
+    g_bootShadersReady.store(true, std::memory_order_release);
+    if (!enabled || total == 0) return;
+    const auto start = Clock::now();
+    g_precompiling = true;
+    uint32_t queued = total;
+    while (!g_precompileSkipped && (queued = aurora_get_queued_pipeline_count()) != 0) {
+        UpdateAuroraAndProcessEvents();
+        // A warm driver cache finishes at once; don't flash a screen for that.
+        if (Clock::now() - start > std::chrono::milliseconds(400) && aurora_begin_frame()) {
+            setup_menu::DrawShaderProgress(total - std::min(queued, total), total);
+            aurora_end_frame();
+        }
+        SDL_Delay(8);
+    }
+    g_precompiling = false;
+    RT_LOG(RT_TAG_RUNTIME) << "shaders before start: " << total - std::min(queued, total) << " of " << total << " in "
+                           << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count() << " ms"
+                           << (g_precompileSkipped ? " (skipped)" : "") << std::endl;
+}
+
 void RequestSetupPage(int page) noexcept { g_requestedSetupPage = page; }
 
 void InitializeRuntimeSettings() noexcept {
@@ -2056,7 +2045,6 @@ void InitializeRuntimeSettings() noexcept {
     g_strapInputAccepted.store(false, std::memory_order_relaxed);
     g_startupDismissFrame.store(UINT64_MAX, std::memory_order_relaxed);
     g_bootShadersReady.store(false, std::memory_order_relaxed);
-    g_bootShaderNotice = false;
     g_bootShaderWaitStart = {};
     PADBlockInput(false);
     InputBindings::SetInputBlocked(false);
@@ -2071,6 +2059,11 @@ void HandleEvents(const AuroraEvent* events) noexcept {
             g_configuredControllerIndices.fill(std::numeric_limits<int32_t>::min());
         }
         if (ev->type != AURORA_SDL_EVENT) {
+            continue;
+        }
+        if (g_precompiling) {
+            g_precompileSkipped |= IsToggleKey(ev->sdl, SDL_SCANCODE_RETURN) || IsToggleKey(ev->sdl, SDL_SCANCODE_ESCAPE) ||
+                                   ev->sdl.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
             continue;
         }
         controller_mapping_wizard::HandleSdlEvent(ev->sdl);

@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <iterator>
 
@@ -54,10 +55,10 @@ ImVec2 Turned(ImVec2 center, float x, float y) {
     return {center.x + x * c - y * s, center.y + x * s + y * c};
 }
 
-void DrawBackdrop(ImDrawList* list, ImVec2 pos, ImVec2 size) {
-    list->AddRectFilled(pos, {pos.x + size.x, pos.y + size.y}, IM_COL32(0, 0, 0, 236));
+void DrawBackdrop(ImDrawList* list, ImVec2 pos, ImVec2 size, float logoY = 0.195f, int darkness = 236) {
+    list->AddRectFilled(pos, {pos.x + size.x, pos.y + size.y}, IM_COL32(0, 0, 0, darkness));
     const Logo& logo = DiscTitleLogo();
-    const ImVec2 center{pos.x + size.x * 0.5f, pos.y + size.y * 0.195f};
+    const ImVec2 center{pos.x + size.x * 0.5f, pos.y + size.y * logoY};
     if (logo.texture == ImTextureID{}) {
         const float height = size.y * 0.2f;
         const ImVec2 text = g_heading->CalcTextSizeA(height, FLT_MAX, 0.0f, "MADWORLD");
@@ -199,6 +200,37 @@ Action Draw(std::span<const Page> pages, int& page, bool justOpened) {
     list->AddText(g_text, hint, {viewport->Pos.x + left, viewport->Pos.y + bottom + (size.y - bottom - hint) * 0.5f}, kGrey, kHint);
     ImGui::End();
     return action;
+}
+
+void DrawStartScreen() {
+    const Theme theme;
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImDrawList* list = ImGui::GetBackgroundDrawList();
+    DrawBackdrop(list, viewport->Pos, viewport->Size, 0.36f, 255);
+    constexpr const char* kText = "F10: setup menu";
+    const float size = std::max(14.0f, viewport->Size.y * 0.03f);
+    const float half = g_text->CalcTextSizeA(size, FLT_MAX, 0.0f, kText).x * 0.5f;
+    list->AddText(g_text, size, {viewport->Pos.x + viewport->Size.x * 0.5f - half, viewport->Pos.y + viewport->Size.y * 0.74f}, kGrey, kText);
+}
+
+void DrawShaderProgress(unsigned done, unsigned total) {
+    const Theme theme;
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    const ImVec2 at = viewport->Pos, size = viewport->Size;
+    ImDrawList* list = ImGui::GetBackgroundDrawList();
+    DrawBackdrop(list, at, size, 0.36f, 255);
+    const float width = size.x * 0.6f, height = size.y * 0.028f, left = at.x + (size.x - width) * 0.5f, top = at.y + size.y * 0.74f;
+    const float part = total == 0 ? 1.0f : static_cast<float>(std::min(done, total)) / static_cast<float>(total);
+    list->AddRectFilled({left, top}, {left + width * part, top + height}, kRed);
+    list->AddRect({left, top}, {left + width, top + height}, kWhite, 0.0f, 0, 2.0f);
+    const auto centered = [&](ImFont* font, float textSize, float y, ImU32 color, const char* text) {
+        const float half = font->CalcTextSizeA(textSize, FLT_MAX, 0.0f, text).x * 0.5f;
+        list->AddText(font, textSize, {at.x + size.x * 0.5f - half, y}, color, text);
+    };
+    char text[64];
+    std::snprintf(text, sizeof(text), "PREPARING SHADERS  %u / %u", std::min(done, total), total);
+    centered(g_heading, size.y * 0.05f, top - size.y * 0.07f, kWhite, text);
+    centered(g_text, std::max(14.0f, size.y * 0.026f), top + height * 1.8f, kGrey, "Enter: skip, the rest is built while you play");
 }
 
 } // namespace setup_menu

@@ -44,6 +44,8 @@ if [ "${1:-}" = foto ]; then
   export ZIEL WIICOMPILED_NO_FATAL_POPUP=1
   # Stumm: SDL nimmt den Ton im gleichen Takt ab, gibt ihn aber nicht aus. Mit Ton: SDL_AUDIO_DRIVER= vorher selbst setzen
   export SDL_AUDIO_DRIVER="${SDL_AUDIO_DRIVER-dummy}"
+  # Tastenplan und Bilder zaehlen ab Programmstart: nicht auf Shader warten. Mit Warten: WIICOMPILED_PRECOMPILE=1
+  export WIICOMPILED_PRECOMPILE=${WIICOMPILED_PRECOMPILE-0}
   export ZEITRAFFER="" RAFFER=""
   if [ -n "${VORSPULEN:-}" ]; then
     [[ "$VORSPULEN ${TEMPO:=4}" =~ ^[0-9]+\ [1-9][0-9]*$ ]] && [ "$VORSPULEN" -ge 6 ] || { echo "VORSPULEN: ganze Sekunden ab 6, TEMPO: ganze Zahl"; exit 2; }

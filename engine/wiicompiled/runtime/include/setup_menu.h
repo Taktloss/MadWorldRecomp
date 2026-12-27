@@ -29,4 +29,9 @@ private:
 // Draws one frame. "justOpened" puts the keyboard/gamepad cursor on the current page.
 Action Draw(std::span<const Page> pages, int& page, bool justOpened);
 
+// Title logo while the game itself has no picture yet.
+void DrawStartScreen();
+// Full-screen progress while the shaders are built before the game starts.
+void DrawShaderProgress(unsigned done, unsigned total);
+
 } // namespace setup_menu

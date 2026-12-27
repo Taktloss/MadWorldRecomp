@@ -196,6 +196,12 @@
   QUIT GAME. Das Logo kommt beim Öffnen aus `opening.bnr` der eigenen Disc; ist die Datei unlesbar, steht der Name als Text da
   - Mit echten Tastenereignissen geprüft: F10 auf und zu, Pfeile, Leertaste setzt ein Häkchen, Escape schließt. Fenster 854x480 und 1280x720
   - Nicht geprüft: Maus, Gamepad, Tasten umbelegen im neuen Menü, Vollbild. Das Spiel läuft hinter dem Menü weiter (keine Pause). Texte englisch
+- Shader vor dem Spielstart, geprüft am 27.12.2026: Ladebildschirm mit Logo und Balken, erst danach startet das Spiel. Enter, Escape oder eine
+  Gamepad-Taste überspringt (mit Enter geprüft), Schalter "Build shaders before the game starts" unter GRAPHICS (`precompile_shaders`, sonst an)
+  - Die Startliste kommt jetzt aus eigenen Läufen durch alle 15 Level: 1735 Einträge statt der 1101 von Mario Kart Wii (`tools/make_shader_seed.py`).
+    Sie enthält nur Grafikzustände. Shader, die in den Läufen nie vorkamen, werden weiter beim Spielen gebaut
+  - Gemessen: 5,2 bis 8,8 s mit leeren Speichern (auch Mesa) bei stark belastetem Rechner, 1,2 s beim zweiten Start
+  - Nicht geprüft: ob dadurch Ruckler im Level messbar weniger werden. Testläufe mit `foto` warten nicht (`WIICOMPILED_PRECOMPILE=1` schaltet es ein)
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
   - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Bosskampf von dort aus noch nicht gestartet

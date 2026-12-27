@@ -52,6 +52,7 @@ WIICOMPILED_INPUT_SCRIPT="4:A 24:SETUP=2 30:KEY=F10"   # Setup-Menü auf Seite 0
 WIICOMPILED_INPUT_LIVE=<Datei>                        # Tasten aus einer Datei; "MOVE=x/y/z/Nr" darin setzt Jack im Level um (neue Nr = neuer Befehl)
 SPIELSTAND=nand_boss1 tools/run_game.sh foto 60      # anderer Speicherstand als Vorlage (Ordner in work/run), sonst nand_grund
 TESTORDNER=work/test_a tools/run_game.sh foto 60     # eigener Ordner je Lauf (auch Bilder und Protokoll), damit mehrere nebeneinander gehen
+python3 tools/make_shader_seed.py ZIEL.db QUELLE.db …   # Shader-Startliste aus Testläufen sammeln, Ziel: runtime/assets/pipeline/initial_pipeline_cache.db
 tools/build_and_photo.sh 5 9                         # bauen, starten, Bilder und gefiltertes Protokoll
 tools/stack.sh [Sekunden]                            # Aufrufketten des laufenden Programms: work/run/stack.txt
 python3 tools/guest_threads.py <mem1.bin>            # Spiel-Threads mit Aufrufketten aus einem Speicherabbild
