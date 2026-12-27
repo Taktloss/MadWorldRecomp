@@ -4,6 +4,7 @@
 #include "ppc_runtime.h"
 #include "runtime_log.h"
 
+#include <cstdlib>
 #include <array>
 #include <atomic>
 #include <bit>
@@ -93,6 +94,13 @@ void CloseLesson(CpuContext* cpu) {
     });
     if (lesson == 0) return;
     const uint32_t type = Memory::Read32(lesson + kTaskClass);
+    // WIICOMPILED_TUTORIAL_LESSON=805A52FC: stop before this lesson instead, to test it alone.
+    static const char* const wanted = std::getenv("WIICOMPILED_TUTORIAL_LESSON");
+    if (wanted != nullptr && std::strtoul(wanted, nullptr, 16) == type) {
+        g_endingTutorial = false;
+        RT_LOGF(RT_TAG_OS, "debug: stopped at lesson %08X\n", type);
+        return;
+    }
     RT_LOGF(RT_TAG_OS, "debug: closing lesson %08X\n", type);
     CpuContext call = *cpu;
     call.gpr[3] = lesson;

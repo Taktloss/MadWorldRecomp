@@ -287,7 +287,16 @@
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
   - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Bosskampf von dort aus noch nicht gestartet
   - Offen: Klick auf den Menüeintrag selbst; Räume ohne solches Tor (reine Bosskämpfe) warten bis zum Verlassen des Levels
-- Tutorial von Hand geprüft bis zum Reifenwurf; Rest (Reifen über Gegner, Schild, Stacheln, Kombo) offen
+- Tutorial in "Central Station" bis zum Ende gespielt (27.12.2026, Testprogramm mit Tastenplan statt Hand, Tastatur, meist vierfaches Tempo). Kein Spielfehler gefunden:
+  - In einem Durchgang vom Anfang an (zwei Läufe): Schläge, Säge, Salto, Sprung, Schrotthaufen, A- und B-Finisher, Packen und Werfen, Reifen werfen,
+    Reifen über den Gegner, Schild, Stachelwand
+  - Ab der jeweiligen Lektion (`WIICOMPILED_TUTORIAL_LESSON`): Punkteprüfung mit Reifen, Schild und Stachelwand dreimal bestanden (33.000 bis 60.000 Punkte);
+    Kiste, Ballon und Taste "oben" (Leben 2 auf 3), das Tor fällt, danach kommt "200.000 Punkte" mit echten Gegnern
+  - Testhilfen: Leben aufgefüllt, Jack teils versetzt (auch mit dem Gegner in der Hand vor die Stachelwand). Ein Lauf ganz ohne Hilfen und Sprünge fehlt
+  - Steht ein Gegner näher als etwa 2 m, hebt A den Reifen fast nie auf (Messung); vermutet: A packt dann den Gegner. Mit der Wii nicht verglichen
+- Lange Pause, geprüft am 27.12.2026: Nach etwa 5 Minuten ohne Eingabe trennt das Spiel die Fernbedienung und zeigt "Communications with the Wii Remote
+  have been interrupted". Ein Druck auf A holt die virtuelle zurück, das Tutorial läuft an derselben Stelle weiter (ein Lauf, vierfaches Tempo).
+  Mit echter Fernbedienung und mit Gamepad nicht geprüft
 - Schwünge der virtuellen Fernbedienung: Ein Schwung, der während eines laufenden kam, ging verloren. Jetzt folgt er direkt danach
   (`virtual_swing.h`). Die Duelle verlangen schnelles Schütteln von Fernbedienung und Nunchuk; davor gewann das Testprogramm sie nur manchmal,
   ob die Änderung die Quote verbessert, ist nicht gemessen

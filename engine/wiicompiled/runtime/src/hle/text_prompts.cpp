@@ -11,6 +11,7 @@
 #include <array>
 #include <bit>
 #include <cstdint>
+#include <cstdlib>
 #include <vector>
 
 extern "C" uint32_t g_dvdFstReservedBase;
@@ -147,6 +148,13 @@ extern "C" void FindMessageText_MadWorld(CpuContext* cpu)
         uint32_t text = table + Memory::Read32(entry + 4u);
         if (static_cast<int32_t>(Memory::Read32(table)) > static_cast<int32_t>(number)) {
             uint32_t codes = Memory::Read32(entry + 8u) / 2u;
+            // WIICOMPILED_TEXT_TRACE=1: the number of every new message of the room.
+            static const bool trace = [] { const char* value = std::getenv("WIICOMPILED_TEXT_TRACE"); return value != nullptr && *value == '1'; }();
+            static uint32_t traced = 0xFFFFFFFFu;
+            if (trace && bank == 1 && number != traced) {
+                RT_LOGF(RT_TAG_HLE, "message %u\n", number);
+                traced = number;
+            }
             if (bank == 1) text = WithSymbols(text, codes);
             Memory::Write32(window + 0x2Cu, codes);
         }

@@ -48,6 +48,8 @@ WIICOMPILED_INPUT_SCRIPT="36:A 42:SRIGHT/2" tools/run_game.sh foto 50   # Tasten
 VORSPULEN=190 tools/run_game.sh foto 195              # bis Spielsekunde 190 vierfach schnell (TEMPO=4); Bilder und Tastenplan zählen Spielsekunden, Laden dauert darin länger
 WIICOMPILED_INPUT_SCRIPT="26:A 30:PLUS 36:A 42:A 46:A 56:A 61:A 66:ROOM=201" tools/run_game.sh foto 90   # direkt in ein Level (Nummern: F10 → Debug)
 WIICOMPILED_INPUT_SCRIPT="… 128:ENDTUTORIAL"           # beendet das Tutorial in "Central Station" (auch F10 → Debug)
+WIICOMPILED_TUTORIAL_LESSON=805A52FC                  # ENDTUTORIAL hält vor dieser Lektion an. Reihenfolge: 805A549C 545C 541C 53DC 539C 535C 52FC (Punkte) 52BC (Kiste)
+WIICOMPILED_TEXT_TRACE=1                             # protokolliert die Nummer jedes neuen Textes im Raum (idpac_cXXX_us.dat)
 WIICOMPILED_INPUT_SCRIPT="… 110:BOSS"                  # im Level: Punkte für den Boss setzen, aufs offene Boss-Tor warten, Jack davorstellen (auch F10 → Debug)
 WIICOMPILED_INPUT_SCRIPT="4:A 24:SETUP=2 30:KEY=F10"   # Setup-Menü auf Seite 0 bis 3 öffnen, echte Tasten drücken (läuft gut 2 s hinter den Bildern her)
 WIICOMPILED_INPUT_LIVE=<Datei>                        # Tasten aus einer Datei; "MOVE=x/y/z/Nr" darin setzt Jack im Level um (neue Nr = neuer Befehl)
