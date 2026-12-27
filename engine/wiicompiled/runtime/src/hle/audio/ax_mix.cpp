@@ -12,6 +12,8 @@
 #include "runtime_config.h"
 #include "runtime_log.h"
 
+#include <cstdlib>
+#include <map>
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -660,6 +662,7 @@ private:
             AXPBWii pb{};
             ReadPB(pbAddr, pb);
             AXBuffers buffers = MixBuffers();
+            TraceVoice(pbAddr, pb, m_ucodeCrc, m_pbLayout);
             const AXMixControl control = ConvertMixerControl(Hilo(pb.mixer_control_hi, pb.mixer_control_lo));
             if (oldAxLayout && (pb.updates.num_updates[0] | pb.updates.num_updates[1] | pb.updates.num_updates[2]) != 0) {
                 const auto updates = LoadPBUpdates(pb);
@@ -997,6 +1000,44 @@ private:
             m_bus[kBusMainR][i] =
                 static_cast<int>((static_cast<int64_t>(m_bus[kBusMainR][i]) * coef) >> 15);
         }
+    }
+
+    // WIICOMPILED_VOICE_TRACE=1: one line per voice that starts, with what the game asked for.
+    static void TraceVoice(uint32_t addr, const AXPBWii& pb, uint32_t crc, PBLayout layout) {
+        static const bool on = [] { const char* v = std::getenv("WIICOMPILED_VOICE_TRACE"); return v && *v == '1'; }();
+        if (!on) return;
+        struct Seen { uint32_t end = 0, current = 0; bool running = false; int blocks = 0, env = 0, left = 0, right = 0, aux = 0; };
+        static std::map<uint32_t, Seen> seen; // mix worker only
+        Seen& last = seen[addr];
+        const uint32_t end = Hilo(pb.audio_addr.end_addr_hi, pb.audio_addr.end_addr_lo);
+        const uint32_t current = Hilo(pb.audio_addr.cur_addr_hi, pb.audio_addr.cur_addr_lo);
+        const bool running = pb.running == 1;
+        if (running && (!last.running || last.end != end || (current < last.current && !pb.audio_addr.looping))) {
+            RT_LOGF(RT_TAG_AUDIO, "voice %08X fmt %02X loop %d stream %d cur %08X end %08X ratio %.3f src %d/%d env %04X%+d ctl %08X "
+                    "L %04X%+d R %04X%+d A %04X/%04X B %04X/%04X remote %d/%04X wm %04X lpf %d bq %d crc %08x layout %d\n",
+                    addr, pb.audio_addr.sample_format, pb.audio_addr.looping, pb.is_stream, current, end,
+                    Hilo(pb.src.ratio_hi, pb.src.ratio_lo) / 65536.0, pb.src_type, pb.coef_select,
+                    static_cast<uint16_t>(pb.vol_env.cur_volume), pb.vol_env.cur_volume_delta,
+                    Hilo(pb.mixer_control_hi, pb.mixer_control_lo), pb.mixer.main_left.volume,
+                    static_cast<int16_t>(pb.mixer.main_left.volume_delta), pb.mixer.main_right.volume,
+                    static_cast<int16_t>(pb.mixer.main_right.volume_delta), pb.mixer.auxA_left.volume, pb.mixer.auxA_right.volume,
+                    pb.mixer.auxB_left.volume, pb.mixer.auxB_right.volume, pb.remote, pb.remote_mixer_control,
+                    pb.remote_mixer.main0.volume, pb.lpf.on, pb.biquad.on, crc, static_cast<int>(layout));
+        }
+        if (last.running && (!running || last.end != end)) {
+            RT_LOGF(RT_TAG_AUDIO, "voice %08X end %08X over: %d ms, loudest env %04X L %04X R %04X aux %04X\n", addr, last.end,
+                    last.blocks * 3, last.env, last.left, last.right, last.aux);
+            last = {};
+        }
+        last.end = end;
+        last.current = current;
+        last.running = running;
+        if (!running) return;
+        ++last.blocks;
+        last.env = std::max<int>(last.env, static_cast<uint16_t>(pb.vol_env.cur_volume));
+        last.left = std::max<int>(last.left, pb.mixer.main_left.volume);
+        last.right = std::max<int>(last.right, pb.mixer.main_right.volume);
+        last.aux = std::max<int>({last.aux, pb.mixer.auxA_left.volume, pb.mixer.auxB_left.volume, pb.mixer.auxC_left.volume});
     }
 
     void ProcessVoice(AXPBWii& pb, const AXBuffers& buffers, uint32_t count, AXMixControl control,

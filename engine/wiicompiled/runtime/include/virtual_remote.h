@@ -42,6 +42,8 @@ public:
     void HandleOutput(const uint8_t* report, size_t size);
     // Next input report at time `nowUs`, false when none is due.
     bool NextReport(const VirtualInput& input, uint64_t nowUs, std::vector<uint8_t>& report);
+    bool SpeakerPlays() const { return m_speakerOn && !m_speakerMuted; }
+    const uint8_t* SpeakerRegisters() const { return m_speaker.data(); }
     bool Rumble() const { return m_rumble; }
     bool KeyRejected() const { return m_keyRejected; }
 
@@ -57,6 +59,7 @@ private:
     void AppendIr(std::vector<uint8_t>& report, bool extended) const;
 
     std::array<uint8_t, 0x1700> m_eeprom{};
+    bool m_speakerMuted = false;
     std::array<uint8_t, 0x100> m_extension{};
     std::array<uint8_t, 0x100> m_speaker{};
     std::array<uint8_t, 0x100> m_camera{};

@@ -36,6 +36,11 @@ float AudioBackend::EffectiveGainLocked() const {
     return m_muted || m_silenced ? 0.0f : m_masterVolume;
 }
 
+float AudioBackend::Gain() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return EffectiveGainLocked();
+}
+
 void AudioBackend::ApplyGainLocked() {
     if (m_stream && !SDL_SetAudioStreamGain(m_stream, EffectiveGainLocked())) {
         RT_LOG(RT_TAG_AUDIO) << "SDL_SetAudioStreamGain failed: " << SDL_GetError() << std::endl;

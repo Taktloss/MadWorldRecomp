@@ -1,3 +1,4 @@
+#include "remote_speaker.h"
 #include "wiimote_host.h"
 
 #include "input_bindings.h"
@@ -814,9 +815,9 @@ public:
             return;
         }
         m_remote.HandleOutput(report, size);
-        if (size >= 1 && report[0] == 0x18 && !m_speakerLogged) {
-            m_speakerLogged = true;
-            RT_LOG(RT_TAG_HLE) << "virtual Wii Remote: speaker data (stubbed): not played" << std::endl;
+        // Report 0x18: length in the upper five bits, then up to 20 bytes.
+        if (size >= 3 && report[0] == 0x18 && m_remote.SpeakerPlays()) {
+            m_speaker.Play(report + 2, std::min<size_t>(report[1] >> 3, size - 2), SpeakerFormat::From(m_remote.SpeakerRegisters()), NowUs());
         }
         if (m_remote.KeyRejected() && !m_keyLogged) {
             m_keyLogged = true;
@@ -863,7 +864,8 @@ private:
     VirtualInput m_input;
     uint64_t m_inputUs = 0;
     bool m_virtual = true, m_wake = true, m_asleep = false, m_ready = false;
-    bool m_speakerLogged = false, m_keyLogged = false;
+    RemoteSpeaker m_speaker;
+    bool m_keyLogged = false;
 };
 
 } // namespace HostDetail

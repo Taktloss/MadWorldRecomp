@@ -26,6 +26,8 @@ public:
     void SetMuted(bool muted);
     // Mutes output without touching the user's persisted mute setting.
     void SetSilenced(bool silenced);
+    // What the settings above come to, for sound that does not pass through here.
+    float Gain() const;
 
 private:
     AudioBackend() = default;
