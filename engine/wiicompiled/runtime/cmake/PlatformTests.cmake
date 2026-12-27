@@ -161,6 +161,7 @@ add_test(NAME mkw_host_file_tests COMMAND mkw_host_file_tests)
 
 add_executable(mkw_system_bridge_tests
     "${MKW_TEST_RUNTIME_DIR}/tests/system_bridge_tests.cpp"
+    "${MKW_TEST_RUNTIME_DIR}/src/guest_region.cpp"
     "${MKW_TEST_RUNTIME_DIR}/src/system_bridge.cpp")
 target_include_directories(mkw_system_bridge_tests BEFORE PRIVATE
     "${MKW_TEST_RUNTIME_DIR}/tests/system_bridge_support"
@@ -348,6 +349,7 @@ endif()
 add_executable(mkw_fiber_manager_tests
   "${MKW_TEST_RUNTIME_DIR}/tests/fiber_manager_tests.cpp"
   "${MKW_TEST_RUNTIME_DIR}/src/fiber_manager.cpp"
+  "${MKW_TEST_RUNTIME_DIR}/src/guest_region.cpp"
   "${MKW_TEST_RUNTIME_DIR}/src/hle/os/os_scheduler.cpp"
   "${MKW_TEST_RUNTIME_DIR}/src/hle/os/os_host_call.cpp"
   "${MKW_TEST_RUNTIME_DIR}/src/hle/storage/nand_callbacks.cpp"

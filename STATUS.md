@@ -419,14 +419,16 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
   - Titelbild still: gehört so. Dolphin gibt nach den Logos ebenfalls 45 s lang keinen Ton aus, auch nicht nach A. Das Spielstand-Menü ist nicht einzeln verglichen
 - Aus dem Setup-Menü entfernt, weil ohne Wirkung in MadWorld: "Disable bloom" (hing an einer Funktion von Mario Kart Wii) und
   "Disable copy filter" (Logo am Titelbild Punkt für Punkt gleich). Letzteres kam am 27.12.2026 repariert zurück, siehe "Schärferes Bild"
-- Logo-Videos: Ton und Gleichlauf mit dem Bild nicht geprüft. `movie/mw_arcade.thp` wurde noch nicht gesehen
-- `80372A44` (`GXGetCullMode`, Aufrufer `802CF7A4`) läuft übersetzt und liest einen Wert, den die Laufzeit nicht pflegt
-- `/dev/es` Befehl 27 fehlt in der Laufzeit, das Spiel ruft ihn einmal beim Start auf; laut [WiiBrew](https://wiibrew.org/wiki//dev/es)
-  ist das `ES_DiGetTicketView` (Lizenzdaten der Disc). Aufrufer und Folgen noch nicht geprüft, das Spiel läuft weiter
-- Startwerte im Systemspeicher weichen von der [Memory Map](https://wiibrew.org/wiki/Memory_map) ab (Speicherabbild aus dem Tutorial):
-  Video-Norm `0x800000CC` ist 0 (NTSC) statt 1 (PAL), App-Typ `0x80003184` 0 statt `0x80`, `0x80003194` enthält die
-  Spielkennung statt des Partitionstyps 0. `main.dol` enthält Lesezugriffe darauf (nur statisch gesucht); ob sie im Lauf
-  erreicht werden und etwas bewirken, ist offen
+- Logo-Videos: Ton und Gleichlauf mit dem Bild nicht geprüft. `movie/mw_arcade.thp` (1471 Bilder) ist kein Vorspann: Den Film lädt eine Bildfläche in der Spielwelt
+  mit der Marke `_MV` im Namen (`802167C8`). Gefunden ist sie nur in `c501.dat` und `ca04.dat` (Raum `501` The Strip, `A04`; gesucht in den Dateien, soweit sie nicht gepackt sind).
+  Beim kurzen Umsehen am Anfang von The Strip nicht entdeckt, der Film ist also weiter ungesehen
+- Behoben am 27.12.2026: `GXGetCullMode` (`80372A44`) gibt jetzt den zuletzt gesetzten Wert zurück (`gx_pixel.cpp`). Vorher las es einen Wert, den die Laufzeit nicht pflegt,
+  und `802CF7A4` stellte nach dem Zeichnen das Falsche wieder her. Gelesen und gebaut; Raum `201` und The Strip sehen danach normal aus, aber eine Stelle, an der man den Unterschied sieht, ist nicht bekannt
+- Behoben am 27.12.2026: Startwerte im Systemspeicher wie in der [Memory Map](https://wiibrew.org/wiki/Memory_map): `0x800000CC` = 1 (PAL), App-Typ `0x80003184` = `0x80`,
+  `0x80003194` = 0. Im laufenden Spiel nachgelesen (Raum `201` und `501`). Start, Menü und Level gehen, The Strip läuft weiter mit 30 Bildern je Sekunde (Mittel 33,4 ms, 40 s lang gemessen)
+- `/dev/es` Befehl 27 (`ES_DiGetTicketView`) fehlt in der Laufzeit und wird mit einem Fehler beantwortet, steht in `STUBS.md`. Gelesen: Einziger Zweck beim Start ist die Spielzeitgrenze
+  aus dem Ticket (`80304B70`). Bei jedem Fehler springt die Funktion ans Ende und setzt keine Grenze, genau wie bei einem Ticket ohne Grenze
+- Laufzeittests (`tools/test_runtime.sh`, ohne die GX-Tests): 47 von 47 laufen durch. Drei ließen sich seit früheren Umbauten nicht mehr bauen (`system_bridge`, `fiber_manager`, `audio_backend_ownership`), repariert am 27.12.2026
 - `GXLoadTexObj` lehnt Texturobjekte `806A1A58` und `806A1B18` ab (`no-metadata`), etwa 64 Meldungen je Lauf, danach schweigt das Protokoll.
   `8025BC64` richtet sie ein; in Speicherabbildern von Titel, Karte und Level sind sie gefüllt. Vermutlich nur vor dem Einrichten leer und harmlos
 - Echtes Breitbild (`wide_screen.cpp`, Auswahl „Seitenverhältnis: Wie der Bildschirm (21:9)“, sonst 16:9 oder 4:3 mit Balken; Format wird erkannt, im Menü mit 21:9 und 16:10 geprüft). Das Spiel zeichnet weiter

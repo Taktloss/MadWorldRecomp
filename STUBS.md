@@ -34,4 +34,5 @@ Aus dem Quelltext gelesen. Welche davon MadWorld aufruft, zeigt erst der Start.
 | `gx/gx_stubs.cpp`, `__GXInitRevisionBits`, `__GXSetTmemConfig` | Register der Grafikhardware | keine |
 | `os/os_cache.cpp` | Cache-Befehle; auf dem PC nicht nötig | keine |
 | `wiimote/virtual_remote.cpp` | Volle Kameradaten (Bericht `3E`/`3F`), Zeiger steht fest in der Bildmitte | keine |
+| `storage/nand_isfs.cpp`, `/dev/es` Befehl 27 (`ES_DiGetTicketView`) | antwortet mit einem Fehler; das Spiel setzt dann keine Spielzeitgrenze (`80304B70`) | `unsupported /dev/es cmd=27` |
 | Adressen ohne Gegenstück in MadWorld | Variablen, die nur Mario Kart Wii hat | `[region] MadWorld has no known counterpart …` (je Adresse einmal) |

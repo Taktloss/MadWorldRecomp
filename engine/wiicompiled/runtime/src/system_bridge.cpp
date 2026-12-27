@@ -800,7 +800,9 @@ void SystemBridge::SeedLowMemDefaults(const Memory::Config& config) {
     entries.push_back({0x80000000u, ::GuestRegion::CurrentFacts().gameCode, "Disc game code"});
     entries.push_back({0x80000004u, ::GuestRegion::CurrentFacts().discMaker, "Disc maker/id"});
     entries.push_back({0x80003180u, ::GuestRegion::CurrentFacts().gameCode, "OS app game code"});
-    entries.push_back({0x80003194u, ::GuestRegion::CurrentFacts().gameCode, "OS app gamename"});
+    if (::GuestRegion::Current() != ::GuestRegion::Id::Rzzp8p) {
+        entries.push_back({0x80003194u, ::GuestRegion::CurrentFacts().gameCode, "OS app gamename"});
+    }
     if (RuntimeProduct::IsRetroRewind()) {
         entries.push_back({0x800017D8u, 0x00000001u, "Retro Rewind recomp runtime marker", true});
     }
@@ -826,6 +828,10 @@ void SystemBridge::SeedLowMemDefaults(const Memory::Config& config) {
     if (::GuestRegion::Current() == ::GuestRegion::Id::Rzzp8p) {
         // Written by the disc's apploader, which does not run here; OSInit refuses older firmware.
         entries.push_back({0x80003188u, kIos36Version, "Required IOS version"});
+        // As the Wii's boot code leaves them for a disc: PAL picture, application type "disc". The game partition's
+        // type and offset (0x80003194, 0x80003198) stay 0; OSGetAppGamename then uses the code at 0x80003180.
+        entries.push_back({0x800000CCu, ::GuestRegion::CurrentFacts().viTvFormat, "TV format"});
+        entries.push_back({0x80003184u, 0x80000000u, "Application type: disc"});
     }
 
     if (mem1Size != 0) {

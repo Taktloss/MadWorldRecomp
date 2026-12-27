@@ -22,5 +22,8 @@ void SDL_DestroyAudioStream(SDL_AudioStream*);
 bool SDL_ResumeAudioStreamDevice(SDL_AudioStream*);
 bool SDL_SetAudioStreamGain(SDL_AudioStream*, float);
 int SDL_GetAudioStreamQueued(SDL_AudioStream*);
+using SDL_AudioStreamCallback = void (*)(void*, SDL_AudioStream*, int, int);
+bool SDL_SetAudioStreamGetCallback(SDL_AudioStream*, SDL_AudioStreamCallback, void*);
+bool SDL_SetAudioStreamFrequencyRatio(SDL_AudioStream*, float);
 bool SDL_PutAudioStreamData(SDL_AudioStream*, const void*, int);
 }

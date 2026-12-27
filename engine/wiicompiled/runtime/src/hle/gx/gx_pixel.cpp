@@ -87,11 +87,26 @@ PPC_NATIVE_OVERRIDE_VOID(801720c0, GX__SetZTexture_801720c0, (uint32_t op, uint3
 // Culling and Clipping
 // ============================================================================
 
-extern "C" void GX__SetCullMode_8016f3b8(uint32_t m) {
-    GX_DEFER_CALL(GX__SetCullMode_8016f3b8, m);
+// The last mode the game asked for, kept on the game's side so reading it back needs no wait for the worker.
+static uint32_t g_guestCullMode = GX_CULL_BACK; // what GXInit leaves
+
+static void ApplyCullMode(uint32_t m) {
+    GX_DEFER_CALL(ApplyCullMode, m);
     GXSetCullMode(static_cast<GXCullMode>(m));
 }
+
+extern "C" void GX__SetCullMode_8016f3b8(uint32_t m) {
+    g_guestCullMode = m;
+    ApplyCullMode(m);
+}
 PPC_NATIVE_OVERRIDE_VOID(8016f3b8, GX__SetCullMode_8016f3b8, (uint32_t m), (m));
+
+// MadWorld 0x80372A44 GXGetCullMode(out). The translated one read __GXData, which nobody fills here, so 802CF7A4 put
+// back "no culling" after drawing instead of what was set before.
+extern "C" void GetCullMode_MadWorld(uint32_t out) {
+    Memory::Write32(out, g_guestCullMode);
+}
+PPC_NATIVE_OVERRIDE_VOID(F0372A44, GetCullMode_MadWorld, (uint32_t out), (out));
 
 extern "C" void GX__SetCoPlanar_8016f3e0(uint32_t en) {
     GX_DEFER_CALL(GX__SetCoPlanar_8016f3e0, en); GXSetCoPlanar((GXBool)en); }

@@ -37,6 +37,7 @@ python3 tools/check_wide_paired.py work/disc/sys/main.dol work/rzzp8p/MAP.txt \
 python3 -m unittest discover tools/tests             # Gegentests der Werkzeuge
 python3 tools/cputest/run.py work/cputest            # CPU-Vergleich mit Dolphin und qemu, etwa 15 s
 tools/configure_runtime.sh && ninja -C work/build-runtime -j12 mkw_runtime   # Laufzeit ohne Spielcode
+tools/test_runtime.sh                                # Tests der Laufzeit bauen und laufen lassen, ohne Spielcode
 python3 tools/match_sdk.py work/dtk/symbols.txt projects/rzzp8p/sdk_map.txt   # Ersatzfunktionen zuordnen
 python3 tools/make_region_table.py                   # sdk_map, sdk_data, nicht_ersetzen -> guest_versions.inc
 python3 tools/find_spin_loops.py work/disc/sys/main.dol   # Warteschleifen, die der Compiler entfernen könnte
