@@ -52,6 +52,7 @@ struct RuntimeUserConfig {
     std::optional<bool> metalFxSpatialUpscaling;
     std::optional<bool> skipUnreadyPipelines;
     std::optional<bool> precompileShaders;
+    std::optional<bool> startMenu;
     std::optional<std::string> menuLanguage; // [menu] language: auto, en, de
     std::optional<bool> smaa;
     std::map<std::string, std::string> controls; // [controls], see controls.cpp
@@ -311,6 +312,7 @@ inline void EnsureConfigFile() {
               "graphics_api = \"auto\"\n"
               "skip_unready_pipelines = true\n"
               "precompile_shaders = true\n"
+              "start_menu = true\n"
               "vsync = false\n"
               "# Runs GX command processing on its own thread. Read once, at startup.\n"
               "gx_worker = true\n"
@@ -508,6 +510,7 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
         FindConfigValue<bool>(document, "video", "metalfx_spatial_upscaling");
     config.skipUnreadyPipelines = FindConfigValue<bool>(document, "video", "skip_unready_pipelines");
     config.precompileShaders = FindConfigValue<bool>(document, "video", "precompile_shaders");
+    config.startMenu = FindConfigValue<bool>(document, "video", "start_menu");
     config.menuLanguage = FindConfigValue<std::string>(document, "menu", "language");
     config.smaa = FindConfigValue<bool>(document, "video", "smaa");
     config.fsr1 = FindConfigValue<bool>(document, "video", "fsr1");
@@ -850,6 +853,11 @@ inline bool SetSharpness(float value) {
 inline bool SetPrecompileShaders(bool value) {
     Mutable().precompileShaders = value;
     return WriteSetting("video", "precompile_shaders", value ? "true" : "false");
+}
+
+inline bool SetStartMenu(bool value) {
+    Mutable().startMenu = value;
+    return WriteSetting("video", "start_menu", value ? "true" : "false");
 }
 
 inline bool SetVsync(bool value) {
@@ -1222,6 +1230,10 @@ inline bool SkipUnreadyPipelines(bool fallback = true) {
 
 inline bool PrecompileShaders(bool fallback = true) {
     return Get().precompileShaders.value_or(fallback);
+}
+
+inline bool StartMenu(bool fallback = true) {
+    return Get().startMenu.value_or(fallback);
 }
 
 inline bool Vsync(bool fallback = false) {

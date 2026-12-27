@@ -6,6 +6,9 @@
 namespace settings_overlay {
 // Apply persistent controller settings once Aurora has discovered host devices.
 void InitializeRuntimeSettings() noexcept;
+// Play, settings, quit. Returns when the player starts the game; at once when the option is off. Same
+// place in the start sequence as PrecompileShaders, and before it.
+void ShowStartMenu() noexcept;
 // Build every known shader before the game starts, with a progress screen. Runs its own frames, so
 // call it before the GX worker and the guest start. Returns at once when the option is off.
 void PrecompileShaders() noexcept;

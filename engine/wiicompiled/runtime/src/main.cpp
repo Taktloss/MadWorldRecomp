@@ -1858,6 +1858,7 @@ int RuntimeMain(int argc, char** argv) {
                   << " presentAspect="
                   << (forceAspect ? (configWidescreen ? "16:9" : "4:3") : "surface (dynamic EGG canvas)")
                   << std::endl;
+        if (!g_headless) settings_overlay::ShowStartMenu();
         settings_overlay::PrecompileShaders();
         g_auroraInitialized.store(true, std::memory_order_release);
         GxWorker::SetWaitCallback(GuestWait::ServiceGuestTiming);

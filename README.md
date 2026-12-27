@@ -62,7 +62,9 @@ tools/run_game.sh        # startet das Spiel
 
 Ein Klick ins Spiel fängt die Maus, F10 gibt sie frei. Alles lässt sich unter STEUERUNG ändern.
 
-F10 oder beide Sticks gedrückt öffnen das Setup-Menü (Grafik, Ton, Steuerung, Debug), auf Deutsch oder Englisch. Das Spiel hält solange an. Unter „Debug“ kann man zum Testen direkt in ein Level oder zum Boss springen.
+![Startmenü](docs/bilder/startmenue.jpg)
+
+Vor dem Spiel erscheint ein Startmenü (Spielen, Einstellungen, Beenden). F10 oder beide Sticks gedrückt öffnen das Setup-Menü (Grafik, Ton, Steuerung, Debug), auf Deutsch oder Englisch. Das Spiel hält solange an. Unter „Debug“ kann man zum Testen direkt in ein Level oder zum Boss springen.
 
 ## Wie es funktioniert
 

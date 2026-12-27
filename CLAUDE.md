@@ -64,6 +64,7 @@ WIICOMPILED_VOICE_TRACE=1                            # eine Zeile je Stimme: Dau
 python3 tools/make_prompt_table.py                   # wo die Tastensymbole in den Texturen der vier Sprachen liegen -> prompt_sprites.inc
 python3 tools/make_text_prompts.py                   # wo die Texte Wii-Tasten nennen (vier Sprachen) -> text_prompts.inc; meldet nicht erfasste Texte
 python3 tools/make_hd_textures.py AUSGABE/texture_dumps ZIEL   # Texturen vergrößern; ausgeben mit texture_replacements und texture_dumps = true in [video]
+WIICOMPILED_START_MENU=1 tools/run_game.sh foto 7       # mit Startmenü; foto überspringt es sonst, weil es auf eine Eingabe wartet
 tools/test_setup_menu.sh                             # Setup-Menü mit Pfeiltasten, Gamepad und Maus bedienen, ohne Spiel
 tools/build_and_photo.sh 5 9                         # bauen, starten, Bilder und gefiltertes Protokoll
 tools/stack.sh [Sekunden]                            # Aufrufketten des laufenden Programms: work/run/stack.txt

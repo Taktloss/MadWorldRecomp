@@ -249,6 +249,15 @@
   - Nicht geprüft: ob dadurch Ruckler im Level messbar weniger werden. Testläufe mit `foto` warten nicht (`WIICOMPILED_PRECOMPILE=1` schaltet es ein)
 - Setup-Menü, behoben am 27.12.2026: "Rechts" kam nur in die Seite, wenn zufällig ein Schalter auf gleicher Höhe lag. Jetzt geht es immer hinein,
   "Links" zurück (`tools/test_setup_menu.sh`, im Spiel mit Tastatur und nachgebildetem Gamepad geprüft; echtes Gamepad nicht)
+- Startmenü vor dem Spiel (schlichte Fassung für M3) und neuer Look aller Menüs, geprüft am 27.12.2026: SPIELEN, EINSTELLUNGEN, BEENDEN
+  (`setup_menu::DrawStartMenu`, `settings_overlay::ShowStartMenu`). Schalter "Startmenü zeigen" (`[video] start_menu`, sonst an)
+  - Im Programm mit echten Tasten (854x480; Startmenü und Einstellungen auch 3440x1440): Einstellungen öffnen, Seite wechseln, F10 zurück, Spielen, Spiel läuft bis zum Sicherheitshinweis.
+    Pfeiltasten, Gamepad und Maus erreichen alle drei Einträge (`tools/test_setup_menu.sh`, ohne Spiel). BEENDEN nur dort, echtes Gamepad nicht
+  - Solange das Menü offen ist, entstehen die Shader schon im Hintergrund; bleibt danach etwas übrig, folgt der Ladebildschirm wie bisher
+  - Die Seite DEBUG fehlt in den Einstellungen vor dem Spiel, weil sie ein laufendes Spiel braucht
+  - Bedienelemente der Seiten sind jetzt eigene (`setup_menu::Toggle`, `Slider`, `BeginChoice`, `Button`, `Section`): Name links, Regler rechts
+  - Behoben: X am Gamepad und danach eine Taste der Tastatur ließ ImGui auf einen ungültigen Zustand laufen (im Menütest ein Abbruch)
+  - Offen für M6: Disc auswählen und prüfen, Spieldateien, Mods
 - Bildfilter zwischen fertigem Spielbild und Fenster (`runtime/src/present_filter.cpp`, Anschluss in `patches/aurora/0002-…`), geprüft am 27.12.2026
   im ersten Level bei 1280×720 mit Bildvergleich. Schalter unter GRAPHICS, sofort wirksam: `smaa`, `fsr1`, `sharpness` (alle sonst aus)
   - Beim Verkleinern (Auflösung höher als das Fenster) zählt jetzt immer jeder Bildpunkt mit, vorher nur vier

@@ -16,9 +16,9 @@ float g_level = 0.5f, g_scroll = 0;
 bool g_comboOpen = false;
 setup_menu::Action g_action{};
 constexpr std::array<setup_menu::Page, 3> kPages{{
-    {"ONE", [] { ImGui::Checkbox("first", &g_first); ImGui::Checkbox("second", &g_second); ImGui::SliderFloat("level", &g_level, 0, 1); }},
-    {"TWO", [] { ImGui::SliderFloat("level", &g_level, 0, 1); ImGui::Checkbox("second", &g_second);
-                if (ImGui::BeginCombo("choice", "x")) { g_comboOpen = true; ImGui::Selectable("x"); ImGui::EndCombo(); } }},
+    {"ONE", [] { setup_menu::Toggle("first", &g_first); setup_menu::Toggle("second", &g_second); setup_menu::Slider("level", &g_level, 0.0f, 1.0f, "%.2f"); }},
+    {"TWO", [] { setup_menu::Slider("level", &g_level, 0.0f, 1.0f, "%.2f"); setup_menu::Toggle("second", &g_second);
+                if (setup_menu::BeginChoice("choice", "x")) { g_comboOpen = true; ImGui::Selectable("x"); ImGui::EndCombo(); } }},
     {"THREE", [] { for (int i = 0; i < 60; ++i) ImGui::MenuItem("entry"); g_scroll = ImGui::GetScrollY(); }},
 }};
 int g_page = 0;
@@ -147,6 +147,60 @@ int main() {
     for (int i = 0; i < 20; ++i) Frame();
     Check(g_scroll > before, "the wheel scrolls the page");
     MoveMouse(-1, -1);
+
+    // The start menu: arrows, gamepad and mouse reach all three entries.
+    using setup_menu::StartAction;
+    StartAction started{};
+    const auto startFrames = [&](bool opened, int frames = 4) {
+        for (int i = 0; i < frames; ++i) {
+            ImGui::NewFrame();
+            {
+                const setup_menu::Theme theme;
+                if (const auto a = setup_menu::DrawStartMenu(opened && i == 0, 12); a != StartAction::None) started = a;
+            }
+            ImGui::Render();
+        }
+    };
+    const auto startPress = [&](ImGuiKey key) {
+        started = {};
+        io.AddKeyEvent(key, true); startFrames(false);
+        io.AddKeyEvent(key, false); startFrames(false);
+    };
+    for (const auto [up, down, use] : {std::array{ImGuiKey_UpArrow, ImGuiKey_DownArrow, ImGuiKey_Enter},
+                                       std::array{ImGuiKey_GamepadDpadUp, ImGuiKey_GamepadDpadDown, ImGuiKey_GamepadFaceDown}}) {
+        for (int i = 0; i < 3; ++i) { ImGui::NewFrame(); ImGui::Render(); }
+        started = {};
+        startFrames(true);
+        Check(started == StartAction::None, "the start menu waits");
+        startPress(use);
+        Check(started == StartAction::Play, "the first press plays");
+        startPress(down);
+        startPress(use);
+        Check(started == StartAction::Settings, "below it are the settings");
+        startPress(down);
+        startPress(use);
+        Check(started == StartAction::Quit, "and last quit");
+        startPress(up);
+        startPress(up);
+    }
+    int clicked = 0;
+    for (float y = 250; y < 470; y += 12) {
+        started = {};
+        io.AddMousePosEvent(427, y); startFrames(false);
+        io.AddMouseButtonEvent(0, true); startFrames(false);
+        io.AddMouseButtonEvent(0, false); startFrames(false);
+        clicked |= 1 << static_cast<int>(started);
+    }
+    Check((clicked & 0b1110) == 0b1110, "the mouse reaches all three");
+    MoveMouse(-1, -1);
+
+    // The mouse on a control of the page: the switch at the right end reacts like its name on the left.
+    Open(0);
+    for (const float x : {320.0f, 790.0f}) {
+        bool hit = false;
+        for (float y = 60; y < 200 && !hit; y += 8) { g_first = false; Click(x, y); hit = g_first; }
+        Check(hit, "a click on the name or the switch flips it");
+    }
 
     Check(std::strcmp(Tr("SOUND"), "SOUND") == 0, "English by default");
     SetMenuGerman(true);
