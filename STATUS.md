@@ -343,8 +343,17 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
     Nunchuk und Kreisen nur per Testhilfe eingeblendet (Speicher des Testlaufs beschrieben), dabei überlagerten sich mehrere Anzeigen durch die Testhilfe
   - Wechsel im laufenden Spiel: simuliertes Gamepad → echte Taste (XTest) → Gamepad, Titelbild wechselt jedes Mal mit
   - Offen: echtes Gamepad, PlayStation- und Nintendo-Beschriftung am Gerät, echte Wiimote (soll die Wii-Symbole behalten), Anzeigen auf dem Motorrad und in Duellen
-    im echten Ablauf, andere Sprachen als Englisch (nur Tabelle geprüft). Die Texte des Tutorials nennen weiter "A Button" und "Wii Remote".
+    im echten Ablauf, diese Bildanzeigen in anderen Sprachen als Englisch (nur Tabelle geprüft).
     "1" und "2" haben keine Belegung und behalten ihr Wii-Symbol
+- Texte passend zum Gerät, geprüft am 27.12.2026: Wo Tutorial und Hinweise "A Button", "Wii Remote" usw. sagen, steht jetzt das Symbol der belegten Taste
+  - `tools/make_text_prompts.py` erkennt die Zeichen jeder Schrift am Bild und findet so 293 Stellen in den Textpaketen `case*/idpac_*.dat` (vier Sprachen).
+    `text_prompts.inc` enthält nur Prüfsummen, Stellen und freie Plätze auf den Schriftbögen. `hle/text_prompts.cpp` ersetzt die Textsuche `80183F68`
+    und tauscht die Wörter gegen ein zusätzliches Zeichen, dessen Bild `prompts.cpp` auf den Schriftbogen legt
+  - Im Bild gesehen: "Press the …" und "swing the …" im Tutorial mit Tastatur/Maus und Gamepad, geänderte Belegung (J, LB), Umlegen auf K, während der Text
+    offen ist (Tastenerfassung des Menüs per Testbefehl `BIND=0` gestartet), Einstellung "wii" zeigt den Originaltext, Raumwechsel 104 → 103 → 104
+  - Französisch, Italienisch, Spanisch: je zwei Texte im Bild, indem eine Test-Disc die Tutorialdatei der Sprache unter dem englischen Namen hatte
+  - Offen: übrige Texte im Bild (nur ihre Fundstellen gelesen), Wechsel auf "wii" bei offenem Text (zeigt dann Ersatzsymbole), echtes Gamepad.
+    `idpac_ce00_fr/it` haben zwei Schriftbögen und bleiben, wie sie sind
 - Tonaussetzer, behoben am 27.12.2026: Zwischen Spiel und Tongerät lag kein Vorrat. Lief das Gerät minimal schneller als die Uhr, war die Warteschlange
   ständig leer, lief es langsamer, lief sie voll und Ton ging verloren. Jetzt hält `audio_queue_control.h` 60 ms Vorrat und regelt das Tempo um höchstens 0,5 % nach
   - Gemessen über 85 s (Logos, Menü, erstes Level) mit SDLs Datei-Ausgabe, je ein Lauf. Gerät etwa 0,3 % zu schnell: vorher 111 Mal leer, jetzt 1 Mal

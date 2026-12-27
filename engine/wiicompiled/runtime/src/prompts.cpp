@@ -19,8 +19,6 @@
 namespace Prompts {
 namespace {
 
-// The small A and B stand in menus; the big ones are fight controls, also on the page OPTIONS -> CONTROLS.
-enum class Slot : uint8_t { SmallA, SmallB, A, B, C, Z, Plus, Minus, Stick, Cross, CrossUpDown, CrossUp, Remote, Nunchuk };
 struct Sprite {
     uint64_t sheet;
     Slot slot;
@@ -28,6 +26,12 @@ struct Sprite {
 };
 constexpr Sprite kSprites[] = {
 #include "prompt_sprites.inc"
+};
+// Free places on the sheets of the text fonts.
+constexpr Sprite kTextCells[] = {
+#define TEXT_PROMPT_CELL(sheet, slot, x, y) {sheet, Slot::slot, x, y, kTextCell, kTextCell},
+#include "text_prompts.inc"
+#undef TEXT_PROMPT_CELL
 };
 
 constexpr std::array<const char*, 4> kStyleNames = {"auto", "gamepad", "keyboard", "wii"};
@@ -86,6 +90,20 @@ std::string Symbol(Slot slot, Controls::Device device) {
     return {};
 }
 
+// For a text that started with symbols and is still there when the Wii's names are wanted again, or if nothing is bound.
+std::string WiiSymbol(Slot slot) {
+    switch (slot) {
+    case Slot::A: return "pad:A";
+    case Slot::B: return "pad:B";
+    case Slot::C: return "pad:C";
+    case Slot::Z: return "pad:Z";
+    case Slot::Cross: return "pad:dp";
+    case Slot::CrossUp: return "pad:dpu";
+    case Slot::Nunchuk: return "key:NUN";
+    default: return "key:WII";
+    }
+}
+
 // Called by Aurora on the thread that records frames.
 uint32_t Patches(uint64_t hash, uint32_t factor, AuroraTexturePatch* patches, uint32_t capacity) {
     const bool counting = factor == 0;
@@ -105,6 +123,18 @@ uint32_t Patches(uint64_t hash, uint32_t factor, AuroraTexturePatch* patches, ui
         if (symbol.empty()) continue; // nothing bound: keep the game's own symbol
         pictures.push_back(DrawSymbol(symbol, sprite.width * static_cast<int>(factor), sprite.height * static_cast<int>(factor)));
         patches[count++] = {sprite.x, sprite.y, sprite.width, sprite.height, nullptr};
+    }
+    for (const Sprite& cell : kTextCells) {
+        if (cell.sheet != hash) continue;
+        if (!counting) {
+            if (count == capacity) break;
+            std::string symbol;
+            if (style != Style::Wii) symbol = Symbol(cell.slot, style == Style::Gamepad ? Controls::Device::Gamepad : Controls::Device::Keyboard);
+            if (symbol.empty()) symbol = WiiSymbol(cell.slot);
+            pictures.push_back(DrawSymbol(symbol, cell.width * static_cast<int>(factor), cell.height * static_cast<int>(factor)));
+            patches[count] = {cell.x, cell.y, cell.width, cell.height, nullptr};
+        }
+        ++count;
     }
     if (!counting) {
         for (uint32_t i = 0; i < count; ++i) patches[i].rgba = pictures[i].rgba.data();
@@ -131,6 +161,8 @@ void Choose(Style style) {
     RuntimeConfigFile::SetControl("prompts", kStyleNames[static_cast<size_t>(style)]);
     aurora_refresh_texture_patches();
 }
+
+bool TextsNameTheWii() { return Shown() == Style::Wii; }
 
 void Install() { aurora_set_texture_patch_callback(Patches); }
 

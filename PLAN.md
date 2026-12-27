@@ -107,7 +107,7 @@ Parallel sinnvoll: in Dolphin Bildrate, RSO-Adresse und Referenzbilder der EU-Ve
 - Kurz tippen und halten sind bei A verschiedene Aktionen (Schlag, Packen). Auch "FINISH!" bei Bossen verlangt Halten ab etwa 0,27 s:
   bei der Belegung berücksichtigen, zum Beispiel mit einem Hinweis oder einer eigenen Taste fürs Packen.
 - Einblendungen im Spiel zeigen die Tasten des Geräts, mit dem gerade gespielt wird: gebaut am 27.12.2026 (STATUS.md).
-  Offen: die Texte des Tutorials ("Press the A Button", "swing the Wii Remote") nennen weiter die Wii-Tasten.
+  Auch die Texte des Tutorials und der Hinweise zeigen die belegte Taste (Stand und offene Punkte in `STATUS.md`).
 
 ## 9. Android (Wunsch vom 27.12.2026, erst nach der PC-Version)
 

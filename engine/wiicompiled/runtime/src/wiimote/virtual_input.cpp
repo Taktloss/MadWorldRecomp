@@ -55,6 +55,7 @@ using namespace VirtualInputDetail;
 
 namespace {
 constexpr uint32_t kSetupPage = 0x10000; // above every room number
+constexpr uint32_t kBind = 0x18000;
 constexpr uint32_t kHostKey = 0x20000;
 
 void PushHostKey(SDL_Scancode code) {
@@ -99,6 +100,13 @@ VirtualInputSource::VirtualInputSource() {
         if (colon != std::string::npos && entry.compare(colon + 1, 6, "SETUP=") == 0) {
             const auto at = static_cast<uint64_t>(std::strtod(entry.c_str(), nullptr) * 1e6);
             m_script.push_back({at, UINT64_MAX, 0, kSetupPage + static_cast<uint32_t>(std::strtoul(entry.c_str() + colon + 7, nullptr, 10))});
+            continue;
+        }
+        // "BIND=0 ... KEY=J": the keyboard's first action gets the next key, as in the setup menu.
+        if (colon != std::string::npos && entry.compare(colon + 1, 5, "BIND=") == 0) {
+            const auto at = static_cast<uint64_t>(std::strtod(entry.c_str(), nullptr) * 1e6);
+            const auto action = std::strtoul(entry.c_str() + colon + 6, nullptr, 10);
+            if (action < Controls::kActions.size()) m_script.push_back({at, UINT64_MAX, 0, kBind + static_cast<uint32_t>(action)});
             continue;
         }
         if (colon != std::string::npos && entry.compare(colon + 1, 5, "ROOM=") == 0) {
@@ -205,7 +213,10 @@ uint32_t VirtualInputSource::PlayScript(uint64_t t) {
         if (press.room >= kHostKey && t >= press.startUs) {
             PushHostKey(static_cast<SDL_Scancode>(std::exchange(press.room, 0) - kHostKey));
         }
-        if (press.room >= kSetupPage && press.room < kHostKey && t >= press.startUs) {
+        if (press.room >= kBind && press.room < kHostKey && t >= press.startUs) {
+            Controls::StartCapture(Controls::Device::Keyboard, std::exchange(press.room, 0) - kBind);
+        }
+        if (press.room >= kSetupPage && press.room < kBind && t >= press.startUs) {
             settings_overlay::RequestSetupPage(static_cast<int>(std::exchange(press.room, 0) - kSetupPage));
         }
         if (press.room != 0 && press.room < kSetupPage && t >= press.startUs) DebugRooms::Request(std::exchange(press.room, 0));

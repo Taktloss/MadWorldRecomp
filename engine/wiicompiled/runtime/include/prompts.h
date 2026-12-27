@@ -11,6 +11,13 @@ enum class Style { Automatic, Gamepad, Keyboard, Wii };
 Style Chosen();
 void Choose(Style style);
 
+// The small A and B stand in menus; the big ones are fight controls, also on the page OPTIONS -> CONTROLS.
+enum class Slot : uint8_t { SmallA, SmallB, A, B, C, Z, Plus, Minus, Stick, Cross, CrossUpDown, CrossUp, Remote, Nunchuk };
+
+// In texts a symbol takes the place of the button's name, see hle/text_prompts.cpp. Its size on the font's sheet:
+constexpr uint16_t kTextCell = 28;
+bool TextsNameTheWii(); // as on the disc
+
 // Before the first texture is loaded.
 void Install();
 
