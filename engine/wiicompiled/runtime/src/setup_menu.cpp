@@ -75,7 +75,10 @@ void DrawBackdrop(ImDrawList* list, ImVec2 pos, ImVec2 size, float logoY = 0.195
 // One line of the section list. Returns true when it was activated; "focused" reports the cursor.
 bool Entry(const char* title, bool selected, ImVec2 size, bool& focused) {
     const ImVec2 at = ImGui::GetCursorScreenPos();
+    // The slanted frame below is the cursor; ImGui would add a square one around it.
+    ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS);
     const bool pressed = ImGui::InvisibleButton(title, size, ImGuiButtonFlags_EnableNav);
+    ImGui::PopStyleColor();
     const bool hovered = ImGui::IsItemHovered();
     focused = ImGui::IsItemFocused();
     ImDrawList* list = ImGui::GetWindowDrawList();

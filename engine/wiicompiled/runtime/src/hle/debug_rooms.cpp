@@ -47,6 +47,18 @@ std::optional<std::array<float, 3>> g_move;
 bool g_endingTutorial = false; // main loop only
 uint32_t g_bossRoom = 0;       // main loop only, room whose gate the player waits for
 
+// Goes from 0 through 1 to 3 and back to 0 while the game starts up (notices, logos, title being built). Until then
+// the main loop calls the room a second time per step (80200638), even right after a change has deleted it, and
+// before the first step the level's module would land at another address: a jump would crash either way.
+bool StartedUp() {
+    constexpr uint32_t kStartStep = 0x806A1798u;
+    static bool begun = false, done = false; // main loop only
+    const uint32_t step = Memory::Read32(kStartStep);
+    begun |= step != 0;
+    done |= begun && step == 0;
+    return done;
+}
+
 template <typename Match> uint32_t FindTask(Match match) {
     const uint32_t room = Memory::Read32(kRoomObject);
     uint32_t task = room != 0 ? Memory::Read32(room + kFirstTask) : 0;
@@ -170,12 +182,13 @@ void Move(float x, float y, float z) {
 }
 
 void Service(CpuContext* cpu) {
+    const bool startedUp = StartedUp();
     if (Memory::Read32(kGameState) != 1) return;
     if (g_bossRoom != 0) GoToBoss(cpu);
     MovePlayer(cpu);
     if (g_request.load() == 0 && !g_endingTutorial) return;
     if (g_endingTutorial) CloseLesson(cpu);
-    if (g_request.load() == 0) return;
+    if (g_request.load() == 0 || !startedUp) return;
     const uint32_t id = g_request.exchange(0);
     if (id == kEndTutorial) {
         g_endingTutorial = Current() == kTutorialRoom && FindTutorial() != 0;
