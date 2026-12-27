@@ -1893,6 +1893,12 @@ void DrawPictureSettings() {
     ImGui::TextDisabled("Only acts while the resolution above is lower than the window.");
     if (ImGui::SliderFloat("Sharpening", &g_sharpness, 0.0f, 1.0f, "%.2f")) ApplyPictureFilter();
     if (ImGui::IsItemDeactivatedAfterEdit()) RuntimeConfigFile::SetSharpness(g_sharpness);
+    if (bool soft = !g_disableCopyFilter; ImGui::Checkbox("Soft picture like on the Wii", &soft)) {
+        g_disableCopyFilter = !soft;
+        RuntimeConfigFile::SetDisableCopyFilter(g_disableCopyFilter);
+        aurora_set_disable_copy_filter(g_disableCopyFilter);
+    }
+    ImGui::TextDisabled("The Wii blends lines against flicker on old TVs. Off is sharper.");
     ImGui::Separator();
 }
 

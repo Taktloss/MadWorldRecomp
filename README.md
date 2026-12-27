@@ -24,6 +24,7 @@ Native PC-Version von **MadWorld** (Wii, 2009) per statischer Rekompilierung: De
 | Alle 15 Level der fünf Gebiete, vom Highway bis zum Champion | in Tests bis zum Ende gespielt, **mit Testhilfen** |
 | Schlussszenen und Abspann | laufen bis zurück zum Titelbild |
 | Tempo | 30 Bilder pro Sekunde wie im Original, an einzelnen Stellen gemessen |
+| Bild | bis 4x Auflösung, SMAA, FSR 1, Flimmerfilter der Wii abschaltbar; HD-Texturen im Versuch |
 | Steuerung | Gamepad (zwei Belegungen), Tastatur mit Maus, frei belegbar; echtes Gamepad und echte Wiimote noch ungeprüft |
 | Ton | noch nicht geprüft |
 | Windows und macOS | noch ungetestet |

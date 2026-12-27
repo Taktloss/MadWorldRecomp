@@ -21,6 +21,7 @@ Auftrag: `MadWorld-Recomp-Prompt.md`. Stand: `STATUS.md`. Reihenfolge: `PLAN.md`
 - `tools/`: eigene Werkzeuge
 - `README.md`, `docs/bilder/`: Projektseite mit eigenen Bildschirmfotos (nur JPEG bis 250 kB, sonst lehnt `check_repo.py` ab)
 - `patches/aurora/`: eigene Änderungen an Aurora; `tools/patch_aurora.sh` wendet sie vor jedem Bau an. `ref/` selbst kommt nie ins Repo
+- Aurora wird aus `ref/aurora-wiicompiled` gebaut; `ref/aurora` ist nur zum Vergleich da und weicht ab
 - `ref/`, `work/`: nur lokal (fremde Repos, Disc-Inhalt, Ausgaben)
 
 ## Befehle
@@ -56,6 +57,7 @@ python3 tools/make_shader_seed.py ZIEL.db QUELLE.db …   # Shader-Startliste au
 WIICOMPILED_INPUT_SCRIPT="26:PAD=a 98:PAD=-righty/0.1"   # Gamepad, das es nur im Spiel gibt (SDL-Namen, Dauer)
 WIICOMPILED_INPUT_TRACE=1                            # protokolliert, welche Tasten beim Spiel ankommen, und ob Menü oder Kampf
 WIICOMPILED_AUDIO_TRACE=1                            # meldet jede leere Ton-Warteschlange; Aufnahme auswerten: tools/check_audio.py
+python3 tools/make_hd_textures.py AUSGABE/texture_dumps ZIEL   # Texturen vergrößern; ausgeben mit texture_replacements und texture_dumps = true in [video]
 tools/test_setup_menu.sh                             # Setup-Menü mit Pfeiltasten und Steuerkreuz bedienen, ohne Spiel
 tools/build_and_photo.sh 5 9                         # bauen, starten, Bilder und gefiltertes Protokoll
 tools/stack.sh [Sekunden]                            # Aufrufketten des laufenden Programms: work/run/stack.txt

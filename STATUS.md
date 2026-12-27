@@ -268,6 +268,15 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
 - Nicht unterstützt: `bso`/`bns` (der Übersetzer überspringt solche Funktionen mit Meldung). MadWorld nutzt sie nicht
 - Sieben Testdateien des Übersetzers sind wie im Original ausgeschlossen (`Translator.Tests.csproj`), darunter
   `PpcRuntimeHelperTests.cs`, dessen Testgerüst nicht mehr zur Laufzeit passt
+- Schärferes Bild, geprüft am 27.12.2026: MadWorld kopiert sein fertiges Bild als Textur, dabei mischte der Flimmerfilter der Wii Nachbarzeilen hinein.
+  Bei höherer Auflösung entstanden daraus Geisterlinien an waagerechten Kanten. Auroras Schalter galt nur für `GXCopyDisp`, jetzt auch für Texturkopien
+  (`patches/aurora/0003`). Standard ist scharf, das Wii-Bild gibt es unter GRAPHICS mit "Soft picture like on the Wii". Verglichen im Tutorial in 1440p
+  bei 4x, dazu Asian Town in 1x angesehen. Nicht geprüft: übrige Level, Videos, Effekte, die den Filter brauchen könnten
+- HD-Texturen, Versuch am 27.12.2026: Texturtausch läuft (`texture_replacements` in der Config, Dateinamen wie bei Dolphin, nur beim Start gelesen)
+  - `tools/make_hd_textures.py` vergrößert ausgegebene Texturen vierfach (höchstens 2048) und zieht harte Kanten nach, ohne KI
+  - Gemessen: GPU 3,40 gegen 3,43 ms je Bild (Asian Town), Grafikspeicher 1086 gegen 1788 MB, RAM 519 gegen 675 MB (Tutorial)
+  - Nutzen vor allem aus der Nähe. 100 bis 130 Texturen und 0,8 bis 1 GB je Level
+  - Nur für Tutorial und Asian Town erzeugt, im normalen Spiel aus. Offen: beim Laden im Spiel selbst vergrößern statt Dateien; Ruckeln beim Laden nicht gemessen
 - Steuerung, geprüft am 27.12.2026: zwei Gamepad-Belegungen ("As shown" und "Modern"), Tastatur mit Maus, jede Taste unter CONTROLS änderbar
   (`control_logic.h` Regeln mit Tests, `controls.cpp` Geräte und `[controls]` in der Config). Die frühere Seite stellte nur den GameCube-Controller
   von Mario Kart Wii ein und wirkte in MadWorld nicht
@@ -288,7 +297,7 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
   - Berichtigung: Die frühere Angabe "67 Lücken im Abspann" war mit falscher Abtastrate (32000 statt 44100 Hz) und zu grober Schwelle gerechnet
   - Titelbild still: gehört so. Dolphin gibt nach den Logos ebenfalls 45 s lang keinen Ton aus, auch nicht nach A. Das Spielstand-Menü ist nicht einzeln verglichen
 - Aus dem Setup-Menü entfernt, weil ohne Wirkung in MadWorld: "Disable bloom" (hing an einer Funktion von Mario Kart Wii) und
-  "Disable copy filter" (Logo am Titelbild Punkt für Punkt gleich)
+  "Disable copy filter" (Logo am Titelbild Punkt für Punkt gleich). Letzteres kam am 27.12.2026 repariert zurück, siehe "Schärferes Bild"
 - Logo-Videos: Ton und Gleichlauf mit dem Bild nicht geprüft. `movie/mw_arcade.thp` wurde noch nicht gesehen
 - `80372A44` (`GXGetCullMode`, Aufrufer `802CF7A4`) läuft übersetzt und liest einen Wert, den die Laufzeit nicht pflegt
 - `/dev/es` Befehl 27 fehlt in der Laufzeit, das Spiel ruft ihn einmal beim Start auf; laut [WiiBrew](https://wiibrew.org/wiki//dev/es)
