@@ -220,9 +220,8 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
     input.remote.z += swing.z;
 
     const bool shake = (controls & kNunchukShake) != 0;
-    if (shake && nowUs - m_shakeUs >= SwingQueue::kStrokeUs) m_shakeUs = nowUs; // repeats while held
-    const float nunchuk = m_shakeUs != 0 ? SwingQueue::Stroke(nowUs - m_shakeUs) : 0.0f;
-    input.nunchuk.y += nunchuk;
+    const Vec3 nunchuk = m_shake.Update(shake, Vec3{0, 0, 1}, nowUs); // repeats while held
+    input.nunchuk.z += nunchuk.z; // up and down, the direction the game asks for in a clash
 
     // The motor runs for the given time only, so renew it while the game keeps it on.
     const bool wanted = rumble && PAD_HLE_RumbleEnabled();

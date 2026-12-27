@@ -170,14 +170,32 @@
   - Kojack per Direktsprung (`ROOM=404`): herangefahren (2,2 m), A 0,6 s gehalten, beim ersten Mal ausgelöst, "WINNER".
     Vorher hielt das Testprogramm A nur selten und maß den Abstand vermutlich zum eigenen Motorrad
   - Nicht mit einer echten Wii verglichen
-- Noch ungespielte Level laut Raumtabelle des Spiels: 0x501, 0x502, 0x503
+- "The Strip" (Casino Land, Raum 0x501), geprüft am 27.12.2026: kein Boss. Ab 2.500.000 Punkten öffnet das Haupttor des Towers,
+  hindurchgehen beendet das Level (Tabelle, Karte). Testhilfen: Punkte gesetzt, Jack vor das Tor gestellt, Leben aufgefüllt.
+  "Man Darts II" lief von Einführung bis Ergebnis durch, mit 0 Punkten. Nach Neustart ist "The Tower" auf der Karte wählbar
+- "The Tower" (Raum 0x502), geprüft am 27.12.2026: vier Stockwerke mit Kämpfen bis zum Ende, geht direkt ins Finale über.
+  Testhilfen: Gegner geschwächt, Leben aufgefüllt; Punkte nicht gesetzt (792.650)
+- Finale "Sky Stadium" (Raum 0x503, Champion Black Baron, `em0623`), geprüft am 27.12.2026 per Direktsprung:
+  - Champion besiegt: Schüttel-Duell, "FINISH!", Schlussszene an der Dartscheibe, "WINNER", Ranking 1.
+    Testhilfen: Baron auf 2 Leben gesetzt, Jacks Leben aufgefüllt. Das Duell selbst wurde ohne Eingriff gewonnen
+  - Regeln des Duells aus dem Spielcode (`8029D310`): Auftakt mit beiden Händen (Leiste `+0x1248`), vier Einzelschläge mit je eigenem Schwung,
+    einer mit beiden Händen (zählt erst ab Bild 55), nochmal schütteln, letzter Schwung. Danach A halten
+  - Gefundener Fehler bei uns, behoben: Die virtuelle Fernbedienung schüttelte zu schwach (zusammen etwa 2,5, nötig über 3,25), der Auftakt
+    war damit nicht zu gewinnen. Gemessen wird die Kraft, nicht das Tempo, und jede Achse ist gekappt (3,4 g und 2,1 g). Schwünge ohne Pause sind jetzt
+    doppelt so stark und gehen im Bogen, der Nunchuk schüttelt auf und ab statt vor und zurück (`virtual_swing.h`, 5 Tests).
+    Frühere Bosse sind damit nicht noch einmal gespielt; mit Tastatur, Gamepad oder echter Wiimote von Hand nicht geprüft
+  - Offen: Wird der betäubte Baron (Leben 1) angegriffen statt A zu halten, stand sein Leben danach auf 1689, er blieb betäubt und
+    der Kampf ging bis zum Ende des Laufs nicht weiter. Einmal beobachtet; ob das im Original auch so ist, ist nicht geklärt
+  - Nach dem Schlussangriff wartet die Szene an der Dartscheibe auf einen Schwung von rechts nach links; danach "WINNER" und Schlussszenen
+- Abspann (Raum 0xE03), geprüft am 27.12.2026 per Direktsprung: Motorradfahrt mit den Namen auf Leuchttafeln, 220 Spielsekunden ohne Absturz.
+  Offen: Übergang vom Sieg in den Abspann, was danach kommt und ob gespeichert wird. FPS-Anzeige im Vorspulen 20 bis 31, normales Tempo nicht gemessen
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
   - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Bosskampf von dort aus noch nicht gestartet
   - Offen: Klick auf den Menüeintrag selbst; Räume ohne solches Tor (reine Bosskämpfe) warten bis zum Verlassen des Levels
 - Tutorial von Hand geprüft bis zum Reifenwurf; Rest (Reifen über Gegner, Schild, Stacheln, Kombo) offen
 - Schwünge der virtuellen Fernbedienung: Ein Schwung, der während eines laufenden kam, ging verloren. Jetzt folgt er direkt danach
-  (`virtual_swing.h`, 4 Tests). Die Duelle verlangen schnelles Schütteln von Fernbedienung und Nunchuk; davor gewann das Testprogramm sie nur manchmal,
+  (`virtual_swing.h`). Die Duelle verlangen schnelles Schütteln von Fernbedienung und Nunchuk; davor gewann das Testprogramm sie nur manchmal,
   ob die Änderung die Quote verbessert, ist nicht gemessen
 - Highway (106) in normalem Tempo: 30 FPS in 8 Bildern über 50 s. Die 24 FPS im Vorlauf kamen vom vierfachen Vorspulen
   Ob die Level durchspielbar sind, ist offen

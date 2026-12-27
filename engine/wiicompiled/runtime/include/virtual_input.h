@@ -26,9 +26,9 @@ private:
     SDL_Gamepad* Pad(uint64_t nowUs);
 
     std::vector<Press> m_script;
-    uint64_t m_startUs = 0, m_nextPadSearchUs = 0, m_shakeUs = 0, m_nextRumbleUs = 0;
+    uint64_t m_startUs = 0, m_nextPadSearchUs = 0, m_nextRumbleUs = 0;
     uint32_t m_pad = 0;
-    SwingQueue m_swing;
+    SwingQueue m_swing, m_shake;
     bool m_swingHeld = false, m_flicked = false, m_rumble = false;
 };
 

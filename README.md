@@ -11,7 +11,7 @@ Native PC-Version von **MadWorld** (Wii, 2009) per statischer Rekompilierung: De
 | ![Kampf gegen Little Eddie](docs/bilder/little_eddie.jpg) Little Eddie, der erste Boss | ![Gebietskarte](docs/bilder/karte.jpg) Gebietsauswahl auf der Karte |
 | ![Samurai-Halle](docs/bilder/samurai_halle.jpg) Samurai-Halle im Bistro | ![Shogun auf dem Dach](docs/bilder/shogun.jpg) Der Shogun auf dem Dach |
 | ![Schlusskampf gegen die Shamans](docs/bilder/shamans.jpg) Schluss mit den Shamans | ![Schlusskampf gegen Frank](docs/bilder/frank.jpg) Frank: Fernbedienung im Kreis drehen |
-| ![Elise in der Kirche](docs/bilder/elise.jpg) Elise in der Kirche | ![WINNER-Tafel](docs/bilder/winner.jpg) Geschafft |
+| ![Elise in der Kirche](docs/bilder/elise.jpg) Elise in der Kirche | ![WINNER-Tafel nach dem Champion](docs/bilder/champion.jpg) Champion besiegt, Platz 1 |
 
 *Alle Bilder stammen aus eigenen Testläufen der PC-Version unter Linux.*
 
@@ -20,8 +20,7 @@ Native PC-Version von **MadWorld** (Wii, 2009) per statischer Rekompilierung: De
 | Bereich | Stand |
 |---|---|
 | Start, Logo-Videos, Menü, Speichern und Laden | läuft |
-| Varrigan City, Asian Town, Mad Castle und Area 66 (12 Level) | in Tests bis zum Boss-Sieg gespielt, **mit Testhilfen** |
-| Casino Land, das letzte Gebiet (3 Level) | noch offen |
+| Alle 15 Level der fünf Gebiete, vom Highway bis zum Champion | in Tests bis zum Ende gespielt, **mit Testhilfen** |
 | Tempo | 30 Bilder pro Sekunde wie im Original, an einzelnen Stellen gemessen |
 | Steuerung | virtuelle Wii-Fernbedienung; Gamepad und echte Wiimote noch ungeprüft |
 | Ton | noch nicht geprüft |

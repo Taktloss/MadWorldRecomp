@@ -30,7 +30,7 @@ mkdir -p "$HEIM/nand"
 # Absturzberichte enthalten den Spielspeicher (je etwa 150 MB): nur die letzten vier behalten
 ls -1dt "$D"/Logs/base_* 2>/dev/null | tail -n +5 | xargs -r -d '\n' rm -rf --
 export XDG_DATA_HOME=$HEIM
-EXE=$(find work/build-game -maxdepth 2 -type f -name WiiCompiled -perm -u+x | head -1)
+EXE=${EXE:-$(find work/build-game -maxdepth 2 -type f -name WiiCompiled -perm -u+x | head -1)}
 [ -n "$EXE" ] || { echo "Programm fehlt, zuerst tools/build_game.sh"; exit 1; }
 if [ "${1:-}" = foto ]; then
   shift

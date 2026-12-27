@@ -6,17 +6,20 @@ QUELLE = r"""
 #include <cstdio>
 #include <cstdlib>
 using Wiimote::SwingQueue; using Wiimote::Vec3;
+float Kraft(Vec3 a, float limit) { const auto cut = [&](float v) { return std::fmin(limit, std::fmax(-limit, v)); };
+    return std::fabs(std::hypot(cut(a.y), cut(1 + a.z)) - 1); }
 // argv: Abstand der Tastendruecke in ms, Anzahl. Zaehlt die Schwuenge (Vorzeichenwechsel von plus nach minus).
 int main(int, char** v) {
-    const int gap = std::atoi(v[1]), count = std::atoi(v[2]); SwingQueue swing; int strokes = 0, last = 0;
+    const int gap = std::atoi(v[1]), count = std::atoi(v[2]); SwingQueue swing; int strokes = 0, last = 0, n = 0; double sum = 0;
     for (int ms = 1; ms < gap * count + 2000; ms += 5) {
         const bool pressed = (ms - 1) % gap < 5 && (ms - 1) / gap < count;
-        const float g = swing.Update(pressed, Vec3{0, 0, 1}, static_cast<uint64_t>(ms) * 1000).z;
+        const Vec3 a = swing.Update(pressed, Vec3{0, 0, 1}, static_cast<uint64_t>(ms) * 1000); const float g = a.z;
+        if (ms > 500 && ms < gap * count) { sum += Kraft(a, 3.4f) + Kraft(a, 2.1f); ++n; }   // wie das Spiel misst: Fernbedienung und Nunchuk
         const int sign = g > 0.5f ? 1 : g < -0.5f ? -1 : 0;
         if (sign < 0 && last > 0) ++strokes;
         if (sign != 0) last = sign;
     }
-    std::printf("%d", strokes);
+    if (v[3]) std::printf("%f", sum / n); else std::printf("%d", strokes);
 }
 """
 class Schwuenge(unittest.TestCase):
@@ -32,4 +35,6 @@ class Schwuenge(unittest.TestCase):
     def test_schnell(self): self.assertEqual(self.zahl(200, 2), 2)       # der zweite Druck faellt in den ersten Schwung
     def test_haemmern(self): self.assertGreaterEqual(self.zahl(150, 20), 11)   # 3 s lang ohne Luecke, danach Schluss
     def test_hoert_auf(self): self.assertLessEqual(self.zahl(150, 20), 13)
+    def test_kraft(self):   # Kraeftemessen: beide Haende zusammen ueber 3,25, mit etwas Luft
+        self.assertGreater(float(subprocess.check_output([self.exe, "150", "30", "kraft"])), 3.8)
 if __name__ == "__main__": unittest.main()
