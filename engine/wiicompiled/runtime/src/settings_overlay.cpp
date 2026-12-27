@@ -1,5 +1,6 @@
 #include "settings_overlay.h"
 #include "settings_scale.h"
+#include "present_filter.h"
 #include "setup_menu.h"
 #include "gx_worker.h"
 #include "audio_backend.h"
@@ -130,6 +131,9 @@ int g_displayMode = [] {
 }();
 bool g_skipUnreadyPipelines = RuntimeConfigFile::SkipUnreadyPipelines(true);
 bool g_precompileShaders = RuntimeConfigFile::PrecompileShaders(true);
+bool g_smaa = RuntimeConfigFile::Get().smaa.value_or(false);
+bool g_fsr1 = RuntimeConfigFile::Get().fsr1.value_or(false);
+float g_sharpness = RuntimeConfigFile::Get().sharpness.value_or(0.0f);
 bool g_vsync = RuntimeConfigFile::Vsync();
 bool g_disableCopyFilter = RuntimeConfigFile::DisableCopyFilter(true);
 bool g_showFps = RuntimeConfigFile::ShowFps(true);
@@ -1867,6 +1871,23 @@ void DrawRestartPrompt() {
     ImGui::EndPopup();
 }
 
+void ApplyPictureFilter() { present_filter::Set({g_smaa, g_fsr1, g_sharpness}); }
+
+void DrawPictureSettings() {
+    if (ImGui::Checkbox("SMAA edge smoothing", &g_smaa)) {
+        RuntimeConfigFile::SetSmaa(g_smaa);
+        ApplyPictureFilter();
+    }
+    if (ImGui::Checkbox("FSR 1 upscaling", &g_fsr1)) {
+        RuntimeConfigFile::SetFsr1(g_fsr1);
+        ApplyPictureFilter();
+    }
+    ImGui::TextDisabled("Only acts while the resolution above is lower than the window.");
+    if (ImGui::SliderFloat("Sharpening", &g_sharpness, 0.0f, 1.0f, "%.2f")) ApplyPictureFilter();
+    if (ImGui::IsItemDeactivatedAfterEdit()) RuntimeConfigFile::SetSharpness(g_sharpness);
+    ImGui::Separator();
+}
+
 void DrawResolutionSetting() {
     const auto current = std::find_if(kResolutions.begin(), kResolutions.end(), [](const ResolutionItem& item) {
         return std::fabs(item.scale - g_resolutionScale) < 0.001f;
@@ -1906,7 +1927,7 @@ void DrawDebugSettings() {
 }
 
 constexpr std::array<setup_menu::Page, 4> kSetupPages{{
-    {"GRAPHICS", [] { DrawResolutionSetting(); DrawGraphicsSettings(); }},
+    {"GRAPHICS", [] { DrawResolutionSetting(); DrawPictureSettings(); DrawGraphicsSettings(); }},
     // The rebind prompt belongs to the page that opens it, so the page stays behind it.
     {"SOUND", [] { DrawAudioSettings(); DrawRebindPrompt(); }},
     {"CONTROLS", [] { DrawControllerSettings(); DrawRebindPrompt(); }},
@@ -2038,6 +2059,7 @@ void InitializeRuntimeSettings() noexcept {
     aurora_set_frame_interpolation_fps(targetFps);
     aurora_set_display_mode(static_cast<AuroraDisplayMode>(g_displayMode));
     g_displayMode = static_cast<int>(aurora_get_display_mode());
+    ApplyPictureFilter();
     aurora_set_disable_copy_filter(g_disableCopyFilter);
     aurora_set_skip_unready_pipelines(g_skipUnreadyPipelines);
     VI_HLE_SetLateTickStart(g_lateTickStart);

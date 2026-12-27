@@ -202,6 +202,19 @@
     Sie enthält nur Grafikzustände. Shader, die in den Läufen nie vorkamen, werden weiter beim Spielen gebaut
   - Gemessen: 3,3 bis 8,8 s mit leeren Speichern (auch Mesa), je nach Last des Rechners, 1,2 s beim zweiten Start
   - Nicht geprüft: ob dadurch Ruckler im Level messbar weniger werden. Testläufe mit `foto` warten nicht (`WIICOMPILED_PRECOMPILE=1` schaltet es ein)
+- Setup-Menü, behoben am 27.12.2026: "Rechts" kam nur in die Seite, wenn zufällig ein Schalter auf gleicher Höhe lag. Jetzt geht es immer hinein,
+  "Links" zurück (`tools/test_setup_menu.sh`, im Spiel mit der Tastatur geprüft; echtes Gamepad nicht)
+- Bildfilter zwischen fertigem Spielbild und Fenster (`runtime/src/present_filter.cpp`, Anschluss in `patches/aurora/0002-…`), geprüft am 27.12.2026
+  im ersten Level bei 1280×720 mit Bildvergleich. Schalter unter GRAPHICS, sofort wirksam: `smaa`, `fsr1`, `sharpness` (alle sonst aus)
+  - Beim Verkleinern (Auflösung höher als das Fenster) zählt jetzt immer jeder Bildpunkt mit, vorher nur vier
+  - Zeit der Grafikkarte je Spielbild (RX 9070 XT, `drm-engine-gfx`, je ein Lauf): 1x 0,47 ms, 1x mit SMAA, FSR 1 und Schärfen 0,57 ms,
+    4x mit SMAA 3,42 ms. Am glattesten sah 4x mit SMAA aus
+  - Wieder ausgebaut, weil ohne Nutzen: FXAA (matschig, kaum billiger als SMAA), anisotrope Filterung 16x (in dieser Szene kein sichtbarer
+    Unterschied), MSAA (Absturz: Aurora kann die Tiefe nicht aus einem MSAA-Bild kopieren, das Spiel tut das aber)
+  - FSR 1 ist nicht gegen AMDs Original verglichen, nur nach Augenschein. Nicht geprüft: andere Level, Fenster größer als 720p, Zwischenbilder dazu
+  - TAA und FSR 2.2, nur am Code beurteilt, nicht ausprobiert: Die Zwischenbilder kennen alte und neue Lage vieler Objekte, daraus ließen sich
+    Bewegungsdaten machen. Dafür bräuchte jeder Spiel-Shader einen zweiten Ausgang. Regen, Partikel und HUD hätten keine Bewegungsdaten, und das
+    nötige Wackeln der Kamera träfe auch die Tiefenkopie für den Schwarz-Weiß-Look. Vermutung: viel Aufwand, Schlieren wahrscheinlich
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
   - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Bosskampf von dort aus noch nicht gestartet

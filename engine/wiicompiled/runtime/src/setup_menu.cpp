@@ -6,6 +6,7 @@
 
 #include <aurora/imgui.h>
 #include <imgui.h>
+#include <imgui_internal.h>
 
 #include <algorithm>
 #include <cmath>
@@ -171,12 +172,13 @@ Action Draw(std::span<const Page> pages, int& page, bool justOpened) {
     const ImVec2 entry{size.x * 0.225f, (bottom - top) / static_cast<float>(count + 2)};
     const auto place = [&](int row) { ImGui::SetCursorPos({margin * 0.6f, top + entry.y * static_cast<float>(row)}); };
     const ImVec2 line{entry.x, entry.y * 0.88f};
-    bool focused = false;
+    bool focused = false, enter = false;
     place(0);
     if (Entry("RESUME", false, line, focused)) action = Action::Close;
     for (int i = 0; i < count; ++i) {
         place(i + 1);
         if (Entry(pages[static_cast<size_t>(i)].title, i == page, line, focused) || (focused && ImGui::GetIO().NavVisible)) page = i;
+        enter |= focused && (ImGui::IsKeyPressed(ImGuiKey_RightArrow, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadRight, false));
         if (justOpened && i == page) ImGui::SetKeyboardFocusHere(-1);
     }
     place(count + 1);
@@ -185,7 +187,19 @@ Action Draw(std::span<const Page> pages, int& page, bool justOpened) {
     const float left = margin * 0.6f + entry.x + margin * 0.5f;
     ImGui::SetCursorPos({left, top});
     ImGui::PushID(page);
-    if (ImGui::BeginChild("page", {size.x - left - margin, bottom - top}, ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened)) {
+    if (ImGui::BeginChild("page", {size.x - left - margin, bottom - top}, ImGuiChildFlags_Borders)) {
+        // Right enters the page and left returns, whatever the rows' heights: ImGui's own search only
+        // finds settings that happen to be level with the list entry.
+        ImGuiWindow* child = ImGui::GetCurrentWindow();
+        if (enter) {
+            ImGui::FocusWindow(child);
+            ImGui::NavInitWindow(child, true);
+            ImGui::SetNavCursorVisible(true);
+        } else if (ImGui::IsWindowFocused() && !ImGui::IsAnyItemActive() &&
+                   (ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadLeft, false))) {
+            ImGui::NavMoveRequestCancel();
+            ImGui::FocusWindow(child->ParentWindow);
+        }
         ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * 0.42f);
         ImGui::PushTextWrapPos(0.0f);
         pages[static_cast<size_t>(page)].draw();

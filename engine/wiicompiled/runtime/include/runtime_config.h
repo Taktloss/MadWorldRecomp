@@ -51,6 +51,9 @@ struct RuntimeUserConfig {
     std::optional<bool> metalFxSpatialUpscaling;
     std::optional<bool> skipUnreadyPipelines;
     std::optional<bool> precompileShaders;
+    std::optional<bool> smaa;
+    std::optional<bool> fsr1;
+    std::optional<float> sharpness;
     std::optional<bool> vsync;
     std::optional<bool> gxWorker;
     std::optional<bool> disableCopyFilter;
@@ -492,6 +495,11 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
         FindConfigValue<bool>(document, "video", "metalfx_spatial_upscaling");
     config.skipUnreadyPipelines = FindConfigValue<bool>(document, "video", "skip_unready_pipelines");
     config.precompileShaders = FindConfigValue<bool>(document, "video", "precompile_shaders");
+    config.smaa = FindConfigValue<bool>(document, "video", "smaa");
+    config.fsr1 = FindConfigValue<bool>(document, "video", "fsr1");
+    if (auto value = FindConfigFloat(document, "video", "sharpness"); value && *value >= 0.0f && *value <= 1.0f) {
+        config.sharpness = *value;
+    }
     config.vsync = FindConfigValue<bool>(document, "video", "vsync");
     config.gxWorker = FindConfigValue<bool>(document, "video", "gx_worker");
     config.disableCopyFilter = FindConfigValue<bool>(document, "video", "disable_copy_filter");
@@ -761,6 +769,23 @@ inline bool SetGraphicsApi(std::string value) {
 inline bool SetSkipUnreadyPipelines(bool value) {
     Mutable().skipUnreadyPipelines = value;
     return WriteSetting("video", "skip_unready_pipelines", value ? "true" : "false");
+}
+
+inline bool SetSmaa(bool value) {
+    Mutable().smaa = value;
+    return WriteSetting("video", "smaa", value ? "true" : "false");
+}
+
+inline bool SetFsr1(bool value) {
+    Mutable().fsr1 = value;
+    return WriteSetting("video", "fsr1", value ? "true" : "false");
+}
+
+inline bool SetSharpness(float value) {
+    Mutable().sharpness = value;
+    std::ostringstream formatted;
+    formatted << value;
+    return WriteSetting("video", "sharpness", formatted.str());
 }
 
 inline bool SetPrecompileShaders(bool value) {
