@@ -131,6 +131,13 @@
   - Boss "The Shamans" (weißer Werwolf mit Rudel) besiegt, Schlusskampf mit Motorrad, "WINNER", Ranking 49, gespeichert. Testhilfen: Punkte gesetzt,
     Jack ans Boss-Tor gesetzt, Jacks Leben aufgefüllt, Boss und Rudel geschwächt. Sieg gegen den ungeschwächten Boss: offen
   - Freischaltung geprüft: Nach Neustart startet die Szene vor "The Dungeon" (Boss Frank, 2.650.000 Punkte) über die Karte; Level selbst noch offen
+- "The Dungeon" (Mad Castle, Raum 0x302), geprüft am 27.12.2026:
+  - Normal gespielt (Jacks Leben aufgefüllt): Gegner und Wertung (0 bis 109.500 Punkte) laufen
+  - Boss Frank besiegt: Schlusskampf mit gedrehter Fernbedienung, "WINNER", Ranking 36, gespeichert. Testhilfen: Punkte gesetzt, Jack ans Boss-Tor
+    gesetzt, Jacks Leben aufgefüllt, Franks Leben mehrmals auf 2 gesetzt
+  - Frank lädt sich im Kampf wieder auf (2 bis über 500 Leben); passt zum Spieltext "in a rechargeable package", also vermutlich gewollt
+  - Mit vollem Leben nur angespielt (2500 bis 2170 in etwa 450 Spielsekunden), Sieg offen
+  - Freischaltung geprüft: Nach Neustart starten Szene und Vorstellung von "Sanctuary" (Boss Elise, Ranking 18) über die Karte
 - Debug-Sprung "Go to the boss" (F10 → Debug, im Tastenplan `BOSS`), geprüft am 27.12.2026 über den Tastenplan:
   - Raum 0x201: Punkte 2.000.000 gesetzt, Tor erkannt, Jack steht am Gong; nach A und YES beginnt Rinrins Auftritt
   - Raum 0x301 "Courtyard" (Boss "The Shamans", 2.500.000 Punkte): Tor erkannt, Jack davorgestellt; Bosskampf von dort aus noch nicht gestartet
