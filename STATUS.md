@@ -97,7 +97,7 @@
 - "Downtown" (Raum 0x105), geprüft am 26.12.2026. Testhilfen: Sprung ins Level, Punkte auf 1.750.000 gesetzt, Leben aufgefüllt, Jack mit `MOVE` umgesetzt:
   - Normaler Start über die Karte mit Zwischensequenz; dort 76.500 Punkte ohne gesetzte Punkte erkämpft
   - Bonusrunden "Death Press" (startet in der Presse) und "Man Darts" (startet vor der Scheibe, Jack stand bei 45/-62) laufen mit Einführung, Zeit und
-    Ergebnistafel. In der Presse einmal gewertet (10.000 Punkte); ein Treffer auf der Dartscheibe ist offen
+    Ergebnistafel. In der Presse einmal gewertet (10.000 Punkte); Treffer auf der Dartscheibe siehe "Bonusrunden zu zweit"
   - Erst nach beiden Runden schaltet das Spiel das Boss-Tor bei (28 / -32,8) ein, dann Abfrage, Gong und Kampf gegen Jude the Dude (Leben 1000)
   - Sieg: Leben auf 200 gesetzt (Testhilfe), von dort bis 1 erkämpft, dann Finisher, "WINNER", Ranking 124, zurück zur Karte.
     Mit vollem Bossleben und ohne Testhilfen am Stück: offen
@@ -114,7 +114,7 @@
 - "Great Wall St" (Asian Town, Raum 0x201), geprüft am 27.12.2026 mit vielen Testhilfen (Sprung `ROOM=201`, Punkte gesetzt, Jack ans Boss-Tor
   umgesetzt, Leben aufgefüllt, Rinrins Leben von 1600 auf 2 gesetzt):
   - Level startet, Kämpfe geben Punkte (185.300 ohne gesetzte Punkte). Ab 2.000.000 Punkten geht das Boss-Tor (2,5 / -36,9) sofort auf
-  - Rinrin: Kampf, Finisher, "WINNER", Ranking 94, zurück zur Karte. Mit vollem Bossleben nicht geschafft, offen. Bonusrunde "Money Shot" offen
+  - Rinrin: Kampf, Finisher, "WINNER", Ranking 94, zurück zur Karte. Mit vollem Bossleben nicht geschafft, offen. Bonusrunde "Money Shot": siehe "Bonusrunden zu zweit"
   - Freischaltung geprüft: Nach Neustart mit diesem Spielstand startet "Bistro La Lusty Geisha" (Boss Shogun, 2.250.000 Punkte) über die Karte
 - "Bistro La Lusty Geisha" (Raum 0x202), geprüft am 27.12.2026 mit vielen Testhilfen (Sprung, Punkte gesetzt, Jack umgesetzt, Leben aufgefüllt,
   normale Gegner mit 1 Leben, Shogun auf 2 Leben gesetzt):
@@ -155,7 +155,7 @@
   - Mit gesetzten Punkten öffnet sich das Boss-Tor (0,0 / 9,1 / -5,6; Objekt `bl0531` statt `bl0533` wie in den Leveln davor)
   - "The Masters" besiegt: Auftritt, Kampf, "FINISH!", "WINNER", Ranking 5, gespeichert. Testhilfen: normale Gegner mit 1 Leben,
     Jack ans Tor umgesetzt, Bosse von 2000 auf 2 Leben gesetzt; mit vollem Leben nicht versucht
-  - Bonusrunde "Money Shot II" wird freigeschaltet, nicht gespielt
+  - Bonusrunde "Money Shot II" wird freigeschaltet, im Level nicht gespielt; Fassung zu zweit startet (siehe "Bonusrunden zu zweit")
   - Freischaltung geprüft: Nach Neustart startet die Szene vor "Robot Factory" (Boss Martin) über die Karte
 - "Robot Factory" (Area 66, Raum 0x403, reiner Bosskampf gegen Martin, einen großen Roboter), geprüft am 27.12.2026:
   - Martin (`em0650` in `enemyRSO.rso`, 2500 Leben) nimmt durch Schläge vom Podest in der Hallenmitte Schaden (Fläche 5 in `80694040`,
@@ -163,6 +163,18 @@
   - Martin besiegt: Schlussangriff, "WINNER", Ranking 2, gespeichert. Testhilfen: Martin auf 2 Leben gesetzt, Jack aufs Podest umgesetzt,
     Jacks Leben aufgefüllt. Mit vollem Leben in etwa 280 Spielsekunden nur 2500 auf 2200, Sieg offen
   - Freischaltung geprüft: Nach Neustart startet die Szene vor "The Strip" (Casino Land, Boss "Champion", 2.500.000 Punkte) über die Karte
+- Bonusrunden zu zweit, geprüft am 27.12.2026 per Direktsprung (`ROOM=D01` bis `D0A`; gespielt hat nur Spieler 1. Testhilfen: Leben
+  aufgefüllt, Jack zu Gegnern und Flaschen umgesetzt). Kein Fehler der Übersetzung gefunden, nichts am Programm geändert:
+  - "Man Darts" (D01): Treffer auf der Scheibe werden gewertet, Lichter gehen an, Stand 29 zu 31 nach etwa 40 s. Dafür **B halten und seitlich
+    schwingen**: Der Gegner fliegt etwa 7 m hoch. Schwung ohne B und A mit Schwung ließen ihn unten (höchstens 3,8 m)
+  - Spielcode dazu: Die Scheibe (`8018A400`) wertet nur Gegner, die ihre Fläche in etwa 7,3 m Höhe berühren (Liste `+0x1AC0`), und rechnet
+    Ring und Feld aus (`80065598`: Mitte 50, Ring darum 25, sonst Feldwert, doppelt oder dreifach)
+  - "Death Press" (D04): zählt für beide Spieler, bis zum Ende durchgelaufen ("DRAW")
+  - "Man Darts II" (D02): kurz gelaufen, 2 Punkte
+  - "Money Shot" (D05): Flasche nehmen, zustechen (A halten, schwingen) und schütteln geht. **Kein Treffer auf eine Zielscheibe**, Punktestand blieb 0:
+    Das Testprogramm zielt nicht genau genug, nach mehreren Anläufen abgebrochen. Ob Treffer zählen, ist offen
+  - "Money Shot II" (D0A) und die Räume D06, D08, D09 starten und sind spielbar, nur kurz angesehen. D0A allein: Mittel 33,3 ms je Bild
+  - Offen: dieselben Runden im Einzelspieler mit Punkten, Ergebnistafel nach einer Runde mit Punkten, D0B
 - "FINISH!" ohne Wirkung: geklärt am 27.12.2026, Bedienfehler des Testprogramms, kein Fehler der Übersetzung gefunden. A muss **gehalten** werden:
   - Spielcode: `802C5198` und `802C4A50` starten den Schlussangriff (`802A47F0`, Zustand `0x44`) nur, wenn A noch gedrückt ist und
     der Zähler fürs Tippen (`+0x10F8`, etwa 8 Schritte) abgelaufen ist. Kürzeres Drücken ist immer ein Schlag
