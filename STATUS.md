@@ -9,7 +9,7 @@
 - Vollständig gegen zwei Listen, die nicht aus der Übersetzung stammen: 22.835 Funktionen aus `MAP.txt` und 3.903 aus den
   Tabellen des RSO. Die 55 weiteren hat der Übersetzer selbst angelegt (Sprungziele und Scheinadressen wie `80120000`)
 - Alle 26.793 Funktionen kompiliert (Clang, 536 Bündel, 0 Fehlschläge, 153 s), keine fehlenden oder doppelten Symbole
-- Übersetzer-Tests: 1.439 von 1.439 bestanden. Gegentests der Werkzeuge (`tools/tests`): 25 von 25
+- Übersetzer-Tests: 1.439 von 1.439 bestanden. Gegentests der Werkzeuge (`tools/tests`): 48 von 48
 - CPU-Vergleich, 199.322 Ergebnisse aus 1.329 Testprogrammen gegen Dolphins Interpreter: 186.970 bitgleich,
   12.352 durch benannte Regeln zugelassen, 0 Fehler. Gegen qemu (75.008): 73.133 bitgleich, 1.875 zugelassen, 0 Fehler
 - Echte Doubles in Paired-Befehlen: 3 Leser im ganzen Spiel, alle in `80306C04`, alle mit voller Genauigkeit
@@ -335,6 +335,16 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
     darum im Spiel nicht von Hand geprüft; ob sich die Empfindlichkeit gut anfühlt, ist offen
   - Offen: echtes Gamepad, echte Wiimote, Vibration, Duelle und Finisher von Hand, Steuerkreuz-Funktionen im Spiel (Aufheben, Waffenwechsel) am Bild
   - Aus der Seite CONTROLS im Spiel: Plus, 1 und 2 haben dort keine Aktion
+- Tastenanzeigen passend zum Gerät, geprüft am 27.12.2026: Statt der Wii-Symbole zeigt das Spiel Gamepad-Tasten oder Maus und Tastatur, je nachdem, was zuletzt
+  benutzt wurde und wie es belegt ist (`prompts.cpp`; wählbar unter CONTROLS → "Button symbols", `[controls] prompts`)
+  - Die Symbole liegen in Bildtafeln (`etc/core_*.idd`, je Sprache an anderer Stelle). `tools/make_prompt_table.py` listet Prüfsumme und Rechteck auf,
+    `patches/aurora/0006` lässt beim Laden eigene, im Programm gezeichnete Bilder darüberlegen. Auch ohne Texturvergrößerung
+  - Im Bild gesehen: Titel, Menüs, OPTIONS → CONTROLS (Tastatur, "Modern"), "PICK UP" im Level, Schwung-Anzeige im Tutorial von selbst. Alle Schwungrichtungen,
+    Nunchuk und Kreisen nur per Testhilfe eingeblendet (Speicher des Testlaufs beschrieben), dabei überlagerten sich mehrere Anzeigen durch die Testhilfe
+  - Wechsel im laufenden Spiel: simuliertes Gamepad → echte Taste (XTest) → Gamepad, Titelbild wechselt jedes Mal mit
+  - Offen: echtes Gamepad, PlayStation- und Nintendo-Beschriftung am Gerät, echte Wiimote (soll die Wii-Symbole behalten), Anzeigen auf dem Motorrad und in Duellen
+    im echten Ablauf, andere Sprachen als Englisch (nur Tabelle geprüft). Die Texte des Tutorials nennen weiter "A Button" und "Wii Remote".
+    "1" und "2" haben keine Belegung und behalten ihr Wii-Symbol
 - Tonaussetzer, behoben am 27.12.2026: Zwischen Spiel und Tongerät lag kein Vorrat. Lief das Gerät minimal schneller als die Uhr, war die Warteschlange
   ständig leer, lief es langsamer, lief sie voll und Ton ging verloren. Jetzt hält `audio_queue_control.h` 60 ms Vorrat und regelt das Tempo um höchstens 0,5 % nach
   - Gemessen über 85 s (Logos, Menü, erstes Level) mit SDLs Datei-Ausgabe, je ein Lauf. Gerät etwa 0,3 % zu schnell: vorher 111 Mal leer, jetzt 1 Mal

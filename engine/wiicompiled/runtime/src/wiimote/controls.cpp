@@ -9,7 +9,9 @@
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_timer.h>
 
+#include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <mutex>
@@ -33,6 +35,8 @@ std::mutex g_mutex;
 Bindings g_pad, g_keys;
 bool g_loaded = false, g_modern = false, g_mouse = true;
 float g_sensitivity = 1.0f;
+std::atomic<int> g_padType{SDL_GAMEPAD_TYPE_UNKNOWN};
+std::atomic<uint32_t> g_changes{0};
 std::atomic<bool> g_captured{false}, g_capturing{false};
 Device g_captureDevice{};
 size_t g_captureAction = 0;
@@ -78,6 +82,73 @@ std::string Label(const Input& input) {
         for (const auto& [key, label] : kLabels) if (name == key) return Tr(label);
     }
     return Tr(name.c_str());
+}
+
+// What is printed on the button of this kind of pad.
+std::string PadSymbol(const Input& input) {
+    const auto type = static_cast<SDL_GamepadType>(g_padType.load());
+    const bool playstation = type == SDL_GAMEPAD_TYPE_PS3 || type == SDL_GAMEPAD_TYPE_PS4 || type == SDL_GAMEPAD_TYPE_PS5;
+    const bool nintendo = type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO || type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR;
+    const auto named = [&](const char* xbox, const char* sony, const char* wii) { return std::string("pad:") + (playstation ? sony : nintendo ? wii : xbox); };
+    if (input.kind == Input::Axis) {
+        switch (input.code) {
+        case SDL_GAMEPAD_AXIS_LEFT_TRIGGER: return named("LT", "L2", "ZL");
+        case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER: return named("RT", "R2", "ZR");
+        case SDL_GAMEPAD_AXIS_LEFTX: case SDL_GAMEPAD_AXIS_LEFTY: return "stick:L";
+        default: return "stick:R";
+        }
+    }
+    const auto button = static_cast<SDL_GamepadButton>(input.code);
+    switch (SDL_GetGamepadButtonLabelForType(type, button)) {
+    case SDL_GAMEPAD_BUTTON_LABEL_A: return "pad:A";
+    case SDL_GAMEPAD_BUTTON_LABEL_B: return "pad:B";
+    case SDL_GAMEPAD_BUTTON_LABEL_X: return "pad:X";
+    case SDL_GAMEPAD_BUTTON_LABEL_Y: return "pad:Y";
+    case SDL_GAMEPAD_BUTTON_LABEL_CROSS: return "pad:cross";
+    case SDL_GAMEPAD_BUTTON_LABEL_CIRCLE: return "pad:circle";
+    case SDL_GAMEPAD_BUTTON_LABEL_SQUARE: return "pad:square";
+    case SDL_GAMEPAD_BUTTON_LABEL_TRIANGLE: return "pad:triangle";
+    default: break;
+    }
+    switch (button) {
+    case SDL_GAMEPAD_BUTTON_SOUTH: return "pad:A"; // a pad SDL knows nothing about
+    case SDL_GAMEPAD_BUTTON_EAST: return "pad:B";
+    case SDL_GAMEPAD_BUTTON_WEST: return "pad:X";
+    case SDL_GAMEPAD_BUTTON_NORTH: return "pad:Y";
+    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return named("LB", "L1", "L");
+    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return named("RB", "R1", "R");
+    case SDL_GAMEPAD_BUTTON_LEFT_STICK: return named("LS", "L3", "LS");
+    case SDL_GAMEPAD_BUTTON_RIGHT_STICK: return named("RS", "R3", "RS");
+    case SDL_GAMEPAD_BUTTON_DPAD_UP: return "pad:dpu";
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: return "pad:dpd";
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: return "pad:dpl";
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: return "pad:dpr";
+    case SDL_GAMEPAD_BUTTON_START: return "pad:start";
+    case SDL_GAMEPAD_BUTTON_BACK: return "pad:back";
+    default: return {};
+    }
+}
+
+std::string KeySymbol(const Input& input) {
+    if (input.kind == Input::Mouse) {
+        static constexpr const char* kButtons[] = {"", "mouse:left", "mouse:middle", "mouse:right", "mouse:4", "mouse:5"};
+        return kButtons[input.code];
+    }
+    static constexpr std::pair<std::string_view, const char*> kFaces[] = {
+        {"Return", "<enter>"}, {"Keypad Enter", "<enter>"}, {"Space", "<space>"}, {"Left Shift", "<shift>"}, {"Right Shift", "<shift>"},
+        {"Up", "<up>"}, {"Down", "<down>"}, {"Left", "<left>"}, {"Right", "<right>"}, {"Escape", "ESC"}, {"Backspace", "<left>"},
+        {"Left Ctrl", "Ctrl"}, {"Right Ctrl", "Ctrl"}, {"Left Alt", "ALT"}, {"Right Alt", "ALT"}, {"Home", "HOME"}, {"End", "END"},
+        {"Delete", "DEL"}, {"Insert", "INS"}, {"PageUp", "PGUP"}, {"PageDown", "PGDN"}, {"CapsLock", "CAPS"},
+    };
+    const std::string name = Name(input);
+    for (const auto& [key, face] : kFaces) if (name == key) {
+        std::string text = face == std::string_view("Ctrl") ? Tr("Ctrl") : face;
+        if (text[0] != '<') std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+        return "key:" + text;
+    }
+    std::string text = name.starts_with("Keypad ") ? name.substr(7) : name.substr(0, 4);
+    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+    return "key:" + text;
 }
 
 std::vector<Input> ParseList(Device device, std::string_view text) {
@@ -126,6 +197,7 @@ void LoadLocked() {
 // Only changes are written, so better defaults later still reach the player.
 void StoreLocked(Device device, size_t action, std::vector<Input> inputs) {
     Of(device)[action] = std::move(inputs);
+    ++g_changes;
     const std::string text = FormatList(Of(device)[action]);
     RuntimeConfigFile::SetControl(ConfigKey(device, action),
                                   text == FormatList(ParseList(device, Default(device, action))) ? std::nullopt : std::optional(text));
@@ -221,7 +293,25 @@ void ResetBindings(Device device) {
         if (RuntimeConfigFile::Control(ConfigKey(device, i))) StoreLocked(device, i, inputs);
         else Of(device)[i] = inputs;
     }
+    ++g_changes;
 }
+
+std::string PromptSymbol(Device device, uint32_t control) {
+    std::lock_guard lock(g_mutex);
+    LoadLocked();
+    for (size_t i = 0; i < kActions.size(); ++i) {
+        if (kActions[i].control != control) continue;
+        for (const Input& input : Of(device)[i]) {
+            if (input.kind == Input::Mouse && !g_mouse) continue;
+            return device == Device::Gamepad ? PadSymbol(input) : KeySymbol(input);
+        }
+    }
+    return {};
+}
+
+std::string PadButtonSymbol(bool south) { return PadSymbol({Input::Button, south ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST}); }
+bool SetPadType(int type) { return g_padType.exchange(type) != type; }
+uint32_t BindingChanges() { return g_changes; }
 
 void ClearBinding(Device device, size_t action) { std::lock_guard lock(g_mutex); LoadLocked(); StoreLocked(device, action, {}); }
 
@@ -230,6 +320,7 @@ void SetMouseEnabled(bool enabled) {
     std::lock_guard lock(g_mutex);
     LoadLocked();
     g_mouse = enabled;
+    ++g_changes;
     RuntimeConfigFile::SetControl("mouse", enabled ? "on" : "off");
 }
 float MouseSensitivity() { std::lock_guard lock(g_mutex); LoadLocked(); return g_sensitivity; }

@@ -3,6 +3,7 @@
 #include "virtual_input.h"
 
 #include "controls.h"
+#include "prompts.h"
 #include "debug_rooms.h"
 #include "settings_overlay.h"
 #include "input_bindings.h"
@@ -230,11 +231,14 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
     float swingX = 0, swingY = 0;
     const auto [mouseX, mouseY] = TakeMouseMotion();
     std::optional<Vec3> mouseSwing;
+    bool usedPad = false, usedKeyboard = false;
     const bool blocked = InputBindings::InputBlocked();
     if (!blocked) {
-        controls |= HeldKeyboard();
+        const uint32_t fromKeyboard = HeldKeyboard(), fromPad = pad != nullptr ? HeldGamepad(pad) : 0;
+        controls |= fromKeyboard | fromPad;
         const MenuKeys menu = HeldMenuKeys(pad);
-        if (pad != nullptr) controls |= HeldGamepad(pad);
+        usedKeyboard = fromKeyboard != 0 || menu.enter || menu.up || menu.down || menu.left || menu.right;
+        usedPad = fromPad != 0 || menu.padSouth || menu.padEast;
         if (!DebugRooms::InFight()) {
             // In menus the arrows select, and the lower and right button of the pad mean OK and back in every layout.
             if (menu.padSouth || menu.padEast) controls &= ~(kZ | kNunchukShake);
@@ -253,8 +257,12 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
             }
             swingX = Axis(pad, SDL_GAMEPAD_AXIS_RIGHTX);
             swingY = -Axis(pad, SDL_GAMEPAD_AXIS_RIGHTY);
+            usedPad |= length > kFlickRelease || std::hypot(swingX, swingY) > kFlickRelease;
         }
     }
+    const bool onBike = DebugRooms::OnBike();
+    Prompts::Used(usedPad, usedKeyboard || mouseSwing, pad != nullptr ? SDL_GetGamepadType(pad) : SDL_GAMEPAD_TYPE_UNKNOWN,
+                  onBike ? Prompts::Scene::Riding : DebugRooms::InFight() ? Prompts::Scene::OnFoot : Prompts::Scene::Menu);
     controls = m_gate.Update(controls, blocked);
     controls |= PlayScript(nowUs - m_startUs);
     controls |= LiveControls();
@@ -302,7 +310,7 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
     const bool both = (controls & kShakeBoth) != 0; // repeats while held, like the Nunchuk
     if (both) direction = Vec3{0, 0, 1};
     const bool swings = start || mouseSwing || both;
-    const RidingSwing riding = swings && DebugRooms::OnBike() ? SwingWhileRiding(direction) : RidingSwing{direction, 0.0f};
+    const RidingSwing riding = swings && onBike ? SwingWhileRiding(direction) : RidingSwing{direction, 0.0f};
     const Vec3 swing = m_swing.Update(swings, riding.remote, nowUs);
     input.remote.x += swing.x;
     input.remote.y += swing.y;

@@ -23,6 +23,12 @@ void SetModernLayout(bool modern); // drops the changed gamepad bindings
 std::string Binding(Device device, size_t action);
 void ResetBindings(Device device);
 
+// The input that stands for a control on screen, as DrawSymbol in prompt_glyphs.h takes it; empty when nothing is bound.
+std::string PromptSymbol(Device device, uint32_t control);
+std::string PadButtonSymbol(bool south); // the lower button, else the right one
+bool SetPadType(int type); // SDL_GamepadType, decides what the buttons are called; true when it changed
+uint32_t BindingChanges(); // counts up whenever a prompt may look different
+
 bool MouseEnabled();
 void SetMouseEnabled(bool enabled);
 float MouseSensitivity();

@@ -1,0 +1,298 @@
+diff --git a/include/aurora/gfx.h b/include/aurora/gfx.h
+index 13300d5..3e2709a 100644
+--- a/include/aurora/gfx.h
++++ b/include/aurora/gfx.h
+@@ -133,6 +133,19 @@ bool aurora_get_disable_copy_filter();
+ void aurora_set_texture_upscale(uint32_t factor);
+ uint32_t aurora_get_texture_upscale();
+ 
++// Own pictures inside the game's textures, for example other button symbols in a sprite sheet. The callback gets the
++// lower half of the XXH3-128 of the texel data and fills in up to `capacity` patches for that texture. Position and
++// size count texels of the original; `rgba` holds width * factor by height * factor pixels, tightly packed, and stays
++// valid until the next call. With factor 0 only the number of patches matters. Runs on the thread that records frames.
++typedef struct {
++  uint32_t x, y, width, height;
++  const uint8_t* rgba;
++} AuroraTexturePatch;
++typedef uint32_t (*AuroraTexturePatchCallback)(uint64_t hash, uint32_t factor, AuroraTexturePatch* patches,
++                                               uint32_t capacity);
++void aurora_set_texture_patch_callback(AuroraTexturePatchCallback callback); // before the first texture is loaded
++void aurora_refresh_texture_patches(); // asks again for every patched texture; callable from any thread
++
+ // While set, a frame without a display copy of its own shows the previous one again. Call it from
+ // the thread that records the frames.
+ void aurora_set_repeat_display_copy(bool repeat);
+diff --git a/lib/gfx/presentation.cpp b/lib/gfx/presentation.cpp
+index 60cf60b..06c9187 100644
+--- a/lib/gfx/presentation.cpp
++++ b/lib/gfx/presentation.cpp
+@@ -559,6 +559,10 @@ uint32_t aurora_get_queued_pipeline_count() { return aurora_get_stats()->queuedP
+ void aurora_set_disable_copy_filter(bool disabled) { aurora::g_config.disableCopyFilter = disabled; }
+ 
+ void aurora_set_texture_upscale(uint32_t factor) { aurora::gx::texture::set_upscale_factor(factor); }
++void aurora_set_texture_patch_callback(AuroraTexturePatchCallback callback) {
++  aurora::gx::texture::set_patch_callback(callback);
++}
++void aurora_refresh_texture_patches() { aurora::gx::texture::refresh_patches(); }
+ 
+ uint32_t aurora_get_texture_upscale() { return aurora::gx::texture::upscale_factor(); }
+ 
+diff --git a/lib/gfx/tex_upscale.cpp b/lib/gfx/tex_upscale.cpp
+index 861ce78..8bfbe3a 100644
+--- a/lib/gfx/tex_upscale.cpp
++++ b/lib/gfx/tex_upscale.cpp
+@@ -8,6 +8,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <bit>
++#include <cstring>
+ #include <memory>
+ 
+ namespace aurora::gfx::tex_upscale {
+@@ -68,6 +69,7 @@ fn cubic(f: f32, b: f32, c: f32) -> vec4f {
+     let p = in.pos.xy / factor - vec2f(0.5);
+     let base = floor(p);
+     let f = p - base;
++    if (factor == 1.0) { return load(vec2i(base), size, in.params); }
+ 
+     var texels: array<vec4f, 16>;
+     for (var y = 0; y < 4; y++) {
+@@ -170,7 +172,8 @@ TextureHandle new_target(uint32_t width, uint32_t height) {
+   const auto mips = static_cast<uint32_t>(std::bit_width(std::max(width, height)));
+   const wgpu::TextureDescriptor descriptor{
+       .label = "Upscaled Texture",
+-      .usage = wgpu::TextureUsage::TextureBinding | wgpu::TextureUsage::RenderAttachment,
++      .usage = wgpu::TextureUsage::TextureBinding | wgpu::TextureUsage::RenderAttachment |
++               wgpu::TextureUsage::CopyDst,
+       .dimension = wgpu::TextureDimension::e2D,
+       .size = size,
+       .format = wgpu::TextureFormat::RGBA8Unorm,
+@@ -217,6 +220,35 @@ static void draw_level(const wgpu::CommandEncoder& cmd, const wgpu::RenderPipeli
+   pass.End();
+ }
+ 
++static uint32_t patch_pitch(uint32_t width) { return (width * 4 + 255) / 256 * 256; }
++
++Patch new_patch(uint32_t x, uint32_t y, uint32_t width, uint32_t height, const uint8_t* rgba) {
++  const uint32_t pitch = patch_pitch(width);
++  const wgpu::BufferDescriptor descriptor{
++      .label = "Texture Patch",
++      .usage = wgpu::BufferUsage::CopySrc,
++      .size = static_cast<uint64_t>(pitch) * height,
++      .mappedAtCreation = true,
++  };
++  Patch patch{.pixels = g_device.CreateBuffer(&descriptor), .x = x, .y = y, .width = width, .height = height};
++  auto* out = static_cast<uint8_t*>(patch.pixels.GetMappedRange());
++  for (uint32_t row = 0; row < height; ++row) {
++    std::memcpy(out + static_cast<size_t>(row) * pitch, rgba + static_cast<size_t>(row) * width * 4, width * 4);
++  }
++  patch.pixels.Unmap();
++  return patch;
++}
++
++static void copy_patch(const wgpu::CommandEncoder& cmd, const Patch& patch, const wgpu::Texture& texture) {
++  const wgpu::TexelCopyBufferInfo source{
++      .layout = {.offset = 0, .bytesPerRow = patch_pitch(patch.width), .rowsPerImage = patch.height},
++      .buffer = patch.pixels,
++  };
++  const wgpu::TexelCopyTextureInfo target{.texture = texture, .mipLevel = 0, .origin = {.x = patch.x, .y = patch.y}};
++  const wgpu::Extent3D size{.width = patch.width, .height = patch.height, .depthOrArrayLayers = 1};
++  cmd.CopyBufferToTexture(&source, &target, &size);
++}
++
+ void run(const wgpu::CommandEncoder& cmd, const Request& req) {
+   uint32_t storage = 0;
+   if (!webgpu::g_textureComponentSwizzleSupported) {
+@@ -235,6 +267,11 @@ void run(const wgpu::CommandEncoder& cmd, const Request& req) {
+     };
+     auto target = req.dst->texture.CreateView(&viewDescriptor);
+     draw_level(cmd, mip == 0 ? g_enlarge : g_halve, previous, target, params);
++    if (mip == 0) {
++      for (const auto& patch : req.patches) {
++        copy_patch(cmd, patch, req.dst->texture);
++      }
++    }
+     previous = std::move(target);
+   }
+ }
+diff --git a/lib/gfx/tex_upscale.hpp b/lib/gfx/tex_upscale.hpp
+index 4215645..75f3a7d 100644
+--- a/lib/gfx/tex_upscale.hpp
++++ b/lib/gfx/tex_upscale.hpp
+@@ -3,9 +3,15 @@
+ #include "types.hpp"
+ 
+ #include <cstdint>
++#include <vector>
+ 
+ namespace aurora::gfx::tex_upscale {
+ 
++struct Patch {
++  wgpu::Buffer pixels; // RGBA8, rows aligned to 256 bytes
++  uint32_t x = 0, y = 0, width = 0, height = 0; // in texels of `dst`
++};
++
+ // Enlarges `src` into every mip level of `dst`. Hard edges are redrawn narrow, soft gradients stay as they are.
+ struct Request {
+   TextureHandle src;
+@@ -13,11 +19,13 @@ struct Request {
+   uint32_t factor = 4;
+   uint32_t wrapS = 0; // GXTexWrapMode
+   uint32_t wrapT = 0;
++  std::vector<Patch> patches; // drawn over the enlarged contents
+ };
+ 
+ void initialize();
+ void shutdown();
+ TextureHandle new_target(uint32_t width, uint32_t height);
++Patch new_patch(uint32_t x, uint32_t y, uint32_t width, uint32_t height, const uint8_t* rgba);
+ void run(const wgpu::CommandEncoder& cmd, const Request& req);
+ 
+ } // namespace aurora::gfx::tex_upscale
+diff --git a/lib/gfx/texture.hpp b/lib/gfx/texture.hpp
+index e110f1b..a2ff5d8 100644
+--- a/lib/gfx/texture.hpp
++++ b/lib/gfx/texture.hpp
+@@ -58,6 +58,8 @@ struct TextureRef {
+   uint32_t upscaleFactor = 0;
+   uint64_t firstSampledFrame = UINT64_MAX;
+   std::shared_ptr<TextureRef> upscaled;
++  uint64_t patchHash = 0; // not 0: the application draws own pictures into the enlarged twin
++  uint32_t patchRevision = 0;
+ 
+   TextureRef(wgpu::Texture texture, wgpu::TextureView sampleTextureView, wgpu::TextureView attachmentTextureView,
+              wgpu::Extent3D size, wgpu::TextureFormat format, uint32_t mipCount, u32 gxFormat)
+diff --git a/lib/gx/texture.cpp b/lib/gx/texture.cpp
+index 77d490e..431833a 100644
+--- a/lib/gx/texture.cpp
++++ b/lib/gx/texture.cpp
+@@ -16,6 +16,7 @@
+ #include <xxhash.h>
+ 
+ #include <algorithm>
++#include <array>
+ #include <atomic>
+ #include <cstddef>
+ #include <cstdint>
+@@ -362,9 +363,17 @@ void retire_copy_texture(const GXState::CopyTextureRef& copy) {
+   ++s_stats.copyCacheEvictions;
+ }
+ 
++std::atomic<AuroraTexturePatchCallback> s_patchCallback = nullptr;
++std::atomic<uint32_t> s_patchRevision = 1;
++constexpr uint32_t MaxTexturePatches = 32;
++
+ void cache_content_texture(TextureContentKey key, const gfx::TextureHandle& handle) {
+   // Shared contents are never rewritten in place, and mips drawn by hand must not be replaced by computed ones.
+   handle->upscalable = !handle->hasArbitraryMips;
++  if (const auto patchCallback = s_patchCallback.load(std::memory_order_relaxed);
++      patchCallback != nullptr && handle->upscalable && patchCallback(key.textureHash.low64, 0, nullptr, 0) != 0) {
++    handle->patchHash = key.textureHash.low64;
++  }
+   const uint64_t bytes = texture_handle_size(handle);
+   if (bytes == 0 || bytes > s_contentCache.budget()) {
+     return;
+@@ -420,32 +429,39 @@ gfx::TextureHandle upscaled_or_same(const gfx::TextureHandle& handle, const GXTe
+   if (!handle || !handle->upscalable) {
+     return handle;
+   }
++  const auto patchCallback = handle->patchHash != 0 ? s_patchCallback.load(std::memory_order_relaxed) : nullptr;
++  const uint32_t patchRevision = patchCallback != nullptr ? s_patchRevision.load(std::memory_order_relaxed) : 0;
++  std::array<AuroraTexturePatch, MaxTexturePatches> patches;
+   if (handle->upscaled) {
+-    if (handle->upscaleFactor == factor) {
++    if (handle->upscaleFactor == factor && handle->patchRevision == patchRevision) {
+       return handle->upscaled;
+     }
+     handle->upscaled.reset();
+   }
+-  if (factor < 2) {
++  const bool patched = patchCallback != nullptr && patchCallback(handle->patchHash, 0, patches.data(), 0) != 0;
++  if (factor < 2 && !patched) {
+     return handle;
+   }
+   if (handle->firstSampledFrame == UINT64_MAX) {
+     handle->firstSampledFrame = s_frameCount;
+   }
+-  if (s_frameCount - handle->firstSampledFrame < texture::UpscaleDelayFrames || s_frameCount < s_upscaleFullUntil) {
++  // Patched textures do not wait, or the original symbols would show for a moment.
++  if (!patched &&
++      (s_frameCount - handle->firstSampledFrame < texture::UpscaleDelayFrames || s_frameCount < s_upscaleFullUntil)) {
+     return handle;
+   }
+   const uint32_t wanted = factor;
++  factor = std::max(factor, 1u);
+   const uint32_t largest = std::max(handle->size.width, handle->size.height);
+   while (factor > 1 && largest * factor > texture::UpscaleMaxDim) {
+     factor /= 2;
+   }
+   const uint64_t texels = static_cast<uint64_t>(handle->size.width) * handle->size.height * factor * factor;
+-  if (factor < 2 || std::min(handle->size.width, handle->size.height) < 8 ||
+-      (s_upscaleTexelsThisFrame != 0 && s_upscaleTexelsThisFrame + texels > texture::UpscaleTexelsPerFrame)) {
++  if ((factor < 2 && !patched) || std::min(handle->size.width, handle->size.height) < 8 ||
++      (!patched && s_upscaleTexelsThisFrame != 0 && s_upscaleTexelsThisFrame + texels > texture::UpscaleTexelsPerFrame)) {
+     return handle;
+   }
+-  if (!make_upscale_room(texels * 4 * 4 / 3)) {
++  if (!make_upscale_room(texels * 4 * 4 / 3) && !patched) {
+     s_upscaleFullUntil = s_frameCount + texture::UpscaleIdleFrames;
+     Log.warn("texture upscale: budget of {} MiB is in use, new textures stay small for now",
+              texture::UpscaleBudgetBytes >> 20);
+@@ -453,12 +469,28 @@ gfx::TextureHandle upscaled_or_same(const gfx::TextureHandle& handle, const GXTe
+   }
+   handle->upscaled = gfx::tex_upscale::new_target(handle->size.width * factor, handle->size.height * factor);
+   handle->upscaleFactor = wanted;
++  handle->patchRevision = patchRevision;
++  std::vector<gfx::tex_upscale::Patch> pictures;
++  if (patched) {
++    const uint32_t count = patchCallback(handle->patchHash, factor, patches.data(), MaxTexturePatches);
++    for (uint32_t i = 0; i < std::min(count, MaxTexturePatches); ++i) {
++      const auto& patch = patches[i];
++      if (patch.width == 0 || patch.height == 0 || patch.x + patch.width > handle->size.width ||
++          patch.y + patch.height > handle->size.height) {
++        Log.warn("texture patch {} lies outside its {}x{} texture", i, handle->size.width, handle->size.height);
++        continue;
++      }
++      pictures.push_back(gfx::tex_upscale::new_patch(patch.x * factor, patch.y * factor, patch.width * factor,
++                                                     patch.height * factor, patch.rgba));
++    }
++  }
+   gfx::queue_texture_upscale({
+       .src = handle,
+       .dst = handle->upscaled,
+       .factor = factor,
+       .wrapS = static_cast<uint32_t>(obj.wrap_s()),
+       .wrapT = static_cast<uint32_t>(obj.wrap_t()),
++      .patches = std::move(pictures),
+   });
+   handle->upscaled->lastSampledFrame = s_frameCount;
+   s_upscaledSources.push_back(handle);
+@@ -1158,6 +1190,15 @@ void set_upscale_factor(uint32_t factor) noexcept {
+   invalidate_bindings();
+ }
+ 
++void set_patch_callback(AuroraTexturePatchCallback callback) noexcept {
++  s_patchCallback.store(callback, std::memory_order_relaxed);
++}
++
++void refresh_patches() noexcept {
++  s_patchRevision.fetch_add(1, std::memory_order_relaxed);
++  invalidate_bindings();
++}
++
+ uint32_t upscale_factor() noexcept { return s_upscaleFactor.load(std::memory_order_relaxed); }
+ 
+ void set_content_cache_budget_for_testing(uint64_t bytes) noexcept {
+diff --git a/lib/gx/texture.hpp b/lib/gx/texture.hpp
+index 9b40148..70bcafa 100644
+--- a/lib/gx/texture.hpp
++++ b/lib/gx/texture.hpp
+@@ -61,6 +61,8 @@ void shutdown() noexcept;
+ // 0 or 1: off, 2 or 4: enlarge textures of the game that way. Any thread.
+ void set_upscale_factor(uint32_t factor) noexcept;
+ uint32_t upscale_factor() noexcept;
++void set_patch_callback(AuroraTexturePatchCallback callback) noexcept;
++void refresh_patches() noexcept;
+ 
+ GXState::CopyTextureRef resolve_copy_texture(const GXState::CopyTextureKey& key) noexcept;
+ 

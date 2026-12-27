@@ -5,6 +5,7 @@
 #include "gx_worker.h"
 #include "audio_backend.h"
 #include "controls.h"
+#include "prompts.h"
 #include "aurora_events.h"
 #include "controller_button_names.h"
 #include "controller_mapping_wizard.h"
@@ -1860,6 +1861,9 @@ void DrawControlSettings() {
     ImGui::TextDisabled(layout == 1 ? Tr("X attacks, A jumps. In menus A is OK and B goes back.")
                                     : Tr("A is the A button the game asks for, X jumps."));
     ImGui::TextDisabled(Tr("Left stick: move. Right stick: swing. Press both sticks: this menu."));
+    int prompts = static_cast<int>(Prompts::Chosen());
+    if (ChoiceCombo(Tr("Button symbols"), &prompts, {"Automatic", "Gamepad", "Keyboard and mouse", "Wii Remote"})) Prompts::Choose(static_cast<Prompts::Style>(prompts));
+    ImGui::TextDisabled(Tr("What the game shows when it asks for a button. Automatic follows the device you use."));
     bool mouse = Controls::MouseEnabled();
     if (ImGui::Checkbox(Tr("Play with the mouse"), &mouse)) Controls::SetMouseEnabled(mouse);
     ImGui::TextDisabled(Tr("Click into the game to use the mouse, F10 frees it. Flick the mouse to swing."));
@@ -2155,6 +2159,7 @@ void InitializeRuntimeSettings() noexcept {
     g_displayMode = static_cast<int>(aurora_get_display_mode());
     ApplyPictureFilter();
     aurora_set_texture_upscale(RuntimeConfigFile::TextureUpscale(4));
+    Prompts::Install();
     aurora_set_disable_copy_filter(g_disableCopyFilter);
     aurora_set_skip_unready_pipelines(g_skipUnreadyPipelines);
     VI_HLE_SetLateTickStart(g_lateTickStart);

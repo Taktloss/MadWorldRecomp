@@ -1,5 +1,6 @@
 #include "hle/audio/ax_dsp.h"
 #include "wiimote_host.h"
+#include "prompts.h"
 
 #include "input_bindings.h"
 #include "runtime_config.h"
@@ -819,7 +820,10 @@ public:
     }
     void SendOutputReport(size_t slot, const uint8_t* report, size_t size) override {
         if (!Virtual(slot)) {
-            if (slot == 0) AxDspHle::SetRemoteSpeakerOnMain(0.0f); // comes from the remote itself
+            if (slot == 0) {
+                AxDspHle::SetRemoteSpeakerOnMain(0.0f); // comes from the remote itself
+                Prompts::UsedWiiRemote();
+            }
             TheManager().SendOutputReport(slot, report, size);
             return;
         }
