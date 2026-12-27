@@ -30,6 +30,22 @@ constexpr float kTilt = -0.075f;
 ImFont* g_text = nullptr;
 ImFont* g_heading = nullptr;
 ImGuiStyle g_savedStyle;
+bool s_gamepadLastUsed = false;
+bool s_mouseLastUsed = false; // only one thing is marked: what the mouse is on, or the cursor of keys and gamepad
+
+void UpdateLastDevice() {
+    const ImGuiIO& input = ImGui::GetIO();
+    for (int key = ImGuiKey_GamepadStart; key <= ImGuiKey_GamepadRStickDown; ++key) {
+        if (ImGui::IsKeyDown(static_cast<ImGuiKey>(key))) { s_gamepadLastUsed = true; s_mouseLastUsed = false; }
+    }
+    for (int key = ImGuiKey_Tab; key < ImGuiKey_GamepadStart; ++key) {
+        if (ImGui::IsKeyDown(static_cast<ImGuiKey>(key))) s_gamepadLastUsed = s_mouseLastUsed = false;
+    }
+    if (input.MouseDelta.x != 0 || input.MouseDelta.y != 0 || ImGui::IsAnyMouseDown()) {
+        s_gamepadLastUsed = false;
+        s_mouseLastUsed = true;
+    }
+}
 
 struct Logo {
     ImTextureID texture{};
@@ -121,9 +137,9 @@ Row BeginRow(const char* label, ImGuiID id, float controlPart) {
     ImDrawList* list = ImGui::GetWindowDrawList();
     const float edge = ImGui::GetStyle().FramePadding.x;
     const ImVec2 min{row.at.x - edge, row.at.y}, max{row.at.x + row.width + edge, row.at.y + row.height};
-    const bool cursor = g.NavId == id && g.NavCursorVisible;
+    const bool cursor = !s_mouseLastUsed && g.NavId == id && g.NavCursorVisible;
     const bool usable = (g.CurrentItemFlags & ImGuiItemFlags_Disabled) == 0;
-    if (usable && (cursor || g.ActiveId == id || (ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(min, max)))) {
+    if (usable && (cursor || g.ActiveId == id || (s_mouseLastUsed && ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(min, max)))) {
         list->AddRectFilled(min, max, IM_COL32(56, 56, 54, 255));
         if (cursor) list->AddRectFilled(min, {min.x + edge * 0.4f, max.y}, kYellow);
     }
@@ -189,7 +205,7 @@ bool Entry(const char* title, bool selected, ImVec2 size, bool& focused) {
     const bool hovered = ImGui::IsItemHovered();
     focused = ImGui::IsItemFocused();
     ImDrawList* list = ImGui::GetWindowDrawList();
-    const bool cursor = hovered || (focused && ImGui::GetIO().NavVisible);
+    const bool cursor = s_mouseLastUsed ? hovered : focused && ImGui::GetIO().NavVisible;
     const float slant = size.y * 0.28f;
     if (selected || cursor) Slanted(list, at, {at.x + size.x, at.y + size.y}, selected ? kRed : IM_COL32(60, 60, 58, 255));
     if (cursor) {
@@ -330,19 +346,12 @@ Theme::~Theme() {
     ImGui::GetStyle() = g_savedStyle;
 }
 
-static bool s_gamepadLastUsed = false;
-
 bool GamepadLastUsed() { return s_gamepadLastUsed; }
 
 Action Draw(std::span<const Page> pages, int& page, bool justOpened, bool inGame) {
-    for (int key = ImGuiKey_GamepadStart; key <= ImGuiKey_GamepadRStickDown; ++key) {
-        if (ImGui::IsKeyDown(static_cast<ImGuiKey>(key))) s_gamepadLastUsed = true;
-    }
-    const ImGuiIO& input = ImGui::GetIO();
-    for (int key = ImGuiKey_Tab; key < ImGuiKey_GamepadStart; ++key) {
-        if (ImGui::IsKeyDown(static_cast<ImGuiKey>(key))) s_gamepadLastUsed = false;
-    }
-    if (input.MouseDelta.x != 0 || input.MouseDelta.y != 0 || ImGui::IsAnyMouseDown()) s_gamepadLastUsed = false;
+    UpdateLastDevice();
+    // Otherwise Enter would act on an entry that is not marked.
+    if (s_mouseLastUsed && !justOpened) ImGui::SetNavCursorVisible(false);
 
     Action action = Action::None;
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -445,6 +454,7 @@ StartAction DrawStartMenu(bool justOpened, unsigned waiting) {
     static int s_choice = 0;
     const Choice choices[]{{Tr("PLAY"), StartAction::Play}, {Tr("SETTINGS"), StartAction::Settings}, {Tr("QUIT"), StartAction::Quit}};
     StartAction action = StartAction::None;
+    UpdateLastDevice();
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     const ImVec2 size = viewport->Size;
     ImGui::SetNextWindowPos(viewport->Pos);
@@ -462,8 +472,14 @@ StartAction DrawStartMenu(bool justOpened, unsigned waiting) {
         ImGui::SetCursorPos({(size.x - entry.x) * 0.5f, size.y * 0.58f + entry.y * 1.12f * static_cast<float>(i)});
         bool focused = false;
         if (Entry(choices[i].title, i == before, entry, focused)) action = choices[i].action;
-        const ImVec2 moved = ImGui::GetIO().MouseDelta;
-        if (moved.x != 0 || moved.y != 0 ? ImGui::IsItemHovered() : focused && ImGui::GetIO().NavVisible) s_choice = i;
+        if (s_mouseLastUsed && ImGui::IsItemHovered()) {
+            s_choice = i;
+            // Keys carry on from the entry under the mouse.
+            if (!focused) ImGui::FocusItem();
+            ImGui::SetNavCursorVisible(true);
+        } else if (!s_mouseLastUsed && focused && ImGui::GetIO().NavVisible) {
+            s_choice = i;
+        }
         if (justOpened && i == before) {
             ImGui::SetKeyboardFocusHere(-1);
             ImGui::SetNavCursorVisible(true);

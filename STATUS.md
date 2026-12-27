@@ -255,6 +255,8 @@
     Pfeiltasten, Gamepad und Maus erreichen alle drei Einträge (`tools/test_setup_menu.sh`, ohne Spiel). BEENDEN nur dort, echtes Gamepad nicht
   - Behoben (vom Nutzer gemeldet): ZURÜCK öffnete die Einstellungen sofort wieder, nur Esc und F10 gingen. Mit Enter und Maus im Programm
     geprüft, ebenso SPIELEN mit der Maus. B am Gamepad geht denselben Weg, im Programm nicht geprüft
+  - Behoben (vom Nutzer gemeldet): Maus und Tastencursor markierten zwei Einträge zugleich. Jetzt zählt nur das zuletzt benutzte Gerät, in beiden
+    Menüs (Menütest, dazu Bilder aus dem Programm mit Maus und Pfeiltasten)
   - Solange das Menü offen ist, entstehen die Shader schon im Hintergrund; bleibt danach etwas übrig, folgt der Ladebildschirm wie bisher
   - Die Seite DEBUG fehlt in den Einstellungen vor dem Spiel, weil sie ein laufendes Spiel braucht
   - Bedienelemente der Seiten sind jetzt eigene (`setup_menu::Toggle`, `Slider`, `BeginChoice`, `Button`, `Section`): Name links, Regler rechts

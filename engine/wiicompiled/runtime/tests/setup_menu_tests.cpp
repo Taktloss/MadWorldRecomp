@@ -194,6 +194,41 @@ int main() {
     Check((clicked & 0b1110) == 0b1110, "the mouse reaches all three");
     MoveMouse(-1, -1);
 
+    // One marked entry at a time, whatever was used before (the yellow frame is counted by its corners).
+    const auto yellow = [] {
+        int corners = 0;
+        const ImDrawData* data = ImGui::GetDrawData();
+        for (const ImDrawList* list : data->CmdLists)
+            for (const ImDrawVert& v : list->VtxBuffer) corners += v.col == IM_COL32(247, 190, 22, 255);
+        return corners;
+    };
+    startPress(ImGuiKey_UpArrow);
+    startPress(ImGuiKey_UpArrow);
+    const int one = yellow();
+    float settingsY = 0;
+    for (float y = 250; y < 470 && settingsY == 0; y += 12) {
+        started = {};
+        io.AddMousePosEvent(427, y); startFrames(false);
+        io.AddMouseButtonEvent(0, true); startFrames(false);
+        io.AddMouseButtonEvent(0, false); startFrames(false);
+        if (started == StartAction::Settings) settingsY = y;
+    }
+    startPress(ImGuiKey_UpArrow);
+    io.AddMousePosEvent(429, settingsY); startFrames(false, 10); // moves there, then rests
+    Check(one > 0 && yellow() == one, "the mouse resting on an entry marks only that one");
+    startPress(ImGuiKey_Enter);
+    Check(started == StartAction::Settings, "and Enter uses the marked one");
+    startPress(ImGuiKey_DownArrow);
+    Check(yellow() == one, "keys take the mark away from the mouse");
+    startPress(ImGuiKey_Enter);
+    Check(started == StartAction::Quit, "and go on from there");
+    Open(0);
+    Press(ImGuiKey_DownArrow);
+    const int single = yellow();
+    bool never = true;
+    for (float y = 150; y < 440; y += 6) { MoveMouse(80, y); never = never && yellow() <= single; }
+    Check(single > 0 && never, "the settings list marks one entry as well");
+
     // The mouse on a control of the page: the switch at the right end reacts like its name on the left.
     Open(0);
     for (const float x : {320.0f, 790.0f}) {
