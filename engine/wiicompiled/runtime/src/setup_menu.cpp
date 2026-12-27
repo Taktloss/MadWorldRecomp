@@ -1,6 +1,7 @@
 #include "setup_menu.h"
 
 #include "disc_logo.h"
+#include "menu_text.h"
 #include "runtime_config.h"
 #include "runtime_log.h"
 
@@ -150,7 +151,20 @@ Theme::~Theme() {
     ImGui::GetStyle() = g_savedStyle;
 }
 
+static bool s_gamepadLastUsed = false;
+
+bool GamepadLastUsed() { return s_gamepadLastUsed; }
+
 Action Draw(std::span<const Page> pages, int& page, bool justOpened) {
+    for (int key = ImGuiKey_GamepadStart; key <= ImGuiKey_GamepadRStickDown; ++key) {
+        if (ImGui::IsKeyDown(static_cast<ImGuiKey>(key))) s_gamepadLastUsed = true;
+    }
+    const ImGuiIO& input = ImGui::GetIO();
+    for (int key = ImGuiKey_Tab; key < ImGuiKey_GamepadStart; ++key) {
+        if (ImGui::IsKeyDown(static_cast<ImGuiKey>(key))) s_gamepadLastUsed = false;
+    }
+    if (input.MouseDelta.x != 0 || input.MouseDelta.y != 0 || ImGui::IsAnyMouseDown()) s_gamepadLastUsed = false;
+
     Action action = Action::None;
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     const ImVec2 size = viewport->Size;
@@ -173,16 +187,41 @@ Action Draw(std::span<const Page> pages, int& page, bool justOpened) {
     const auto place = [&](int row) { ImGui::SetCursorPos({margin * 0.6f, top + entry.y * static_cast<float>(row)}); };
     const ImVec2 line{entry.x, entry.y * 0.88f};
     bool focused = false, enter = false;
+    // ImGui has already used B for this frame (closed a popup, let go of a slider, left the page), so what
+    // it means here depends on the frame before.
+    static bool s_listHadCursor = false, s_wasBusy = false;
+    const bool busy = ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup) || ImGui::IsAnyItemActive();
+    const bool back = !justOpened && !busy && !s_wasBusy && ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false);
+    s_wasBusy = busy;
+    if (back && s_listHadCursor) action = Action::Close;
+    // LB and RB turn the pages from anywhere; the cursor goes to the list so it stays visible.
+    int turned = 0;
+    if (!busy) {
+        turned = (ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false) ? 1 : 0) - (ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) ? 1 : 0);
+    }
+    const bool toList = turned != 0 || (back && !s_listHadCursor);
+    if (toList) {
+        page = (page + turned + count) % count;
+        ImGui::SetWindowFocus();
+    }
     place(0);
-    if (Entry("RESUME", false, line, focused)) action = Action::Close;
+    bool listFocused = false;
+    if (Entry(Tr("RESUME"), false, line, focused)) action = Action::Close;
+    listFocused |= focused;
     for (int i = 0; i < count; ++i) {
         place(i + 1);
-        if (Entry(pages[static_cast<size_t>(i)].title, i == page, line, focused) || (focused && ImGui::GetIO().NavVisible)) page = i;
-        enter |= focused && (ImGui::IsKeyPressed(ImGuiKey_RightArrow, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadRight, false));
-        if (justOpened && i == page) ImGui::SetKeyboardFocusHere(-1);
+        if (Entry(Tr(pages[static_cast<size_t>(i)].title), i == page, line, focused) || (!toList && focused && ImGui::GetIO().NavVisible)) page = i;
+        enter |= focused && (ImGui::IsKeyPressed(ImGuiKey_RightArrow, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadRight, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadLStickRight, false));
+        if ((justOpened || toList) && i == page) {
+            ImGui::SetKeyboardFocusHere(-1);
+            if (s_gamepadLastUsed) ImGui::SetNavCursorVisible(true);
+        }
+        listFocused |= focused;
     }
     place(count + 1);
-    if (Entry("QUIT GAME", false, line, focused)) action = Action::Quit;
+    if (Entry(Tr("QUIT GAME"), false, line, focused)) action = Action::Quit;
+    listFocused |= focused;
+    s_listHadCursor = listFocused;
 
     const float left = margin * 0.6f + entry.x + margin * 0.5f;
     ImGui::SetCursorPos({left, top});
@@ -196,7 +235,7 @@ Action Draw(std::span<const Page> pages, int& page, bool justOpened) {
             ImGui::NavInitWindow(child, true);
             ImGui::SetNavCursorVisible(true);
         } else if (ImGui::IsWindowFocused() && !ImGui::IsAnyItemActive() &&
-                   (ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadLeft, false))) {
+                   (ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadLeft, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadLStickLeft, false))) {
             ImGui::NavMoveRequestCancel();
             ImGui::FocusWindow(child->ParentWindow);
         }
@@ -209,7 +248,9 @@ Action Draw(std::span<const Page> pages, int& page, bool justOpened) {
     ImGui::EndChild();
     ImGui::PopID();
 
-    constexpr const char* kHint = "Arrows: select    Enter / Space: change    F10: back to the game";
+    const char* const kHint = s_gamepadLastUsed
+        ? Tr("D-pad: select    A: change    LB / RB: page    B: back")
+        : Tr("Arrows or mouse: select    Enter / Space: change    F10: back to the game");
     const float hint = ImGui::GetFontSize() * 0.9f;
     list->AddText(g_text, hint, {viewport->Pos.x + left, viewport->Pos.y + bottom + (size.y - bottom - hint) * 0.5f}, kGrey, kHint);
     ImGui::End();
@@ -221,7 +262,7 @@ void DrawStartScreen() {
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     ImDrawList* list = ImGui::GetBackgroundDrawList();
     DrawBackdrop(list, viewport->Pos, viewport->Size, 0.36f, 255);
-    constexpr const char* kText = "F10: setup menu";
+    const char* const kText = Tr("F10: setup menu");
     const float size = std::max(14.0f, viewport->Size.y * 0.03f);
     const float half = g_text->CalcTextSizeA(size, FLT_MAX, 0.0f, kText).x * 0.5f;
     list->AddText(g_text, size, {viewport->Pos.x + viewport->Size.x * 0.5f - half, viewport->Pos.y + viewport->Size.y * 0.74f}, kGrey, kText);
@@ -242,9 +283,9 @@ void DrawShaderProgress(unsigned done, unsigned total) {
         list->AddText(font, textSize, {at.x + size.x * 0.5f - half, y}, color, text);
     };
     char text[64];
-    std::snprintf(text, sizeof(text), "PREPARING SHADERS  %u / %u", std::min(done, total), total);
+    std::snprintf(text, sizeof(text), Tr("PREPARING SHADERS  %u / %u"), std::min(done, total), total);
     centered(g_heading, size.y * 0.05f, top - size.y * 0.07f, kWhite, text);
-    centered(g_text, std::max(14.0f, size.y * 0.026f), top + height * 1.8f, kGrey, "Enter: skip, the rest is built while you play");
+    centered(g_text, std::max(14.0f, size.y * 0.026f), top + height * 1.8f, kGrey, Tr("Enter: skip, the rest is built while you play"));
 }
 
 } // namespace setup_menu

@@ -1,0 +1,45 @@
+diff --git a/include/aurora/gfx.h b/include/aurora/gfx.h
+index 7e12e6d..13300d5 100644
+--- a/include/aurora/gfx.h
++++ b/include/aurora/gfx.h
+@@ -133,6 +133,10 @@ bool aurora_get_disable_copy_filter();
+ void aurora_set_texture_upscale(uint32_t factor);
+ uint32_t aurora_get_texture_upscale();
+ 
++// While set, a frame without a display copy of its own shows the previous one again. Call it from
++// the thread that records the frames.
++void aurora_set_repeat_display_copy(bool repeat);
++
+ // Guest-RAM write tracking. `generation` changes whenever guest RAM covering a host range was
+ // written (or returns AURORA_GUEST_WRITE_UNTRACKED); `notify` reports writes aurora made itself.
+ #define AURORA_GUEST_WRITE_UNTRACKED UINT64_MAX
+diff --git a/lib/aurora.cpp b/lib/aurora.cpp
+index 72f4f01..4a94e3c 100644
+--- a/lib/aurora.cpp
++++ b/lib/aurora.cpp
+@@ -54,6 +54,7 @@ using webgpu::g_device;
+ using webgpu::g_queue;
+ using webgpu::g_surface;
+ 
++bool g_repeatDisplayCopy = false;
+ std::atomic<bool> g_metalfxRequested{false};
+ std::atomic<bool> g_metalfxSupported{false};
+ std::atomic<AuroraMetalFXStatus> g_metalfxStatus{AURORA_METALFX_DISABLED};
+@@ -513,7 +514,7 @@ void end_frame_gx(imgui::DrawData imguiDrawData) noexcept {
+   // A display copy (the XFB) is what reaches the screen; post-copy EFB draws must not leak in.
+   webgpu::TextureWithSampler presentSource = webgpu::present_source();
+   gfx::TextureHandle displayCopy;
+-  if (gx::g_gxState.displayCopyProduced && gx::g_gxState.displayCopyTexture) {
++  if ((gx::g_gxState.displayCopyProduced || g_repeatDisplayCopy) && gx::g_gxState.displayCopyTexture) {
+     displayCopy = gx::g_gxState.displayCopyTexture;
+     presentSource.texture = displayCopy->texture;
+     presentSource.view = displayCopy->sampleTextureView;
+@@ -921,6 +922,8 @@ bool aurora_begin_frame() { return aurora::begin_frame(); }
+ 
+ void aurora_end_frame() { aurora::end_frame(); }
+ 
++void aurora_set_repeat_display_copy(bool repeat) { aurora::g_repeatDisplayCopy = repeat; }
++
+ bool aurora_begin_frame_window() { return aurora::begin_frame_window(); }
+ 
+ bool aurora_begin_frame_gx() { return aurora::begin_frame_gx(); }

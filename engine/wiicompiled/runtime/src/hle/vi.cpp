@@ -12,6 +12,10 @@
 #include "perf_stats.h"
 #include "late_tick_start.h"
 
+#include "game_clock.h"
+#include "guest_wait.h"
+#include "gx_worker.h"
+#include "wiimote_host.h"
 #include <dolphin/vi.h>
 
 #include <algorithm>
@@ -32,6 +36,7 @@
 #endif
 
 #include <aurora/aurora.h>
+#include <aurora/gfx.h>
 
 // Forward declaration for OSWakeupThread - used to wake threads on VI retrace queue
 extern "C" void OSWakeupThread_HLE_801aaaa4(CpuContext* ctx);
@@ -39,6 +44,7 @@ extern "C" void OSWakeupThread_HLE_801aaaa4(CpuContext* ctx);
 // Forward declaration for OSSleepThread - used by VIWaitForRetrace HLE
 extern "C" void OSSleepThread_HLE_801aa9b8(CpuContext* cpu);
 extern "C" int g_gxFrameCount;
+void EnsureAuroraFrameActive(); // gx_frame.cpp
 extern "C" int32_t OS__DisableInterrupts_801a65ac();
 extern "C" int32_t OS__RestoreInterrupts_801a65d4(int32_t level);
 
@@ -1053,3 +1059,35 @@ extern "C" void VIWaitForRetrace_HLE_801b99ec(CpuContext* ctx)
     ViSetR3(cpu, 0);
 }
 PPC_NATIVE_OVERRIDE_VOID(801B99EC, VIWaitForRetrace_HLE_801b99ec, (CpuContext* ctx), (ctx));
+
+void VI_HLE_PauseWhileMenuOpen() {
+    if (!settings_overlay::PausesGame()) {
+        return;
+    }
+    RT_LOG(RT_TAG_VI) << "game paused by the setup menu" << std::endl;
+    GameClock::Pause();
+    // All guest threads, the sound driver and the alarms run on this host thread, so staying here stops them.
+    // Waiting for the renderer would serve sound, alarms and retraces in passing: not now.
+    GuestWait::BlockCallbacks block;
+    while (settings_overlay::PausesGame()) {
+        const auto next = Clock::now() + 16ms;
+        EnsureAuroraFrameActive();
+        if (g_auroraFrameActive.load(std::memory_order_acquire)) {
+            // In order with the frames, so neither the last game picture nor the next one is affected.
+            GxWorker::Run([] { aurora_set_repeat_display_copy(true); });
+            settings_overlay::Draw();
+            VI_HLE_PresentFrame(false, false);
+        }
+        Wiimote::UpdateWhilePaused();
+        std::this_thread::sleep_until(next);
+    }
+    EnsureAuroraFrameActive();
+    GxWorker::Run([] { aurora_set_repeat_display_copy(false); });
+    const auto length = GameClock::Resume();
+    {
+        std::lock_guard<std::mutex> lock(g_viMutex);
+        g_vi.lastRetrace += length;
+    }
+    RT_LOG(RT_TAG_VI) << "game continues after " << std::chrono::duration_cast<std::chrono::milliseconds>(length).count() << " ms"
+                      << std::endl;
+}

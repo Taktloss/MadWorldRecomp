@@ -51,6 +51,7 @@ struct RuntimeUserConfig {
     std::optional<bool> metalFxSpatialUpscaling;
     std::optional<bool> skipUnreadyPipelines;
     std::optional<bool> precompileShaders;
+    std::optional<std::string> menuLanguage; // [menu] language: auto, en, de
     std::optional<bool> smaa;
     std::map<std::string, std::string> controls; // [controls], see controls.cpp
     std::optional<bool> fsr1;
@@ -499,6 +500,7 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
         FindConfigValue<bool>(document, "video", "metalfx_spatial_upscaling");
     config.skipUnreadyPipelines = FindConfigValue<bool>(document, "video", "skip_unready_pipelines");
     config.precompileShaders = FindConfigValue<bool>(document, "video", "precompile_shaders");
+    config.menuLanguage = FindConfigValue<std::string>(document, "menu", "language");
     config.smaa = FindConfigValue<bool>(document, "video", "smaa");
     config.fsr1 = FindConfigValue<bool>(document, "video", "fsr1");
     if (auto value = FindConfigFloat(document, "video", "sharpness"); value && *value >= 0.0f && *value <= 1.0f) {
@@ -759,6 +761,13 @@ inline bool SetFrameInterpolationFps(uint32_t value) {
 inline bool SetMetalFxSpatialUpscaling(bool value) {
     Mutable().metalFxSpatialUpscaling = value;
     return WriteSetting("video", "metalfx_spatial_upscaling", value ? "true" : "false");
+}
+
+inline std::string MenuLanguage() { return Get().menuLanguage.value_or("auto"); }
+
+inline bool SetMenuLanguage(std::string value) {
+    Mutable().menuLanguage = value;
+    return WriteSetting("menu", "language", FormatString(value));
 }
 
 inline bool SetDisplayMode(std::string value) {

@@ -1,3 +1,4 @@
+#include "menu_text.h"
 #include "controls.h"
 
 #include "runtime_config.h"
@@ -74,9 +75,9 @@ std::string Label(const Input& input) {
     };
     const std::string name = Name(input);
     if (input.kind == Input::Button || input.kind == Input::Axis) {
-        for (const auto& [key, label] : kLabels) if (name == key) return label;
+        for (const auto& [key, label] : kLabels) if (name == key) return Tr(label);
     }
-    return name;
+    return Tr(name.c_str());
 }
 
 std::vector<Input> ParseList(Device device, std::string_view text) {

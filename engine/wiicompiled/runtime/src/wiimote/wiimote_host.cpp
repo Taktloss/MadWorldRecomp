@@ -780,6 +780,7 @@ public:
         // Let go of the virtual one first, so the game sees a clean reconnect.
         return m_virtual ? !TheManager().IsAttached(0) : TheManager().IsAttached(0);
     }
+    void UpdateWhilePaused() { m_source.UpdateWhilePaused(NowUs()); }
     bool ConsumeWake(size_t slot) override {
         if (slot == 0) {
             const bool wanted = !TheManager().IsAttached(0);
@@ -893,10 +894,18 @@ void Shutdown() {
     TheManager().Stop();
 }
 
+static HostWithVirtualRemote& VirtualHost() {
+    static HostWithVirtualRemote* host = new HostWithVirtualRemote();
+    return *host;
+}
+
+void UpdateWhilePaused() {
+    if (::GuestRegion::Current() == ::GuestRegion::Id::Rzzp8p) VirtualHost().UpdateWhilePaused();
+}
+
 Bluetooth::RemoteHost& Host() {
     if (::GuestRegion::Current() == ::GuestRegion::Id::Rzzp8p) {
-        static HostWithVirtualRemote* host = new HostWithVirtualRemote();
-        return *host;
+        return VirtualHost();
     }
     return TheManager();
 }

@@ -27,6 +27,8 @@ private:
     float m_fontScale;
 };
 // Draws one frame. "justOpened" puts the keyboard/gamepad cursor on the current page.
+// Whether the hints should name gamepad buttons.
+bool GamepadLastUsed();
 Action Draw(std::span<const Page> pages, int& page, bool justOpened);
 
 // Title logo while the game itself has no picture yet.

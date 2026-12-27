@@ -10,6 +10,7 @@
 #include "controller_mapping_wizard.h"
 #include "debug_rooms.h"
 #include "input_bindings.h"
+#include "menu_text.h"
 #include "motion_trick.h"
 #include "hle_stubs.h"
 #include "music_attenuation.h"
@@ -23,6 +24,8 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_keyboard.h>
+#include <SDL3/SDL_locale.h>
+#include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>
 #include <SDL3/SDL_timer.h>
@@ -37,6 +40,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <initializer_list>
 #include <limits>
 #include <iostream>
 #include <string>
@@ -352,6 +356,13 @@ void CenterPrompt() {
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 }
 
+// A list of fixed choices, shown in the menu's language.
+bool ChoiceCombo(const char* label, int* choice, std::initializer_list<const char*> items) {
+    std::vector<const char*> shown;
+    for (const char* item : items) shown.push_back(Tr(item));
+    return ImGui::Combo(label, choice, shown.data(), static_cast<int>(shown.size()));
+}
+
 void PushMenuTextWrap() {
     ImGui::PushTextWrapPos(0.0f);
 }
@@ -366,77 +377,76 @@ std::string WiiRemoteLabel(const Wiimote::SlotInfo& info) {
 
 // Pairing, the console's Wii Remote settings and the driver switch; applies to every remote.
 void DrawWiiRemoteSetup() {
-    if (!ImGui::CollapsingHeader("Wii Remote setup (Bluetooth)")) {
+    if (!ImGui::CollapsingHeader(Tr("Wii Remote setup (Bluetooth)"))) {
         return;
     }
     ImGui::Indent();
     PushMenuTextWrap();
     const std::string notice = Wiimote::PlatformNotice();
     if (!notice.empty()) {
-        ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.25f, 1.0f), "%s", notice.c_str());
+        ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.25f, 1.0f), "%s", Tr(notice.c_str()));
     }
     const Wiimote::PairingInfo pairing = Wiimote::Pairing();
     if (pairing.supported) {
-        ImGui::TextUnformatted("Press the red SYNC button (or 1 and 2) on the Wii Remote, like on a Wii.");
-        ImGui::TextDisabled("Paired before? Just press any button on it.");
+        ImGui::TextUnformatted(Tr("Press the red SYNC button (or 1 and 2) on the Wii Remote, like on a Wii."));
+        ImGui::TextDisabled(Tr("Paired before? Just press any button on it."));
     } else if (g_wiiRemotesEnabled) {
-        ImGui::TextUnformatted("Pair the Wii Remote in your system's Bluetooth settings, then press any button on it.");
+        ImGui::TextUnformatted(Tr("Pair the Wii Remote in your system's Bluetooth settings, then press any button on it."));
     }
     ImGui::PopTextWrapPos();
     ImGui::BeginDisabled(!pairing.supported);
-    if (ImGui::Button("Pair a Wii Remote")) {
+    if (ImGui::Button(Tr("Pair a Wii Remote"))) {
         Wiimote::StartPairing();
     }
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("Searches for a minute, like pressing SYNC on the console.");
+        ImGui::SetTooltip(Tr("Searches for a minute, like pressing SYNC on the console."));
     }
     ImGui::SameLine();
     if (pairing.searching) {
-        ImGui::TextDisabled("Searching...");
+        ImGui::TextDisabled(Tr("Searching..."));
     } else if (!pairing.status.empty()) {
-        ImGui::TextDisabled("%s", pairing.status.c_str());
+        ImGui::TextDisabled("%s", Tr(pairing.status.c_str()));
     }
     if (const size_t waiting = Wiimote::WaitingRemotes(); waiting != 0) {
-        ImGui::TextDisabled("%zu more Wii Remote%s connected; joins when a player leaves.", waiting,
-                            waiting == 1 ? "" : "s");
+        ImGui::TextDisabled(Tr("More Wii Remotes connected: %zu. They join when a player leaves."), waiting);
     }
-    if (ImGui::Checkbox("Look for Wii Remotes automatically", &g_wiiAutoPair)) {
+    if (ImGui::Checkbox(Tr("Look for Wii Remotes automatically"), &g_wiiAutoPair)) {
         RuntimeConfigFile::SetWiiAutoPairEnabled(g_wiiAutoPair);
     }
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("While no Wii Remote is connected, keep searching for one in pairing mode.\n"
-                          "Searching can briefly disturb Bluetooth headphones.");
+        ImGui::SetTooltip(Tr("While no Wii Remote is connected, keep searching for one in pairing mode.\n"
+                          "Searching can briefly disturb Bluetooth headphones."));
     }
     ImGui::SetNextItemWidth(Scaled(160.0f));
     int sensorBar = g_wiiSensorBarAbove ? 1 : 0;
-    if (ImGui::Combo("Sensor bar", &sensorBar, "Below TV\0Above TV\0")) {
+    if (ChoiceCombo(Tr("Sensor bar"), &sensorBar, {"Below TV", "Above TV"})) {
         g_wiiSensorBarAbove = sensorBar == 1;
         RuntimeConfigFile::SetWiiSensorBarAbove(g_wiiSensorBarAbove);
     }
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("Takes effect the next time the game starts.");
+        ImGui::SetTooltip(Tr("Takes effect the next time the game starts."));
     }
     ImGui::SetNextItemWidth(Scaled(160.0f));
-    if (ImGui::SliderInt("Pointer sensitivity", &g_wiiIrSensitivity, 1, 5, "%d", ImGuiSliderFlags_AlwaysClamp)) {
+    if (ImGui::SliderInt(Tr("Pointer sensitivity"), &g_wiiIrSensitivity, 1, 5, "%d", ImGuiSliderFlags_AlwaysClamp)) {
         RuntimeConfigFile::SetWiiIrSensitivity(g_wiiIrSensitivity);
     }
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("The sensor bar sensitivity from the Wii settings.\nTakes effect the next time the game starts.");
+        ImGui::SetTooltip(Tr("The sensor bar sensitivity from the Wii settings.\nTakes effect the next time the game starts."));
     }
-    if (ImGui::Checkbox("Use Wii Remotes", &g_wiiRemotesEnabled)) {
+    if (ImGui::Checkbox(Tr("Use Wii Remotes"), &g_wiiRemotesEnabled)) {
         g_wiiRemotesSaveFailed = !RuntimeConfigFile::SetWiiRemotesEnabled(g_wiiRemotesEnabled);
         if (g_wiiRemotesSaveFailed) g_wiiRemotesEnabled = !g_wiiRemotesEnabled;
         g_restartPromptOpen = g_wiiRemotesEnabled != g_wiiRemotesAtLaunch && !g_wiiRemotesSaveFailed;
     }
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("Takes effect after restarting the game. Turn this off to use a Wii U Pro Controller as a gamepad.");
+        ImGui::SetTooltip(Tr("Takes effect after restarting the game. Turn this off to use a Wii U Pro Controller as a gamepad."));
     }
     if (g_wiiRemotesSaveFailed) {
-        ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "Could not save this setting to Config.toml.");
+        ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), Tr("Could not save this setting to Config.toml."));
     }
     if (g_wiiRemotesEnabled != g_wiiRemotesAtLaunch) {
-        ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.25f, 1.0f), "Restart the game to apply this change.");
+        ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.25f, 1.0f), Tr("Restart the game to apply this change."));
     }
     ImGui::Unindent();
 }
@@ -446,18 +456,18 @@ void DrawWiiRemoteDetails(uint32_t port, const Wiimote::SlotInfo& info) {
     ImGui::Text("%s", WiiRemoteLabel(info).c_str());
     if (info.battery >= 0) {
         ImGui::SameLine();
-        ImGui::TextDisabled("Battery %d/4", info.battery);
+        ImGui::TextDisabled(Tr("Battery %d/4"), info.battery);
     }
     PushMenuTextWrap();
     if (info.asleep) {
-        ImGui::TextUnformatted("Disconnected by the game. Press any button on it to reconnect.");
+        ImGui::TextUnformatted(Tr("Disconnected by the game. Press any button on it to reconnect."));
     } else if (info.link == Bluetooth::LinkState::Ready) {
-        ImGui::TextUnformatted("The game reads it like a real Wii Remote. Nothing to set up.");
+        ImGui::TextUnformatted(Tr("The game reads it like a real Wii Remote. Nothing to set up."));
     } else {
-        ImGui::TextUnformatted("Connecting to the game...");
+        ImGui::TextUnformatted(Tr("Connecting to the game..."));
     }
     ImGui::PopTextWrapPos();
-    if (!info.asleep && ImGui::Button("Disconnect")) {
+    if (!info.asleep && ImGui::Button(Tr("Disconnect"))) {
         Wiimote::Disconnect(port);
     }
 }
@@ -564,28 +574,28 @@ void CompleteRebind(uint32_t value) {
 
 void DrawRebindPrompt() {
     if (g_rebind.openPopup) {
-        ImGui::OpenPopup("Rebind input");
+        ImGui::OpenPopup(Tr("Rebind input"));
         g_rebind.openPopup = false;
     }
     CenterPrompt();
-    if (!ImGui::BeginPopupModal("Rebind input", &g_rebind.active, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (!ImGui::BeginPopupModal(Tr("Rebind input"), &g_rebind.active, ImGuiWindowFlags_AlwaysAutoResize)) {
         g_rebind.active = false;
         return;
     }
     if (g_rebind.active) {
-        ImGui::Text("Rebind: %s", g_rebind.label.c_str());
+        ImGui::Text(Tr("Rebind: %s"), g_rebind.label.c_str());
         ImGui::TextUnformatted(g_rebind.kind == RebindKind::Controller
-            ? "Press a controller button, pull a trigger, or move a stick."
+            ? Tr("Press a controller button, pull a trigger, or move a stick.")
             : g_rebind.kind == RebindKind::MuteHotkey
-                ? "Press a keyboard key."
-                : "Press a keyboard key or click a mouse button.");
-        ImGui::TextUnformatted("Release any held input first. Backspace or Delete clears the mapping.");
-        ImGui::TextUnformatted("Escape can be bound. F10 is reserved for settings.");
+                ? Tr("Press a keyboard key.")
+                : Tr("Press a keyboard key or click a mouse button."));
+        ImGui::TextUnformatted(Tr("Release any held input first. Backspace or Delete clears the mapping."));
+        ImGui::TextUnformatted(Tr("Escape can be bound. F10 is reserved for settings."));
         const float remaining = std::chrono::duration<float>(g_rebind.deadline - Clock::now()).count();
-        ImGui::Text("Unmapped in %d seconds", std::max(0, static_cast<int>(std::ceil(remaining))));
-        const bool clear = ImGui::Button("Clear mapping");
+        ImGui::Text(Tr("Unmapped in %d seconds"), std::max(0, static_cast<int>(std::ceil(remaining))));
+        const bool clear = ImGui::Button(Tr("Clear mapping"));
         ImGui::SameLine();
-        if (ImGui::Button("Cancel")) g_rebind.active = false;
+        if (ImGui::Button(Tr("Cancel"))) g_rebind.active = false;
         // UI clicks must not become mouse bindings (buttons activate on release).
         const bool overControl = ImGui::IsAnyItemHovered();
         if (g_rebind.active && (clear || remaining <= 0.0f)) {
@@ -777,7 +787,7 @@ void DrawExpressionSettings() {
 
 void DrawRumbleSettings() {
     ImGui::Separator();
-    if (ImGui::Checkbox("Controller vibration", &g_rumbleEnabled)) {
+    if (ImGui::Checkbox(Tr("Controller vibration"), &g_rumbleEnabled)) {
         PAD_HLE_SetRumbleEnabled(g_rumbleEnabled);
         RuntimeConfigFile::SetRumbleEnabled(g_rumbleEnabled);
         if (!g_rumbleEnabled) {
@@ -790,7 +800,7 @@ void DrawRumbleSettings() {
         }
     }
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("Applies to every port.");
+        ImGui::SetTooltip(Tr("Applies to every port."));
     }
 }
 
@@ -1069,41 +1079,41 @@ void DrawPlayerRow(uint32_t port) {
 }
 
 void DrawAudioSettings() {
-    if (ImGui::SliderInt("Master", &g_audioVolumePercent, 0, 100, "%d%%")) {
+    if (ImGui::SliderInt(Tr("Master"), &g_audioVolumePercent, 0, 100, "%d%%")) {
         const float volume = static_cast<float>(g_audioVolumePercent) / 100.0f;
         AudioBackend::Instance().SetMasterVolume(volume);
         RuntimeConfigFile::SetAudioVolume(volume);
     }
-    if (ImGui::SliderInt("Music", &g_musicVolumePercent, 0, 100, "%d%%")) {
+    if (ImGui::SliderInt(Tr("Music"), &g_musicVolumePercent, 0, 100, "%d%%")) {
         const float volume = static_cast<float>(g_musicVolumePercent) / 100.0f;
         MusicAttenuation::SetMusicVolume(volume);
         RuntimeConfigFile::SetMusicVolume(volume);
     }
-    if (ImGui::SliderInt("Sound Effects", &g_soundEffectsVolumePercent, 0, 100, "%d%%")) {
+    if (ImGui::SliderInt(Tr("Sound Effects"), &g_soundEffectsVolumePercent, 0, 100, "%d%%")) {
         const float volume = static_cast<float>(g_soundEffectsVolumePercent) / 100.0f;
         MusicAttenuation::SetSoundEffectsVolume(volume);
         RuntimeConfigFile::SetSoundEffectsVolume(volume);
     }
-    if (ImGui::SliderInt("UI", &g_uiVolumePercent, 0, 100, "%d%%")) {
+    if (ImGui::SliderInt(Tr("UI"), &g_uiVolumePercent, 0, 100, "%d%%")) {
         const float volume = static_cast<float>(g_uiVolumePercent) / 100.0f;
         MusicAttenuation::SetUiVolume(volume);
         RuntimeConfigFile::SetUiVolume(volume);
     }
-    if (ImGui::SliderInt("Voices", &g_voicesVolumePercent, 0, 100, "%d%%")) {
+    if (ImGui::SliderInt(Tr("Voices"), &g_voicesVolumePercent, 0, 100, "%d%%")) {
         const float volume = static_cast<float>(g_voicesVolumePercent) / 100.0f;
         MusicAttenuation::SetVoicesVolume(volume);
         RuntimeConfigFile::SetVoicesVolume(volume);
     }
     const float labelColumn = ImGui::GetCursorPosX() + ImGui::CalcItemWidth();
-    if (ImGui::Checkbox("Mute", &g_audioMuted)) {
+    if (ImGui::Checkbox(Tr("Mute"), &g_audioMuted)) {
         AudioBackend::Instance().SetMuted(g_audioMuted);
         RuntimeConfigFile::SetAudioMuted(g_audioMuted);
     }
     ImGui::SameLine();
-    DrawKeyBinding("Mute shortcut", g_muteHotkey, RebindKind::MuteHotkey, 0,
+    DrawKeyBinding(Tr("Mute shortcut"), g_muteHotkey, RebindKind::MuteHotkey, 0,
                    std::max(Scaled(60.0f), labelColumn - ImGui::GetCursorPosX()));
     ImGui::Separator();
-    if (ImGui::Checkbox("Mix audio on a worker thread", &g_audioMixWorker)) {
+    if (ImGui::Checkbox(Tr("Mix audio on a worker thread"), &g_audioMixWorker)) {
         // Applies immediately: SetMixWorkerEnabled joins any in-flight mix
         // before switching, so the change never lands mid-frame.
         AxDspHle::SetMixWorkerEnabled(g_audioMixWorker);
@@ -1111,11 +1121,11 @@ void DrawAudioSettings() {
     }
     if (ImGui::IsItemHovered()) {
         ImGui::SetTooltip(
-            "Runs the AX/DSP voice mix off the game thread. Turn this off if you "
-            "suspect an audio problem; the mix then runs inline as it used to.");
+            Tr("Runs the AX/DSP voice mix off the game thread. Turn this off if you "
+            "suspect an audio problem; the mix then runs inline as it used to."));
     }
     ImGui::Separator();
-    if (ImGui::Checkbox("Mute game music while external media is playing",
+    if (ImGui::Checkbox(Tr("Mute game music while external media is playing"),
                         &g_attenuateMusicWhenMediaPlays)) {
         MusicAttenuation::SetEnabled(g_attenuateMusicWhenMediaPlays);
         RuntimeConfigFile::SetAttenuateMusicWhenMediaPlays(g_attenuateMusicWhenMediaPlays);
@@ -1123,30 +1133,30 @@ void DrawAudioSettings() {
 #if defined(__APPLE__)
     if (ImGui::IsItemHovered()) {
         ImGui::SetTooltip(
-            "Detects other apps with active audio output on macOS 14.2 or later. "
-            "Apps that keep an output stream running silently may keep game music muted.");
+            Tr("Detects other apps with active audio output on macOS 14.2 or later. "
+            "Apps that keep an output stream running silently may keep game music muted."));
     }
 #endif
     if (g_attenuateMusicWhenMediaPlays) {
         if (MusicAttenuation::IsExternalMediaPlaying()) {
-            ImGui::TextDisabled("External media is playing; game music is muted.");
+            ImGui::TextDisabled(Tr("External media is playing; game music is muted."));
         } else if (!MusicAttenuation::IsMediaControlInitializationComplete()) {
-            ImGui::TextDisabled("Checking external audio...");
+            ImGui::TextDisabled(Tr("Checking external audio..."));
         } else if (!MusicAttenuation::IsMediaControlAvailable()) {
 #if defined(__APPLE__)
-            ImGui::TextDisabled("External audio detection unavailable (requires macOS 14.2 or later).");
+            ImGui::TextDisabled(Tr("External audio detection unavailable (requires macOS 14.2 or later)."));
 #else
-            ImGui::TextDisabled("Media controls are unavailable.");
+            ImGui::TextDisabled(Tr("Media controls are unavailable."));
 #endif
         } else {
-            ImGui::TextDisabled("No external media is currently playing.");
+            ImGui::TextDisabled(Tr("No external media is currently playing."));
         }
     }
 }
 
 void DrawGraphicsSettings() {
     g_displayMode = static_cast<int>(aurora_get_display_mode());
-    if (ImGui::BeginCombo("Aspect ratio (restart required)", g_widescreen ? "16:9" : "4:3")) {
+    if (ImGui::BeginCombo(Tr("Aspect ratio (restart required)"), g_widescreen ? "16:9" : "4:3")) {
         if (ImGui::Selectable("16:9", g_widescreen)) {
             g_widescreen = true;
             RuntimeConfigFile::SetWidescreen(true);
@@ -1157,18 +1167,13 @@ void DrawGraphicsSettings() {
         }
         ImGui::EndCombo();
     }
-    if (ImGui::Checkbox("Force aspect ratio", &g_forceAspect)) {
+    if (ImGui::Checkbox(Tr("Force aspect ratio"), &g_forceAspect)) {
         SetMkwForceAspect(g_forceAspect);
         RuntimeConfigFile::SetForceAspect(g_forceAspect);
     }
-    ImGui::TextDisabled("Keep the current aspect ratio with black bars when the window has another shape.");
+    ImGui::TextDisabled(Tr("Keep the current aspect ratio with black bars when the window has another shape."));
     ImGui::Separator();
-    static constexpr const char* kDisplayModes[] = {
-        "Windowed",
-        "Borderless fullscreen",
-        "Exclusive fullscreen",
-    };
-    if (ImGui::Combo("Display mode", &g_displayMode, kDisplayModes, static_cast<int>(std::size(kDisplayModes)))) {
+    if (ChoiceCombo(Tr("Display mode"), &g_displayMode, {"Windowed", "Borderless fullscreen", "Exclusive fullscreen"})) {
         const auto mode = static_cast<AuroraDisplayMode>(g_displayMode);
         aurora_set_display_mode(mode);
         const AuroraDisplayMode activeMode = aurora_get_display_mode();
@@ -1180,8 +1185,8 @@ void DrawGraphicsSettings() {
     }
     if (g_displayMode == AURORA_DISPLAY_MODE_EXCLUSIVE) {
         ImGui::TextDisabled(
-            "Requests the closest native-resolution display mode to the output frame "
-            "rate (60 Hz, or the frame interpolation target).");
+            Tr("Requests the closest native-resolution display mode to the output frame "
+            "rate (60 Hz, or the frame interpolation target)."));
     }
     constexpr std::array<const char*, kFrameInterpolationTargetFps.size()> kFrameInterpolationModes{
         "Off", "120 FPS", "180 FPS", "240 FPS", "300 FPS", "360 FPS",
@@ -1189,10 +1194,10 @@ void DrawGraphicsSettings() {
     const char* currentFrameInterpolationMode =
         kFrameInterpolationModes[static_cast<size_t>(g_frameInterpolationMode)];
     bool frameInterpolationModeChanged = false;
-    if (ImGui::BeginCombo("Frame interpolation (experimental)", currentFrameInterpolationMode)) {
+    if (ImGui::BeginCombo(Tr("Frame interpolation (experimental)"), Tr(currentFrameInterpolationMode))) {
         for (int mode = 0; mode < static_cast<int>(kFrameInterpolationModes.size()); ++mode) {
             const bool selected = g_frameInterpolationMode == mode;
-            if (ImGui::Selectable(kFrameInterpolationModes[static_cast<size_t>(mode)], selected)) {
+            if (ImGui::Selectable(Tr(kFrameInterpolationModes[static_cast<size_t>(mode)]), selected)) {
                 g_frameInterpolationMode = mode;
                 frameInterpolationModeChanged = true;
             }
@@ -1214,47 +1219,47 @@ void DrawGraphicsSettings() {
         }
     }
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + Scaled(380.0f));
-    ImGui::TextDisabled("Frame interpolation is experimental, you might find visual artifacts");
+    ImGui::TextDisabled(Tr("Frame interpolation is experimental, you might find visual artifacts"));
     ImGui::PopTextWrapPos();
 #if defined(__APPLE__)
     const bool metalFxSupported = aurora_is_metalfx_spatial_supported();
     ImGui::BeginDisabled(!metalFxSupported);
-    if (ImGui::Checkbox("MetalFX spatial upscaling", &g_metalFxSpatialUpscaling)) {
+    if (ImGui::Checkbox(Tr("MetalFX spatial upscaling"), &g_metalFxSpatialUpscaling)) {
         aurora_set_metalfx_spatial(g_metalFxSpatialUpscaling);
         RuntimeConfigFile::SetMetalFxSpatialUpscaling(g_metalFxSpatialUpscaling);
     }
     ImGui::EndDisabled();
     switch (aurora_get_metalfx_status()) {
     case AURORA_METALFX_ACTIVE:
-        ImGui::TextDisabled("Active: upscaling the game image before the overlay.");
+        ImGui::TextDisabled(Tr("Active: upscaling the game image before the overlay."));
         break;
     case AURORA_METALFX_NOT_UPSCALING:
-        ImGui::TextDisabled("Choose a lower internal resolution to use MetalFX.");
+        ImGui::TextDisabled(Tr("Choose a lower internal resolution to use MetalFX."));
         break;
     case AURORA_METALFX_UNSUPPORTED:
-        ImGui::TextDisabled("Requires macOS 13+, Metal, and a MetalFX-capable GPU.");
+        ImGui::TextDisabled(Tr("Requires macOS 13+, Metal, and a MetalFX-capable GPU."));
         break;
     case AURORA_METALFX_ERROR:
-        ImGui::TextDisabled("Unavailable after a renderer error; toggle off and on to retry.");
+        ImGui::TextDisabled(Tr("Unavailable after a renderer error; toggle off and on to retry."));
         break;
     case AURORA_METALFX_DISABLED:
         if (metalFxSupported) {
-            ImGui::TextDisabled("Render below output resolution for sharper lower-cost output.");
+            ImGui::TextDisabled(Tr("Render below output resolution for sharper lower-cost output."));
         } else {
-            ImGui::TextDisabled("MetalFX spatial upscaling is unavailable on this device.");
+            ImGui::TextDisabled(Tr("MetalFX spatial upscaling is unavailable on this device."));
         }
         break;
     }
 #endif
-    if (ImGui::Checkbox("Skip draws while shaders compile", &g_skipUnreadyPipelines)) {
+    if (ImGui::Checkbox(Tr("Skip draws while shaders compile"), &g_skipUnreadyPipelines)) {
         GX_SYNC_INLINE();
         aurora_set_skip_unready_pipelines(g_skipUnreadyPipelines);
         RuntimeConfigFile::SetSkipUnreadyPipelines(g_skipUnreadyPipelines);
     }
-    if (ImGui::Checkbox("Build shaders before the game starts", &g_precompileShaders)) {
+    if (ImGui::Checkbox(Tr("Build shaders before the game starts"), &g_precompileShaders)) {
         RuntimeConfigFile::SetPrecompileShaders(g_precompileShaders);
     }
-    if (ImGui::Checkbox("VSync", &g_vsync)) {
+    if (ImGui::Checkbox(Tr("VSync"), &g_vsync)) {
         aurora_enable_vsync(g_vsync);
         RuntimeConfigFile::SetVsync(g_vsync);
     }
@@ -1262,47 +1267,47 @@ void DrawGraphicsSettings() {
     // touching the saved show_fps value.
     bool showFps = g_showFps || g_debugOverlay;
     ImGui::BeginDisabled(g_debugOverlay);
-    if (ImGui::Checkbox("Show FPS", &showFps)) {
+    if (ImGui::Checkbox(Tr("Show FPS"), &showFps)) {
         g_showFps = showFps;
         RuntimeConfigFile::SetShowFps(g_showFps);
     }
     ImGui::EndDisabled();
     ImGui::Separator();
-    if (ImGui::Checkbox("Low-latency input (may stutter on slower PCs)", &g_lateTickStart)) {
+    if (ImGui::Checkbox(Tr("Low-latency input (may stutter on slower PCs)"), &g_lateTickStart)) {
         VI_HLE_SetLateTickStart(g_lateTickStart);
         RuntimeConfigFile::SetLateTickStart(g_lateTickStart);
     }
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + Scaled(380.0f));
-    ImGui::TextDisabled("Reads your input just before each frame instead of right after the last one, cutting "
+    ImGui::TextDisabled(Tr("Reads your input just before each frame instead of right after the last one, cutting "
                         "input lag by about 10 ms. A frame that does not finish in time is shown one frame "
-                        "late, so turn this off if you see stutter.");
+                        "late, so turn this off if you see stutter."));
     ImGui::PopTextWrapPos();
     if (g_debugOptions) {
         ImGui::Separator();
-        ImGui::TextUnformatted("Advanced");
-        if (ImGui::Checkbox("Advanced debug overlay", &g_debugOverlay)) {
+        ImGui::TextUnformatted(Tr("Advanced"));
+        if (ImGui::Checkbox(Tr("Advanced debug overlay"), &g_debugOverlay)) {
             PerfStats::SetOverlayEnabled(g_debugOverlay);
             RuntimeConfigFile::SetDebugOverlay(g_debugOverlay);
         }
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + Scaled(380.0f));
         ImGui::TextDisabled(
-            "Frame time graphs for game frames and for every presented frame (interpolated included), "
-            "interpolation health and renderer stats. Forces Show FPS on.");
+            Tr("Frame time graphs for game frames and for every presented frame (interpolated included), "
+            "interpolation health and renderer stats. Forces Show FPS on."));
         ImGui::PopTextWrapPos();
 #if defined(_WIN32)
         // The display vblank grid comes from DWM; elsewhere the option would do nothing.
-        if (ImGui::Checkbox("Pace presents on display vblanks", &g_vblankPacedPresents)) {
+        if (ImGui::Checkbox(Tr("Pace presents on display vblanks"), &g_vblankPacedPresents)) {
             aurora_set_vblank_paced_presents(g_vblankPacedPresents);
             RuntimeConfigFile::SetVblankPacedPresents(g_vblankPacedPresents);
         }
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + Scaled(380.0f));
-        ImGui::TextDisabled("With VSync and frame interpolation on Windows, times each present against the display's "
-                            "refresh instead of the game's frame grid: short system stalls drop fewer frames.");
+        ImGui::TextDisabled(Tr("With VSync and frame interpolation on Windows, times each present against the display's "
+                            "refresh instead of the game's frame grid: short system stalls drop fewer frames."));
         ImGui::PopTextWrapPos();
 #endif
     }
     ImGui::Separator();
-    ImGui::Text("Graphics API: %s", GraphicsApiDisplayName());
+    ImGui::Text(Tr("Graphics API: %s"), GraphicsApiDisplayName());
 }
 
 namespace debug_overlay {
@@ -1745,7 +1750,7 @@ void DrawShaderCompilationStatus(float menuHeight) {
                                         ImGuiWindowFlags_NoSavedSettings;
     if (ImGui::Begin("Shader Compilation Status", nullptr, kFlags)) {
         ImGui::SetWindowFontScale(0.85f);
-        ImGui::Text("%u shader%s compiling", queuedPipelines, queuedPipelines == 1 ? "" : "s");
+        ImGui::Text(Tr("Compiling shaders: %u"), queuedPipelines);
     }
     ImGui::End();
     ImGui::PopStyleVar();
@@ -1774,28 +1779,28 @@ void UpdateBootShaderState() {
 }
 
 void DrawExitPrompt() {
-    constexpr const char* kTitle = "Exit";
+    const char* const kTitle = Tr("Exit");
     if (g_exitPromptOpen && !ImGui::IsPopupOpen(kTitle)) ImGui::OpenPopup(kTitle);
     CenterPrompt();
     if (!ImGui::BeginPopupModal(kTitle, &g_exitPromptOpen, ImGuiWindowFlags_AlwaysAutoResize)) return;
-    ImGui::TextUnformatted("Quit the game?");
-    if (ImGui::Button("Exit", ImVec2(Scaled(120.0f), 0.0f))) ExitForAuroraWindowClose();
+    ImGui::TextUnformatted(Tr("Quit the game?"));
+    if (ImGui::Button(Tr("Exit"), ImVec2(Scaled(120.0f), 0.0f))) ExitForAuroraWindowClose();
     ImGui::SameLine();
-    if (ImGui::Button("Cancel", ImVec2(Scaled(120.0f), 0.0f))) g_exitPromptOpen = false;
+    if (ImGui::Button(Tr("Cancel"), ImVec2(Scaled(120.0f), 0.0f))) g_exitPromptOpen = false;
     if (!g_exitPromptOpen) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
 }
 
 void DrawRestartPrompt() {
-    constexpr const char* kTitle = "Restart required";
+    const char* const kTitle = Tr("Restart required");
     if (g_restartPromptOpen && !ImGui::IsPopupOpen(kTitle)) ImGui::OpenPopup(kTitle);
     CenterPrompt();
     if (!ImGui::BeginPopupModal(kTitle, &g_restartPromptOpen, ImGuiWindowFlags_AlwaysAutoResize)) return;
-    ImGui::TextUnformatted(g_wiiRemotesEnabled ? "Wii Remotes will be used after you restart the game."
-                                               : "Wii Remotes will stop being used after you restart the game.");
-    if (ImGui::Button("Exit now", ImVec2(Scaled(140.0f), 0.0f))) ExitForAuroraWindowClose();
+    ImGui::TextUnformatted(g_wiiRemotesEnabled ? Tr("Wii Remotes will be used after you restart the game.")
+                                               : Tr("Wii Remotes will stop being used after you restart the game."));
+    if (ImGui::Button(Tr("Exit now"), ImVec2(Scaled(140.0f), 0.0f))) ExitForAuroraWindowClose();
     ImGui::SameLine();
-    if (ImGui::Button("Restart later", ImVec2(Scaled(140.0f), 0.0f))) g_restartPromptOpen = false;
+    if (ImGui::Button(Tr("Restart later"), ImVec2(Scaled(140.0f), 0.0f))) g_restartPromptOpen = false;
     if (!g_restartPromptOpen) ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
 }
@@ -1807,18 +1812,18 @@ void DrawBindingButton(Controls::Device device, size_t action) {
     std::string text = Controls::Binding(device, action);
     if (text.empty()) text = "-";
     if (ImGui::Button((text + "##bind").c_str(), {-FLT_MIN, 0})) {
-        g_bindingLabel = Controls::kActions[action].label;
+        g_bindingLabel = Tr(Controls::kActions[action].label);
         g_bindingDevice = device;
         g_bindingAction = action;
-        ImGui::OpenPopup("Change control");
+        ImGui::OpenPopup(Tr("Change control"));
         g_bindingDelay = 2; // the press that opened this must not be the answer
     }
     CenterPrompt();
-    if (ImGui::BeginPopupModal("Change control", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (ImGui::BeginPopupModal(Tr("Change control"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         const bool pad = device == Controls::Device::Gamepad;
         ImGui::TextUnformatted(g_bindingLabel.c_str());
-        ImGui::TextUnformatted(pad ? "Press a button or trigger on the gamepad." : "Press a key or a mouse button.");
-        ImGui::TextUnformatted(pad ? "Delete: no button. Escape: cancel." : "F10: cancel.");
+        ImGui::TextUnformatted(pad ? Tr("Press a button or trigger on the gamepad.") : Tr("Press a key or a mouse button."));
+        ImGui::TextUnformatted(pad ? Tr("Delete: no button. Escape: cancel.") : Tr("F10: cancel."));
         if (g_bindingDelay > 0 && !ImGui::IsAnyMouseDown() && !ImGui::IsKeyDown(ImGuiKey_Enter) && !ImGui::IsKeyDown(ImGuiKey_Space) &&
             !ImGui::IsKeyDown(ImGuiKey_GamepadFaceDown) && --g_bindingDelay == 0) {
             Controls::StartCapture(device, action);
@@ -1844,26 +1849,26 @@ void DrawBindingButton(Controls::Device device, size_t action) {
 // MadWorld is played with Wii Remote and Nunchuk; these are the gamepad, keyboard and mouse that stand in for them.
 void DrawControlSettings() {
     int layout = Controls::ModernLayout() ? 1 : 0;
-    if (ImGui::Combo("Gamepad layout", &layout, "As shown in the game\0Modern\0")) Controls::SetModernLayout(layout == 1);
-    ImGui::TextDisabled(layout == 1 ? "X attacks, A jumps. In menus A is OK and B goes back."
-                                    : "A is the A button the game asks for, X jumps.");
-    ImGui::TextDisabled("Left stick: move. Right stick: swing.");
+    if (ChoiceCombo(Tr("Gamepad layout"), &layout, {"As shown in the game", "Modern"})) Controls::SetModernLayout(layout == 1);
+    ImGui::TextDisabled(layout == 1 ? Tr("X attacks, A jumps. In menus A is OK and B goes back.")
+                                    : Tr("A is the A button the game asks for, X jumps."));
+    ImGui::TextDisabled(Tr("Left stick: move. Right stick: swing. Press both sticks: this menu."));
     bool mouse = Controls::MouseEnabled();
-    if (ImGui::Checkbox("Play with the mouse", &mouse)) Controls::SetMouseEnabled(mouse);
-    ImGui::TextDisabled("Click into the game to use the mouse, F10 frees it. Flick the mouse to swing.");
+    if (ImGui::Checkbox(Tr("Play with the mouse"), &mouse)) Controls::SetMouseEnabled(mouse);
+    ImGui::TextDisabled(Tr("Click into the game to use the mouse, F10 frees it. Flick the mouse to swing."));
     float sensitivity = Controls::MouseSensitivity();
-    if (ImGui::SliderFloat("Mouse swing sensitivity", &sensitivity, 0.25f, 4.0f, "%.2f")) Controls::SetMouseSensitivity(sensitivity);
+    if (ImGui::SliderFloat(Tr("Mouse swing sensitivity"), &sensitivity, 0.25f, 4.0f, "%.2f")) Controls::SetMouseSensitivity(sensitivity);
     ImGui::Separator();
     if (ImGui::BeginTable("bindings", 3, ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn("Action", 0, 1.2f);
-        ImGui::TableSetupColumn("Gamepad");
-        ImGui::TableSetupColumn("Keyboard and mouse", 0, 1.3f);
+        ImGui::TableSetupColumn(Tr("Action"), 0, 1.2f);
+        ImGui::TableSetupColumn(Tr("Gamepad"));
+        ImGui::TableSetupColumn(Tr("Keyboard and mouse"), 0, 1.3f);
         ImGui::TableHeadersRow();
         for (size_t i = 0; i < Controls::kActions.size(); ++i) {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted(Controls::kActions[i].label);
+            ImGui::TextUnformatted(Tr(Controls::kActions[i].label));
             ImGui::TableNextColumn();
             DrawBindingButton(Controls::Device::Gamepad, i);
             ImGui::TableNextColumn();
@@ -1871,11 +1876,11 @@ void DrawControlSettings() {
         }
         ImGui::EndTable();
     }
-    if (ImGui::Button("Reset gamepad")) Controls::ResetBindings(Controls::Device::Gamepad);
+    if (ImGui::Button(Tr("Reset gamepad"))) Controls::ResetBindings(Controls::Device::Gamepad);
     ImGui::SameLine();
-    if (ImGui::Button("Reset keyboard and mouse")) Controls::ResetBindings(Controls::Device::Keyboard);
+    if (ImGui::Button(Tr("Reset keyboard and mouse"))) Controls::ResetBindings(Controls::Device::Keyboard);
     ImGui::Separator();
-    ImGui::TextUnformatted("A real Wii Remote with Nunchuk works as well:");
+    ImGui::TextUnformatted(Tr("A real Wii Remote with Nunchuk works as well:"));
     if (const Wiimote::SlotInfo remote = Wiimote::Slot(0); remote.attached) DrawWiiRemoteDetails(0, remote);
     DrawWiiRemoteSetup();
     DrawRumbleSettings();
@@ -1885,53 +1890,75 @@ void DrawTextureSettings() {
     ImGui::Separator();
     const uint32_t factor = aurora_get_texture_upscale();
     int choice = factor == 4 ? 2 : factor == 2 ? 1 : 0;
-    if (ImGui::Combo("HD textures", &choice, "Off\0002x\0004x\0")) {
+    if (ChoiceCombo(Tr("HD textures"), &choice, {"Off", "2x", "4x"})) {
         const uint32_t chosen = choice == 2 ? 4 : choice == 1 ? 2 : 0;
         aurora_set_texture_upscale(chosen);
         RuntimeConfigFile::SetTextureUpscale(chosen);
     }
-    ImGui::TextDisabled("Enlarges the game's textures while it loads them. 4x takes up to 1 GB of video memory.");
-    if (bool own = RuntimeConfigFile::TextureReplacements(true); ImGui::Checkbox("Use own texture files (restart required)", &own)) {
+    ImGui::TextDisabled(Tr("Enlarges the game's textures while it loads them. 4x takes up to 1 GB of video memory."));
+    if (bool own = RuntimeConfigFile::TextureReplacements(true); ImGui::Checkbox(Tr("Use own texture files (restart required)"), &own)) {
         RuntimeConfigFile::SetTextureReplacements(own);
     }
     ImGui::BeginDisabled(!RuntimeConfigFile::TextureReplacements(true));
-    if (bool dump = RuntimeConfigFile::TextureDumps(false); ImGui::Checkbox("Save the game's textures as files (restart required)", &dump)) {
+    if (bool dump = RuntimeConfigFile::TextureDumps(false); ImGui::Checkbox(Tr("Save the game's textures as files (restart required)"), &dump)) {
         RuntimeConfigFile::SetTextureDumps(dump);
     }
     ImGui::EndDisabled();
-    ImGui::TextDisabled("Own files come first. Folder texture_replacements, names as for Dolphin (tex1_...), DDS or PNG.");
+    ImGui::TextDisabled(Tr("Own files come first. Folder texture_replacements, names as for Dolphin (tex1_...), DDS or PNG."));
+}
+
+void ApplyMenuLanguage() {
+    std::string language = RuntimeConfigFile::MenuLanguage();
+    if (language != "en" && language != "de") {
+        int count = 0;
+        SDL_Locale** locales = SDL_GetPreferredLocales(&count);
+        language = locales != nullptr && count > 0 && locales[0]->language != nullptr ? locales[0]->language : "en";
+        SDL_free(locales);
+    }
+    SetMenuGerman(language == "de");
 }
 
 void DrawPictureSettings() {
-    if (ImGui::Checkbox("SMAA edge smoothing", &g_smaa)) {
+    if (ImGui::Checkbox(Tr("SMAA edge smoothing"), &g_smaa)) {
         RuntimeConfigFile::SetSmaa(g_smaa);
         ApplyPictureFilter();
     }
-    if (ImGui::Checkbox("FSR 1 upscaling", &g_fsr1)) {
+    if (ImGui::Checkbox(Tr("FSR 1 upscaling"), &g_fsr1)) {
         RuntimeConfigFile::SetFsr1(g_fsr1);
         ApplyPictureFilter();
     }
-    ImGui::TextDisabled("Only acts while the resolution above is lower than the window.");
-    if (ImGui::SliderFloat("Sharpening", &g_sharpness, 0.0f, 1.0f, "%.2f")) ApplyPictureFilter();
+    ImGui::TextDisabled(Tr("Only acts while the resolution above is lower than the window."));
+    if (ImGui::SliderFloat(Tr("Sharpening"), &g_sharpness, 0.0f, 1.0f, "%.2f")) ApplyPictureFilter();
     if (ImGui::IsItemDeactivatedAfterEdit()) RuntimeConfigFile::SetSharpness(g_sharpness);
-    if (bool soft = !g_disableCopyFilter; ImGui::Checkbox("Soft picture like on the Wii", &soft)) {
+    if (bool soft = !g_disableCopyFilter; ImGui::Checkbox(Tr("Soft picture like on the Wii"), &soft)) {
         g_disableCopyFilter = !soft;
         RuntimeConfigFile::SetDisableCopyFilter(g_disableCopyFilter);
         aurora_set_disable_copy_filter(g_disableCopyFilter);
     }
-    ImGui::TextDisabled("The Wii blends lines against flicker on old TVs. Off is sharper.");
+    ImGui::TextDisabled(Tr("The Wii blends lines against flicker on old TVs. Off is sharper."));
     DrawTextureSettings();
     ImGui::Separator();
+}
+
+void DrawLanguageSetting() {
+    constexpr std::array<const char*, 3> kNames{"auto", "en", "de"};
+    const std::string saved = RuntimeConfigFile::MenuLanguage();
+    int choice = saved == "en" ? 1 : saved == "de" ? 2 : 0;
+    // The same label in every language, so whoever is lost finds it.
+    if (ImGui::Combo("Language / Sprache", &choice, "System\0English\0Deutsch\0")) {
+        RuntimeConfigFile::SetMenuLanguage(kNames[static_cast<size_t>(choice)]);
+        ApplyMenuLanguage();
+    }
 }
 
 void DrawResolutionSetting() {
     const auto current = std::find_if(kResolutions.begin(), kResolutions.end(), [](const ResolutionItem& item) {
         return std::fabs(item.scale - g_resolutionScale) < 0.001f;
     });
-    if (!ImGui::BeginCombo("Resolution", current != kResolutions.end() ? current->label : "Custom")) return;
+    if (!ImGui::BeginCombo(Tr("Resolution"), current != kResolutions.end() ? Tr(current->label) : Tr("Custom"))) return;
     for (const auto& resolution : kResolutions) {
         ImGui::BeginDisabled(IsHighFrameRateMode() && IsHighResolutionScale(resolution.scale));
-        if (ImGui::Selectable(resolution.label, current != kResolutions.end() && &resolution == &*current)) {
+        if (ImGui::Selectable(Tr(resolution.label), current != kResolutions.end() && &resolution == &*current)) {
             SetResolutionScale(resolution.scale);
         }
         ImGui::EndDisabled();
@@ -1940,14 +1967,14 @@ void DrawResolutionSetting() {
 }
 
 void DrawDebugSettings() {
-    ImGui::TextUnformatted("Jump to a level (for testing, progress in the current one is lost)");
+    ImGui::TextUnformatted(Tr("Jump to a level (for testing, progress in the current one is lost)"));
     ImGui::Separator();
     const uint32_t current = DebugRooms::Current();
-    if (ImGui::MenuItem("End the tutorial", nullptr, false, current == DebugRooms::kTutorialRoom)) {
+    if (ImGui::MenuItem(Tr("End the tutorial"), nullptr, false, current == DebugRooms::kTutorialRoom)) {
         DebugRooms::Request(DebugRooms::kEndTutorial);
         SetTopBarVisible(false);
     }
-    if (ImGui::MenuItem("Go to the boss (sets the points, waits for the gate)", nullptr, false, current >= 0x100 && current < 0x600)) {
+    if (ImGui::MenuItem(Tr("Go to the boss (sets the points, waits for the gate)"), nullptr, false, current >= 0x100 && current < 0x600)) {
         DebugRooms::Request(DebugRooms::kGoToBoss);
         SetTopBarVisible(false);
     }
@@ -1963,7 +1990,7 @@ void DrawDebugSettings() {
 }
 
 constexpr std::array<setup_menu::Page, 4> kSetupPages{{
-    {"GRAPHICS", [] { DrawResolutionSetting(); DrawPictureSettings(); DrawGraphicsSettings(); }},
+    {"GRAPHICS", [] { DrawLanguageSetting(); DrawResolutionSetting(); DrawPictureSettings(); DrawGraphicsSettings(); }},
     // The rebind prompt belongs to the page that opens it, so the page stays behind it.
     {"SOUND", [] { DrawAudioSettings(); DrawRebindPrompt(); }},
     {"CONTROLS", DrawControlSettings},
@@ -1986,6 +2013,16 @@ bool OverlayOpen() {
 
 bool IsToggleKey(const SDL_Event& event, SDL_Scancode code) {
     return event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.scancode == code;
+}
+
+// Both sticks pressed in: no single button is free on a gamepad.
+bool IsGamepadToggle(const SDL_Event& event) {
+    if (event.type != SDL_EVENT_GAMEPAD_BUTTON_DOWN) return false;
+    const auto other = event.gbutton.button == SDL_GAMEPAD_BUTTON_LEFT_STICK    ? SDL_GAMEPAD_BUTTON_RIGHT_STICK
+                       : event.gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_STICK ? SDL_GAMEPAD_BUTTON_LEFT_STICK
+                                                                                : SDL_GAMEPAD_BUTTON_INVALID;
+    SDL_Gamepad* pad = other != SDL_GAMEPAD_BUTTON_INVALID ? SDL_GetGamepadFromID(event.gbutton.which) : nullptr;
+    return pad != nullptr && SDL_GetGamepadButton(pad, other);
 }
 
 bool IsMouseActivity(const SDL_Event& event) {
@@ -2089,6 +2126,7 @@ void RequestSetupPage(int page) noexcept { g_requestedSetupPage = page; }
 
 void InitializeRuntimeSettings() noexcept {
     setup_menu::LoadFonts();
+    ApplyMenuLanguage();
     PAD_HLE_SetRumbleEnabled(g_rumbleEnabled);
     InputBindings::Reload();
     controller_mapping_wizard::LoadPersistedMappings();
@@ -2150,7 +2188,7 @@ void HandleEvents(const AuroraEvent* events) noexcept {
             CompleteRebind(g_rebind.kind == RebindKind::Controller ? PAD_NATIVE_BUTTON_DISABLED
                                                                   : static_cast<uint32_t>(PAD_KEY_INVALID));
         }
-        if (!g_rebind.active && IsToggleKey(ev->sdl, SDL_SCANCODE_F10)) {
+        if (!g_rebind.active && (IsToggleKey(ev->sdl, SDL_SCANCODE_F10) || IsGamepadToggle(ev->sdl))) {
             SetTopBarVisible(!g_topBarVisible);
             ApplyInputBlockState();
         }
@@ -2235,6 +2273,8 @@ bool StartupScreenVisible() noexcept {
            !g_bootShadersReady.load(std::memory_order_acquire) ||
            g_presentedFrame < g_startupDismissFrame.load(std::memory_order_relaxed);
 }
+
+bool PausesGame() noexcept { return OverlayOpen() || controller_mapping_wizard::IsActive(); }
 
 void NotifyStrapInputAccepted() noexcept {
     bool expected = false;

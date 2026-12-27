@@ -6,6 +6,7 @@
 #include "runtime_log.h"
 #include "timebase_contract.h"
 
+#include "game_clock.h"
 #include <array>
 #include <bitset>
 #include <chrono>
@@ -44,7 +45,7 @@ std::bitset<2048> g_warnedSprWrite{};
 std::array<uint32_t, 2048> g_sprShadow{};
 uint32_t g_reservationAddr = 0;
 bool g_hasReservation = false;
-const auto g_timeBaseStart = std::chrono::steady_clock::now();
+const auto g_timeBaseStart = GameClock::now();
 
 // Days from 1970-01-01 to the given civil date (Howard Hinnant's algorithm).
 constexpr int64_t DaysFromCivil(int64_t y, unsigned m, unsigned d)
@@ -84,7 +85,7 @@ uint64_t InitialTimeBase()
 const uint64_t g_timeBaseOrigin = InitialTimeBase();
 
 uint64_t GetTimeBase() {
-    const auto elapsed = std::chrono::steady_clock::now() - g_timeBaseStart;
+    const auto elapsed = GameClock::now() - g_timeBaseStart;
     const auto nanoseconds =
         std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count();
     return g_timeBaseOrigin + TimeBaseContract::NanosecondsToTicks(static_cast<uint64_t>(nanoseconds));

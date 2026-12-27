@@ -19,6 +19,7 @@ class VirtualInputSource {
 public:
     VirtualInputSource();
     VirtualInput Read(uint64_t nowUs, bool rumble);
+    void UpdateWhilePaused(uint64_t nowUs);
 
 private:
     struct Press {
@@ -33,6 +34,7 @@ private:
         std::string input;
     };
     void PlayPadScript(uint64_t sinceStartUs);
+    uint32_t PlayScript(uint64_t sinceStartUs);
 
     std::vector<Press> m_script;
     std::vector<PadPress> m_padScript;

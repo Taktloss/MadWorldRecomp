@@ -1,5 +1,6 @@
 // OSSleepTicks / OSSleepThread parking plus the host-side sleep-timer table.
 
+#include "game_clock.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -63,7 +64,7 @@ void ClearOutstandingPark(uint32_t threadPtr)
 
 void ScheduleSleepTimer(uint32_t threadPtr, uint64_t ticks)
 {
-    using Clock = std::chrono::steady_clock;
+    using Clock = GameClock;
 
     const auto duration = TimeBaseContract::TicksToDuration(ticks);
     const auto deadline = Clock::now() + duration;
@@ -77,7 +78,7 @@ void ScheduleSleepTimer(uint32_t threadPtr, uint64_t ticks)
 
 bool ProcessSleepTimers(CpuContext* cpu)
 {
-    using Clock = std::chrono::steady_clock;
+    using Clock = GameClock;
 
     OsHostCall::ResumeCompleted(cpu);
 
@@ -347,7 +348,7 @@ bool SchedulerCanSwitchAway()
 // not. Report once per wait queue and escalate if a site stays wedged long enough to read as a freeze.
 void ReportUnparkableSleep(uint32_t queuePtr, uint32_t thread)
 {
-    using Clock = std::chrono::steady_clock;
+    using Clock = GameClock;
 
     // thread_local rather than static: guest scheduling normally runs on one
     // host thread, but this is reachable from the host frame loop too and a

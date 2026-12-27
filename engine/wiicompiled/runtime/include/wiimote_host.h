@@ -48,5 +48,8 @@ void Disconnect(size_t slot);
 std::string PlatformNotice();
 // Connected remotes waiting for a free player slot.
 size_t WaitingRemotes();
+// Emulation thread, while the setup menu holds the game: test key plans go on, and what is still
+// held when the menu closes stays with the menu.
+void UpdateWhilePaused();
 
 } // namespace Wiimote

@@ -198,6 +198,29 @@ void VirtualInputSource::PlayPadScript(uint64_t sinceStartUs) {
     for (int i = 0; i < SDL_GAMEPAD_BUTTON_COUNT; ++i) SDL_SetJoystickVirtualButton(m_scriptPad, i, buttons[i]);
 }
 
+uint32_t VirtualInputSource::PlayScript(uint64_t t) {
+    uint32_t controls = 0;
+    for (Press& press : m_script) {
+        if (press.room >= kHostKey && t >= press.startUs) {
+            PushHostKey(static_cast<SDL_Scancode>(std::exchange(press.room, 0) - kHostKey));
+        }
+        if (press.room >= kSetupPage && press.room < kHostKey && t >= press.startUs) {
+            settings_overlay::RequestSetupPage(static_cast<int>(std::exchange(press.room, 0) - kSetupPage));
+        }
+        if (press.room != 0 && press.room < kSetupPage && t >= press.startUs) DebugRooms::Request(std::exchange(press.room, 0));
+        if (t >= press.startUs && t < press.endUs) controls |= press.control;
+    }
+    return controls;
+}
+
+void VirtualInputSource::UpdateWhilePaused(uint64_t nowUs) {
+    if (m_startUs == 0) return;
+    PlayPadScript(nowUs - m_startUs);
+    PlayScript(nowUs - m_startUs);
+    TakeMouseMotion();
+    m_gate.Update(0, true);
+}
+
 VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
     if (m_startUs == 0) m_startUs = nowUs;
     PlayPadScript(nowUs - m_startUs);
@@ -233,18 +256,7 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
         }
     }
     controls = m_gate.Update(controls, blocked);
-    for (Press& press : m_script) {
-        const uint64_t t = nowUs - m_startUs;
-        if (press.room >= kHostKey && t >= press.startUs) {
-            PushHostKey(static_cast<SDL_Scancode>(std::exchange(press.room, 0) - kHostKey));
-        }
-        if (press.room >= kSetupPage && press.room < kHostKey && t >= press.startUs) {
-            settings_overlay::RequestSetupPage(static_cast<int>(std::exchange(press.room, 0) - kSetupPage));
-        }
-        if (press.room != 0 && press.room < kSetupPage && t >= press.startUs) DebugRooms::Request(std::exchange(press.room, 0));
-        if (t >= press.startUs && t < press.endUs) controls |= press.control;
-    }
-
+    controls |= PlayScript(nowUs - m_startUs);
     controls |= LiveControls();
     controls = m_grab.Update(controls, nowUs);
 
