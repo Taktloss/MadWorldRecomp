@@ -394,7 +394,7 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
   erreicht werden und etwas bewirken, ist offen
 - `GXLoadTexObj` lehnt Texturobjekte `806A1A58` und `806A1B18` ab (`no-metadata`), etwa 64 Meldungen je Lauf, danach schweigt das Protokoll.
   `8025BC64` richtet sie ein; in Speicherabbildern von Titel, Karte und Level sind sie gefüllt. Vermutlich nur vor dem Einrichten leer und harmlos
-- Echtes Breitbild (`wide_screen.cpp`, Schalter „Breite Bildschirme ausnutzen“, sonst Originalbild mit Balken). Das Spiel zeichnet weiter
+- Echtes Breitbild (`wide_screen.cpp`, Auswahl „Seitenverhältnis: Wie der Bildschirm (21:9)“, sonst 16:9 oder 4:3 mit Balken; Format wird erkannt, im Menü mit 21:9 und 16:10 geprüft). Das Spiel zeichnet weiter
   in 640x448, das wird auf das ganze Fenster gestreckt; Kamera und Anzeigen werden vorher um denselben Faktor gestaucht.
   Ausblenden am Rand (`ckBoundingBox`, `ckBoundingSphere`) und Zielmarken (`get2DPos`) nutzen dieselbe Kameramatrix und gehen mit.
   Flächen über das ganze Bild füllen es weiter, Teile, die außerhalb warten, bleiben draußen, Blenden am Rand reichen bis zum neuen Rand.

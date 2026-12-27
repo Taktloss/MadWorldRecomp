@@ -1170,27 +1170,41 @@ void DrawAudioSettings() {
     }
 }
 
+// "21:9" for the names on the box, otherwise the plain ratio.
+std::string ScreenShape(ImVec2 size) {
+    const float ratio = size.y > 0 ? size.x / size.y : 0;
+    constexpr std::pair<float, const char*> kNames[]{{4.0f / 3, "4:3"}, {1.6f, "16:10"}, {16.0f / 9, "16:9"}, {2.37f, "21:9"}, {32.0f / 9, "32:9"}};
+    for (const auto& [value, name] : kNames) {
+        if (std::fabs(ratio - value) < value * 0.025f) return name;
+    }
+    char text[16];
+    std::snprintf(text, sizeof(text), "%.2f:1", ratio);
+    return text;
+}
+
 void DrawGraphicsSettings() {
     setup_menu::Section(Tr("Screen"));
     g_displayMode = static_cast<int>(aurora_get_display_mode());
-    if (setup_menu::BeginChoice(Tr("Aspect ratio (restart required)"), g_widescreen ? "16:9" : "4:3")) {
-        if (ImGui::Selectable("16:9", g_widescreen)) {
-            g_widescreen = true;
-            RuntimeConfigFile::SetWidescreen(true);
-        }
-        if (ImGui::Selectable("4:3", !g_widescreen)) {
-            g_widescreen = false;
-            RuntimeConfigFile::SetWidescreen(false);
+    static const bool wideAtLaunch = g_widescreen;
+    enum { kWholeScreen, kOriginalWide, kOriginalNarrow };
+    const int shape = !g_widescreen ? kOriginalNarrow : g_forceAspect ? kOriginalWide : kWholeScreen;
+    const std::string wholeScreen = std::string(Tr("Like the screen")) + " (" + ScreenShape(ImGui::GetIO().DisplaySize) + ")";
+    const std::array<std::string, 3> shapes{wholeScreen, "16:9", "4:3"};
+    if (setup_menu::BeginChoice(Tr("Aspect ratio"), shapes[static_cast<size_t>(shape)].c_str())) {
+        for (int i = 0; i < static_cast<int>(shapes.size()); ++i) {
+            if (!ImGui::Selectable(shapes[static_cast<size_t>(i)].c_str(), i == shape) || i == shape) continue;
+            g_widescreen = i != kOriginalNarrow;
+            g_forceAspect = i != kWholeScreen;
+            RuntimeConfigFile::SetWidescreen(g_widescreen);
+            RuntimeConfigFile::SetForceAspect(g_forceAspect);
+            // The game asks for 4:3 or 16:9 only once, when it starts.
+            if (g_widescreen == wideAtLaunch) SetMkwForceAspect(g_forceAspect);
         }
         ImGui::EndCombo();
     }
-    bool fillScreen = !g_forceAspect;
-    if (setup_menu::Toggle(Tr("Show more on wide screens"), &fillScreen)) {
-        g_forceAspect = !fillScreen;
-        SetMkwForceAspect(g_forceAspect);
-        RuntimeConfigFile::SetForceAspect(g_forceAspect);
-    }
-    ImGui::TextDisabled(Tr("21:9, 32:9 or 16:10 without bars or distortion. Off: the original picture with black bars."));
+    if (g_widescreen != wideAtLaunch) ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.25f, 1.0f), Tr("Restart the game to apply this change."));
+    ImGui::TextDisabled(Tr("Like the screen: 21:9, 32:9 or 16:10 without bars or distortion. 16:9 and 4:3 add black bars where the screen has another shape."));
+    const bool fillScreen = g_widescreen && !g_forceAspect;
     if (fillScreen) {
         if (setup_menu::Slider(Tr("Displays towards the edge"), &g_displaysToEdge, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp)) {
             WideScreen::SetDisplaysToEdge(g_displaysToEdge);
