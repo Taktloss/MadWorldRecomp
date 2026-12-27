@@ -2,13 +2,16 @@
 
 // Gamepad, keyboard or scripted input for the virtual Wii Remote (virtual_remote.h).
 
+#include "control_logic.h"
 #include "virtual_remote.h"
 #include "virtual_swing.h"
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 struct SDL_Gamepad;
+struct SDL_Joystick;
 
 namespace Wiimote {
 
@@ -25,10 +28,22 @@ private:
     };
     SDL_Gamepad* Pad(uint64_t nowUs);
 
+    struct PadPress {
+        uint64_t startUs, endUs;
+        std::string input;
+    };
+    void PlayPadScript(uint64_t sinceStartUs);
+
     std::vector<Press> m_script;
+    std::vector<PadPress> m_padScript;
+    SDL_Joystick* m_scriptPad = nullptr;
     uint64_t m_startUs = 0, m_nextPadSearchUs = 0, m_nextRumbleUs = 0;
     uint32_t m_pad = 0;
     SwingQueue m_swing, m_shake;
+    Controls::GrabHold m_grab;
+    Controls::ReleaseGate m_gate;
+    Controls::MouseSwing m_mouse;
+    uint32_t m_traced = 0;
     bool m_swingHeld = false, m_flicked = false, m_rumble = false;
 };
 

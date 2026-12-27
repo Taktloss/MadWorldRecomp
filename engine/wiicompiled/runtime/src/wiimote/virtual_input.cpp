@@ -2,6 +2,7 @@
 
 #include "virtual_input.h"
 
+#include "controls.h"
 #include "debug_rooms.h"
 #include "settings_overlay.h"
 #include "input_bindings.h"
@@ -12,6 +13,7 @@
 #include <SDL3/SDL_stdinc.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -31,35 +33,7 @@ constexpr float kDeadZone = 0.2f;
 constexpr float kFlick = 0.7f, kFlickRelease = 0.4f;
 constexpr uint64_t kPressUs = 200'000;
 
-// Extra controls beyond the remote's own buttons.
-enum : uint32_t {
-    kC = 1u << 16, kZ = 1u << 17, kStickUp = 1u << 18, kStickDown = 1u << 19, kStickLeft = 1u << 20,
-    kStickRight = 1u << 21, kSwingUp = 1u << 22, kSwingDown = 1u << 23, kSwingLeft = 1u << 24,
-    kSwingRight = 1u << 25, kThrust = 1u << 26, kNunchukShake = 1u << 27,
-};
-
-struct PadButton { SDL_GamepadButton button; uint32_t control; };
-constexpr PadButton kPadButtons[] = {
-    {SDL_GAMEPAD_BUTTON_SOUTH, RemoteButton::A},          {SDL_GAMEPAD_BUTTON_EAST, kNunchukShake},
-    {SDL_GAMEPAD_BUTTON_WEST, kThrust},                   {SDL_GAMEPAD_BUTTON_NORTH, RemoteButton::One},
-    {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, kC},               {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, RemoteButton::Two},
-    {SDL_GAMEPAD_BUTTON_START, RemoteButton::Plus},       {SDL_GAMEPAD_BUTTON_BACK, RemoteButton::Minus},
-    {SDL_GAMEPAD_BUTTON_GUIDE, RemoteButton::Home},       {SDL_GAMEPAD_BUTTON_DPAD_UP, RemoteButton::Up},
-    {SDL_GAMEPAD_BUTTON_DPAD_DOWN, RemoteButton::Down},   {SDL_GAMEPAD_BUTTON_DPAD_LEFT, RemoteButton::Left},
-    {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, RemoteButton::Right},
-};
-
-struct Key { SDL_Scancode key; uint32_t control; };
-constexpr Key kKeys[] = {
-    {SDL_SCANCODE_W, kStickUp},       {SDL_SCANCODE_S, kStickDown},     {SDL_SCANCODE_A, kStickLeft},
-    {SDL_SCANCODE_D, kStickRight},    {SDL_SCANCODE_SPACE, RemoteButton::A}, {SDL_SCANCODE_LSHIFT, RemoteButton::B},
-    {SDL_SCANCODE_Q, kC},             {SDL_SCANCODE_E, kZ},             {SDL_SCANCODE_UP, kSwingUp},
-    {SDL_SCANCODE_DOWN, kSwingDown},  {SDL_SCANCODE_LEFT, kSwingLeft},  {SDL_SCANCODE_RIGHT, kSwingRight},
-    {SDL_SCANCODE_F, kThrust},        {SDL_SCANCODE_R, kNunchukShake},  {SDL_SCANCODE_RETURN, RemoteButton::Plus},
-    {SDL_SCANCODE_BACKSPACE, RemoteButton::Minus}, {SDL_SCANCODE_HOME, RemoteButton::Home},
-    {SDL_SCANCODE_1, RemoteButton::One}, {SDL_SCANCODE_2, RemoteButton::Two}, {SDL_SCANCODE_I, RemoteButton::Up},
-    {SDL_SCANCODE_K, RemoteButton::Down}, {SDL_SCANCODE_J, RemoteButton::Left}, {SDL_SCANCODE_L, RemoteButton::Right},
-};
+using namespace Controls;
 
 const std::map<std::string, uint32_t> kNames = {
     {"A", RemoteButton::A}, {"B", RemoteButton::B}, {"1", RemoteButton::One}, {"2", RemoteButton::Two},
@@ -67,7 +41,7 @@ const std::map<std::string, uint32_t> kNames = {
     {"UP", RemoteButton::Up}, {"DOWN", RemoteButton::Down}, {"LEFT", RemoteButton::Left},
     {"RIGHT", RemoteButton::Right}, {"C", kC}, {"Z", kZ}, {"SUP", kStickUp}, {"SDOWN", kStickDown},
     {"SLEFT", kStickLeft}, {"SRIGHT", kStickRight}, {"SWUP", kSwingUp}, {"SWDOWN", kSwingDown},
-    {"SWLEFT", kSwingLeft}, {"SWRIGHT", kSwingRight}, {"THRUST", kThrust}, {"SHAKE", kNunchukShake},
+    {"SWLEFT", kSwingLeft}, {"SWRIGHT", kSwingRight}, {"THRUST", kThrust}, {"SHAKE", kNunchukShake}, {"SHAKEBOTH", kShakeBoth}, {"GRAB", kGrab},
 };
 
 float Axis(SDL_Gamepad* pad, SDL_GamepadAxis axis) {
@@ -111,6 +85,13 @@ VirtualInputSource::VirtualInputSource() {
             std::replace(key.begin(), key.end(), '_', ' ');
             const auto at = static_cast<uint64_t>(std::strtod(entry.c_str(), nullptr) * 1e6);
             m_script.push_back({at, UINT64_MAX, 0, kHostKey + static_cast<uint32_t>(SDL_GetScancodeFromName(key.c_str()))});
+            continue;
+        }
+        // "PAD=a/0.3", "PAD=-rightx/0.2": a gamepad that exists only in this process, SDL's names.
+        if (colon != std::string::npos && entry.compare(colon + 1, 4, "PAD=") == 0) {
+            const auto at = static_cast<uint64_t>(std::strtod(entry.c_str(), nullptr) * 1e6);
+            const auto length = slash == std::string::npos ? kPressUs : static_cast<uint64_t>(std::strtod(entry.c_str() + slash + 1, nullptr) * 1e6);
+            m_padScript.push_back({at, at + length, entry.substr(colon + 5, slash == std::string::npos ? slash : slash - colon - 5)});
             continue;
         }
         // "SETUP=2" opens the setup menu on its third page.
@@ -187,19 +168,59 @@ SDL_Gamepad* VirtualInputSource::Pad(uint64_t nowUs) {
     return found;
 }
 
+void VirtualInputSource::PlayPadScript(uint64_t sinceStartUs) {
+    if (m_padScript.empty()) return;
+    if (m_scriptPad == nullptr) {
+        SDL_VirtualJoystickDesc desc;
+        SDL_INIT_INTERFACE(&desc);
+        desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+        desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+        desc.name = "Scripted gamepad";
+        m_scriptPad = SDL_OpenJoystick(SDL_AttachVirtualJoystick(&desc));
+        if (m_scriptPad == nullptr) {
+            RT_LOG(RT_TAG_HLE) << "input script: no virtual gamepad: " << SDL_GetError() << std::endl;
+            m_padScript.clear();
+            return;
+        }
+    }
+    std::array<int, SDL_GAMEPAD_AXIS_COUNT> axes{};
+    axes[SDL_GAMEPAD_AXIS_LEFT_TRIGGER] = axes[SDL_GAMEPAD_AXIS_RIGHT_TRIGGER] = -32767; // released
+    std::array<bool, SDL_GAMEPAD_BUTTON_COUNT> buttons{};
+    for (const PadPress& press : m_padScript) {
+        if (sinceStartUs < press.startUs || sinceStartUs >= press.endUs) continue;
+        const bool negative = press.input[0] == '-';
+        const std::string name = negative ? press.input.substr(1) : press.input;
+        if (const auto axis = SDL_GetGamepadAxisFromString(name.c_str()); axis != SDL_GAMEPAD_AXIS_INVALID) axes[axis] = negative ? -32767 : 32767;
+        if (const auto button = SDL_GetGamepadButtonFromString(name.c_str()); button != SDL_GAMEPAD_BUTTON_INVALID) buttons[button] = true;
+    }
+    for (int i = 0; i < SDL_GAMEPAD_AXIS_COUNT; ++i) SDL_SetJoystickVirtualAxis(m_scriptPad, i, static_cast<Sint16>(axes[i]));
+    for (int i = 0; i < SDL_GAMEPAD_BUTTON_COUNT; ++i) SDL_SetJoystickVirtualButton(m_scriptPad, i, buttons[i]);
+}
+
 VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
     if (m_startUs == 0) m_startUs = nowUs;
+    PlayPadScript(nowUs - m_startUs);
     uint32_t controls = 0;
     VirtualInput input;
     SDL_Gamepad* pad = Pad(nowUs);
     float swingX = 0, swingY = 0;
-    if (!InputBindings::InputBlocked()) {
+    const auto [mouseX, mouseY] = TakeMouseMotion();
+    std::optional<Vec3> mouseSwing;
+    const bool blocked = InputBindings::InputBlocked();
+    if (!blocked) {
+        controls |= HeldKeyboard();
+        const MenuKeys menu = HeldMenuKeys(pad);
+        if (pad != nullptr) controls |= HeldGamepad(pad);
+        if (!DebugRooms::InFight()) {
+            // In menus the arrows select, and the lower and right button of the pad mean OK and back in every layout.
+            if (menu.padSouth || menu.padEast) controls &= ~(kZ | kNunchukShake);
+            if (menu.up || menu.down || menu.left || menu.right) controls &= ~(kSwingUp | kSwingDown | kSwingLeft | kSwingRight);
+            controls |= MenuControls(menu);
+        } else {
+            mouseSwing = m_mouse.Update(mouseX, mouseY, nowUs, MouseSensitivity());
+        }
         if (pad != nullptr) {
-            for (const PadButton& b : kPadButtons) {
-                if (SDL_GetGamepadButton(pad, b.button)) controls |= b.control;
-            }
-            if (Axis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 0.3f) controls |= RemoteButton::B;
-            if (Axis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 0.3f) controls |= kZ;
             const float x = Axis(pad, SDL_GAMEPAD_AXIS_LEFTX), y = -Axis(pad, SDL_GAMEPAD_AXIS_LEFTY);
             const float length = std::hypot(x, y);
             if (length > kDeadZone) {
@@ -210,12 +231,8 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
             swingX = Axis(pad, SDL_GAMEPAD_AXIS_RIGHTX);
             swingY = -Axis(pad, SDL_GAMEPAD_AXIS_RIGHTY);
         }
-        int count = 0;
-        const bool* keys = SDL_GetKeyboardState(&count);
-        for (const Key& k : kKeys) {
-            if (keys != nullptr && k.key < count && keys[k.key]) controls |= k.control;
-        }
     }
+    controls = m_gate.Update(controls, blocked);
     for (Press& press : m_script) {
         const uint64_t t = nowUs - m_startUs;
         if (press.room >= kHostKey && t >= press.startUs) {
@@ -229,6 +246,20 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
     }
 
     controls |= LiveControls();
+    controls = m_grab.Update(controls, nowUs);
+
+    // WIICOMPILED_INPUT_TRACE=1: what the game's remote is told, on every change.
+    static const char* const trace = std::getenv("WIICOMPILED_INPUT_TRACE");
+    if (trace != nullptr && *trace == '1' && (mouseX != 0 || mouseY != 0)) {
+        RT_LOG(RT_TAG_HLE) << "input " << (nowUs - m_startUs) / 1000 << " ms mouse moved " << mouseX << "/" << mouseY << std::endl;
+    }
+    if (trace != nullptr && *trace == '1' && (controls != m_traced || mouseSwing)) {
+        std::string names;
+        for (const auto& [name, control] : kNames) if ((controls & control) == control) names += " " + name;
+        if (mouseSwing) names += mouseSwing->x > 0 ? " mouse:right" : mouseSwing->x < 0 ? " mouse:left" : mouseSwing->z > 0 ? " mouse:up" : " mouse:down";
+        RT_LOG(RT_TAG_HLE) << "input " << (nowUs - m_startUs) / 1000 << " ms" << (DebugRooms::InFight() ? " fight:" : " menu:") << names << std::endl;
+        m_traced = controls;
+    }
 
     input.buttons = static_cast<uint16_t>(controls);
     input.c = (controls & kC) != 0;
@@ -255,12 +286,15 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
         direction.z += swingY / flick;
     }
     m_swingHeld = pressed;
-    const Vec3 swing = m_swing.Update(start, direction, nowUs);
+    if (mouseSwing) direction = *mouseSwing;
+    const bool both = (controls & kShakeBoth) != 0; // repeats while held, like the Nunchuk
+    if (both) direction = Vec3{0, 0, 1};
+    const Vec3 swing = m_swing.Update(start || mouseSwing || both, direction, nowUs);
     input.remote.x += swing.x;
     input.remote.y += swing.y;
     input.remote.z += swing.z;
 
-    const bool shake = (controls & kNunchukShake) != 0;
+    const bool shake = both || (controls & kNunchukShake) != 0;
     const Vec3 nunchuk = m_shake.Update(shake, Vec3{0, 0, 1}, nowUs); // repeats while held
     input.nunchuk.z += nunchuk.z; // up and down, the direction the game asks for in a clash
 

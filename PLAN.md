@@ -106,6 +106,8 @@ Parallel sinnvoll: in Dolphin Bildrate, RSO-Adresse und Referenzbilder der EU-Ve
 - Belegung im Einstellungsmenü frei änderbar, für Gamepad und Tastatur.
 - Kurz tippen und halten sind bei A verschiedene Aktionen (Schlag, Packen). Auch "FINISH!" bei Bossen verlangt Halten ab etwa 0,27 s:
   bei der Belegung berücksichtigen, zum Beispiel mit einem Hinweis oder einer eigenen Taste fürs Packen.
+- Wunsch vom 27.12.2026, später: Einblendungen im Spiel zeigen die Tasten des Geräts, mit dem gerade gespielt wird (Maus und Tastatur oder Gamepad),
+  statt der Wii-Symbole.
 
 ## 9. Android (Wunsch vom 27.12.2026, erst nach der PC-Version)
 

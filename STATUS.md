@@ -268,6 +268,17 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
 - Nicht unterstützt: `bso`/`bns` (der Übersetzer überspringt solche Funktionen mit Meldung). MadWorld nutzt sie nicht
 - Sieben Testdateien des Übersetzers sind wie im Original ausgeschlossen (`Translator.Tests.csproj`), darunter
   `PpcRuntimeHelperTests.cs`, dessen Testgerüst nicht mehr zur Laufzeit passt
+- Steuerung, geprüft am 27.12.2026: zwei Gamepad-Belegungen ("As shown" und "Modern"), Tastatur mit Maus, jede Taste unter CONTROLS änderbar
+  (`control_logic.h` Regeln mit Tests, `controls.cpp` Geräte und `[controls]` in der Config). Die frühere Seite stellte nur den GameCube-Controller
+  von Mario Kart Wii ein und wirkte in MadWorld nicht
+  - Laut Eingabeprotokoll kommen beide Belegungen richtig an (Gamepad nur innerhalb des Spiels simuliert), Tastatur und Maustasten mit echten Ereignissen (XTest),
+    vom Titel bis in den Kampf in Asian Town. Umlegen, Umschalten und Speichern im Menü geprüft
+  - "Modern" braucht die Unterscheidung Menü oder Kampf: `DebugRooms::InFight()` liest Raum, Zwischensequenz und das Pausemenü (`805C9D28`, 2 = offen, `80246ED0`)
+  - Packen hält A mindestens 0,4 s. Was beim Schließen des Setup-Menüs noch gedrückt ist, kommt nicht im Spiel an. Esc ist Pause, Beenden über F10 und QUIT GAME
+  - Mauswischen: vier Richtungen auf einem virtuellen Bildschirm (Xvfb) mit demselben Code richtig erkannt. In gamescope verfälscht XTest die Mausbewegung,
+    darum im Spiel nicht von Hand geprüft; ob sich die Empfindlichkeit gut anfühlt, ist offen
+  - Offen: echtes Gamepad, echte Wiimote, Vibration, Duelle und Finisher von Hand, Steuerkreuz-Funktionen im Spiel (Aufheben, Waffenwechsel) am Bild
+  - Aus der Seite CONTROLS im Spiel: Plus, 1 und 2 haben dort keine Aktion
 - Tonaussetzer, behoben am 27.12.2026: Zwischen Spiel und Tongerät lag kein Vorrat. Lief das Gerät minimal schneller als die Uhr, war die Warteschlange
   ständig leer, lief es langsamer, lief sie voll und Ton ging verloren. Jetzt hält `audio_queue_control.h` 60 ms Vorrat und regelt das Tempo um höchstens 0,5 % nach
   - Gemessen über 85 s (Logos, Menü, erstes Level) mit SDLs Datei-Ausgabe, je ein Lauf. Gerät etwa 0,3 % zu schnell: vorher 111 Mal leer, jetzt 1 Mal

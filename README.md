@@ -24,7 +24,7 @@ Native PC-Version von **MadWorld** (Wii, 2009) per statischer Rekompilierung: De
 | Alle 15 Level der fünf Gebiete, vom Highway bis zum Champion | in Tests bis zum Ende gespielt, **mit Testhilfen** |
 | Schlussszenen und Abspann | laufen bis zurück zum Titelbild |
 | Tempo | 30 Bilder pro Sekunde wie im Original, an einzelnen Stellen gemessen |
-| Steuerung | virtuelle Wii-Fernbedienung; Gamepad und echte Wiimote noch ungeprüft |
+| Steuerung | Gamepad (zwei Belegungen), Tastatur mit Maus, frei belegbar; echtes Gamepad und echte Wiimote noch ungeprüft |
 | Ton | noch nicht geprüft |
 | Windows und macOS | noch ungetestet |
 
@@ -41,6 +41,25 @@ Die Vorbereitung (Übersetzer bauen, Funktionsliste erzeugen) steht in [CLAUDE.m
 tools/build_game.sh      # übersetzt das Spiel und baut es, nutzt 4 Kerne
 tools/run_game.sh        # startet das Spiel
 ```
+
+| Aktion | Gamepad „Wie angezeigt“ | Gamepad „Modern“ | Tastatur und Maus |
+| --- | --- | --- | --- |
+| Laufen | linker Stick | linker Stick | WASD |
+| Schwünge | rechter Stick | rechter Stick | Maus wischen oder Pfeiltasten |
+| Schlag, OK | A | X (im Menü A) | linke Maustaste, Enter |
+| Kettensäge, Zurück | RT, B | RT (im Menü auch B) | rechte Maustaste |
+| Packen | Y | Y | E |
+| Springen | X | A | Leertaste |
+| Rückwärtssalto | LB | B | Strg |
+| Anvisieren (halten), Kamera | LT | LT | Umschalt |
+| Stoß nach vorn | RB | RB | V |
+| Beide Hände schütteln (halten) | linken Stick drücken | linken Stick drücken | C |
+| Aufheben, Verspotten, Waffe wechseln | Steuerkreuz | Steuerkreuz | F, T, Q und R |
+| Pause, Karte | Start | Start | Esc |
+
+![Steuerungsseite im Setup-Menü](docs/bilder/steuerung.jpg)
+
+Ein Klick ins Spiel fängt die Maus, F10 gibt sie frei. Alles lässt sich unter CONTROLS ändern.
 
 F10 öffnet das Setup-Menü (Grafik, Ton, Steuerung, Debug). Unter „Debug“ kann man zum Testen direkt in ein Level oder zum Boss springen.
 

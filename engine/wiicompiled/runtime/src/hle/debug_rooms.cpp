@@ -32,6 +32,8 @@ constexpr uint32_t kDisplayFlags = 0x80697E38u, kSceneFlags = 0x80697E4Cu, kNoSc
 constexpr uint32_t kClearDisplayFlag = 0x8006F40Cu, kClearSceneFlag = 0x8005BAE0u; // (flags, number)
 constexpr uint32_t kPlacePlayer = 0x80124988u; // (place, direction), used by the scripts, moves the Havok body as well
 constexpr uint32_t kDemoFlags = 0x80603FE0u;   // highest bit: cutscene (IsDemoMode)
+constexpr uint32_t kPauseMenu = 0x805C9D28u;   // 2 while the pause menu is open (80246ED0), otherwise 1
+constexpr uint32_t kFirstLevelRoom = 0x100, kEndOfLevelRooms = 0xA00;
 constexpr uint32_t kGameScore = kGame + 0x70u;
 constexpr uint32_t kRequiredPoints = 0x80189C10u; // (room) -> points its boss asks for, shown before the level
 // The gong in front of every boss (cBossSwitch) and the game's own function for its place.
@@ -150,6 +152,12 @@ std::vector<Room> List() {
         rooms.push_back({id, Text(name)});
     }
     return rooms;
+}
+
+bool InFight() {
+    const uint32_t room = Current();
+    return room >= kFirstLevelRoom && room < kEndOfLevelRooms && Memory::Read32(kGameState) == 1 &&
+           (Memory::Read32(kDemoFlags) >> 31) == 0 && Memory::Read32(kPauseMenu) != 2;
 }
 
 uint32_t Current() { return Memory::Read32(kGameRoom); }

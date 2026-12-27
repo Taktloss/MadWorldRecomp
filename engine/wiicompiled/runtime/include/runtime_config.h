@@ -52,6 +52,7 @@ struct RuntimeUserConfig {
     std::optional<bool> skipUnreadyPipelines;
     std::optional<bool> precompileShaders;
     std::optional<bool> smaa;
+    std::map<std::string, std::string> controls; // [controls], see controls.cpp
     std::optional<bool> fsr1;
     std::optional<float> sharpness;
     std::optional<bool> vsync;
@@ -562,6 +563,12 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
         AppendOverlayRoots(config, *roots);
     }
 
+    if (document.contains("controls") && document.at("controls").is_table()) {
+        for (const auto& [key, value] : document.at("controls").as_table()) {
+            if (value.is_string()) config.controls[key] = value.as_string();
+        }
+    }
+
     return config;
 }
 
@@ -769,6 +776,16 @@ inline bool SetGraphicsApi(std::string value) {
 inline bool SetSkipUnreadyPipelines(bool value) {
     Mutable().skipUnreadyPipelines = value;
     return WriteSetting("video", "skip_unready_pipelines", value ? "true" : "false");
+}
+
+inline std::optional<std::string> Control(const std::string& key) {
+    const auto found = Get().controls.find(key);
+    return found == Get().controls.end() || found->second == "default" ? std::nullopt : std::optional(found->second);
+}
+
+inline bool SetControl(const std::string& key, const std::optional<std::string>& value) {
+    Mutable().controls[key] = value.value_or("default");
+    return WriteSetting("controls", key, FormatString(value.value_or("default")));
 }
 
 inline bool SetSmaa(bool value) {

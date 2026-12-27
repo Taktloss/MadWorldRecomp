@@ -4,6 +4,7 @@
 #include "setup_menu.h"
 #include "gx_worker.h"
 #include "audio_backend.h"
+#include "controls.h"
 #include "aurora_events.h"
 #include "controller_button_names.h"
 #include "controller_mapping_wizard.h"
@@ -491,6 +492,11 @@ struct RebindState {
     std::array<bool, SDL_GAMEPAD_BUTTON_COUNT> buttons{};
     std::array<bool, SDL_GAMEPAD_AXIS_COUNT> axesReady{};
 } g_rebind;
+std::string g_bindingLabel;
+Controls::Device g_bindingDevice{};
+size_t g_bindingAction = 0;
+int g_bindingDelay = -1;
+Clock::time_point g_bindingDeadline{};
 
 void BeginRebind(RebindKind kind, uint16_t target, const char* label, bool secondary = false) {
     g_rebind = {};
@@ -1060,54 +1066,6 @@ void DrawPlayerRow(uint32_t port) {
         ImGui::EndCombo();
     }
     ImGui::PopID();
-}
-
-void DrawControllerSettings() {
-    ImGui::Dummy(ImVec2(Scaled(460.0f), 0.0f));
-    for (uint32_t port = 0; port < PAD_MAX_CONTROLLERS; ++port) {
-        DrawPlayerRow(port);
-    }
-    bool anyRemote = false;
-    for (uint32_t player = 0; player < PAD_MAX_CONTROLLERS; ++player) {
-        anyRemote |= Wiimote::Slot(player).attached;
-    }
-    if (PADCount() == 0 && !anyRemote) {
-        ImGui::TextDisabled("No controller detected. Plug one in, or pair a Wii Remote below.");
-    }
-
-    const uint32_t port = static_cast<uint32_t>(g_controllerPort);
-    ImGui::SeparatorText(("Player " + std::to_string(port + 1)).c_str());
-    const Wiimote::SlotInfo remote = Wiimote::Slot(port);
-    if (remote.attached) {
-        DrawWiiRemoteDetails(port, remote);
-        if (KeyboardActive(port) || PADGetIndexForPort(port) >= 0) {
-            ImGui::Spacing();
-        }
-    }
-    if (KeyboardActive(port)) {
-        DrawKeyboardSettings(port);
-    } else if (PADGetIndexForPort(port) < 0) {
-        if (!remote.attached) {
-            ImGui::TextDisabled("No device. Pick one in the list above.");
-        }
-    } else {
-        ImGui::TextUnformatted("Ready to play.");
-        DrawMotionTrickSettings(port);
-        if (ImGui::CollapsingHeader("Customize buttons")) {
-            ImGui::Indent();
-            DrawGamepadMapping(port);
-            if (ImGui::TreeNode("Advanced: Dolphin expressions")) {
-                DrawExpressionSettings();
-                ImGui::TreePop();
-            }
-            ImGui::Unindent();
-        }
-    }
-
-    ImGui::Spacing();
-    controller_mapping_wizard::DrawSetupList();
-    DrawWiiRemoteSetup();
-    DrawRumbleSettings();
 }
 
 void DrawAudioSettings() {
@@ -1844,6 +1802,85 @@ void DrawRestartPrompt() {
 
 void ApplyPictureFilter() { present_filter::Set({g_smaa, g_fsr1, g_sharpness}); }
 
+void DrawBindingButton(Controls::Device device, size_t action) {
+    ImGui::PushID(static_cast<int>(action * 2 + (device == Controls::Device::Keyboard)));
+    std::string text = Controls::Binding(device, action);
+    if (text.empty()) text = "-";
+    if (ImGui::Button((text + "##bind").c_str(), {-FLT_MIN, 0})) {
+        g_bindingLabel = Controls::kActions[action].label;
+        g_bindingDevice = device;
+        g_bindingAction = action;
+        ImGui::OpenPopup("Change control");
+        g_bindingDelay = 2; // the press that opened this must not be the answer
+    }
+    CenterPrompt();
+    if (ImGui::BeginPopupModal("Change control", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        const bool pad = device == Controls::Device::Gamepad;
+        ImGui::TextUnformatted(g_bindingLabel.c_str());
+        ImGui::TextUnformatted(pad ? "Press a button or trigger on the gamepad." : "Press a key or a mouse button.");
+        ImGui::TextUnformatted(pad ? "Delete: no button. Escape: cancel." : "F10: cancel.");
+        if (g_bindingDelay > 0 && !ImGui::IsAnyMouseDown() && !ImGui::IsKeyDown(ImGuiKey_Enter) && !ImGui::IsKeyDown(ImGuiKey_Space) &&
+            !ImGui::IsKeyDown(ImGuiKey_GamepadFaceDown) && --g_bindingDelay == 0) {
+            Controls::StartCapture(device, action);
+            g_bindingDeadline = Clock::now() + std::chrono::seconds(10);
+        }
+        if (pad && ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
+            Controls::CancelCapture();
+            Controls::ClearBinding(device, action);
+        }
+        if (g_bindingDelay == 0 && (!Controls::Capturing() || Clock::now() > g_bindingDeadline)) {
+            Controls::CancelCapture();
+            g_bindingDelay = -1;
+        }
+        if (g_bindingDelay < 0 || (pad && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
+            Controls::CancelCapture();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+    ImGui::PopID();
+}
+
+// MadWorld is played with Wii Remote and Nunchuk; these are the gamepad, keyboard and mouse that stand in for them.
+void DrawControlSettings() {
+    int layout = Controls::ModernLayout() ? 1 : 0;
+    if (ImGui::Combo("Gamepad layout", &layout, "As shown in the game\0Modern\0")) Controls::SetModernLayout(layout == 1);
+    ImGui::TextDisabled(layout == 1 ? "X attacks, A jumps. In menus A is OK and B goes back."
+                                    : "A is the A button the game asks for, X jumps.");
+    ImGui::TextDisabled("Left stick: move. Right stick: swing.");
+    bool mouse = Controls::MouseEnabled();
+    if (ImGui::Checkbox("Play with the mouse", &mouse)) Controls::SetMouseEnabled(mouse);
+    ImGui::TextDisabled("Click into the game to use the mouse, F10 frees it. Flick the mouse to swing.");
+    float sensitivity = Controls::MouseSensitivity();
+    if (ImGui::SliderFloat("Mouse swing sensitivity", &sensitivity, 0.25f, 4.0f, "%.2f")) Controls::SetMouseSensitivity(sensitivity);
+    ImGui::Separator();
+    if (ImGui::BeginTable("bindings", 3, ImGuiTableFlags_SizingStretchProp)) {
+        ImGui::TableSetupColumn("Action", 0, 1.2f);
+        ImGui::TableSetupColumn("Gamepad");
+        ImGui::TableSetupColumn("Keyboard and mouse", 0, 1.3f);
+        ImGui::TableHeadersRow();
+        for (size_t i = 0; i < Controls::kActions.size(); ++i) {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(Controls::kActions[i].label);
+            ImGui::TableNextColumn();
+            DrawBindingButton(Controls::Device::Gamepad, i);
+            ImGui::TableNextColumn();
+            DrawBindingButton(Controls::Device::Keyboard, i);
+        }
+        ImGui::EndTable();
+    }
+    if (ImGui::Button("Reset gamepad")) Controls::ResetBindings(Controls::Device::Gamepad);
+    ImGui::SameLine();
+    if (ImGui::Button("Reset keyboard and mouse")) Controls::ResetBindings(Controls::Device::Keyboard);
+    ImGui::Separator();
+    ImGui::TextUnformatted("A real Wii Remote with Nunchuk works as well:");
+    if (const Wiimote::SlotInfo remote = Wiimote::Slot(0); remote.attached) DrawWiiRemoteDetails(0, remote);
+    DrawWiiRemoteSetup();
+    DrawRumbleSettings();
+}
+
 void DrawPictureSettings() {
     if (ImGui::Checkbox("SMAA edge smoothing", &g_smaa)) {
         RuntimeConfigFile::SetSmaa(g_smaa);
@@ -1901,7 +1938,7 @@ constexpr std::array<setup_menu::Page, 4> kSetupPages{{
     {"GRAPHICS", [] { DrawResolutionSetting(); DrawPictureSettings(); DrawGraphicsSettings(); }},
     // The rebind prompt belongs to the page that opens it, so the page stays behind it.
     {"SOUND", [] { DrawAudioSettings(); DrawRebindPrompt(); }},
-    {"CONTROLS", [] { DrawControllerSettings(); DrawRebindPrompt(); }},
+    {"CONTROLS", DrawControlSettings},
     {"DEBUG", DrawDebugSettings},
 }};
 
@@ -1914,16 +1951,9 @@ void DrawSetupMenu() {
     }
 }
 
-// Steam's desktop layout maps B to Escape on Valve controllers.
-bool ValveControllerConnected() {
-    int count = 0;
-    SDL_JoystickID* ids = SDL_GetJoysticks(&count);
-    bool found = false;
-    for (int i = 0; ids != nullptr && i < count && !found; ++i) {
-        found = SDL_GetJoystickVendorForID(ids[i]) == 0x28DE && SDL_GetJoystickProductForID(ids[i]) != 0x11FF;
-    }
-    SDL_free(ids);
-    return found;
+// While something of ours is open the game gets no input.
+bool OverlayOpen() {
+    return g_topBarVisible || g_exitPromptOpen || g_restartPromptOpen || g_popupOpen;
 }
 
 bool IsToggleKey(const SDL_Event& event, SDL_Scancode code) {
@@ -2059,6 +2089,12 @@ void HandleEvents(const AuroraEvent* events) noexcept {
             continue;
         }
         controller_mapping_wizard::HandleSdlEvent(ev->sdl);
+        const bool capturing = Controls::Capturing();
+        Controls::HandleEvent(ev->sdl, OverlayOpen());
+        if (capturing) {
+            if (IsToggleKey(ev->sdl, SDL_SCANCODE_F10)) Controls::CancelCapture();
+            continue;
+        }
         if (g_rebind.active && (IsToggleKey(ev->sdl, SDL_SCANCODE_BACKSPACE) ||
                                 IsToggleKey(ev->sdl, SDL_SCANCODE_DELETE))) {
             CompleteRebind(g_rebind.kind == RebindKind::Controller ? PAD_NATIVE_BUTTON_DISABLED
@@ -2082,8 +2118,6 @@ void HandleEvents(const AuroraEvent* events) noexcept {
             } else if (g_topBarVisible) {
                 // An open list or prompt closes first; ImGui handles that itself.
                 if (!g_popupOpen) SetTopBarVisible(false);
-            } else if (!ValveControllerConnected()) {
-                g_exitPromptOpen = true;
             }
             ApplyInputBlockState();
         }
@@ -2119,6 +2153,7 @@ void Draw() noexcept {
     // ImGui is only touched on this thread; the render worker replays a frozen copy.
     ApplyConfiguredMappings();
     PersistDisplayModeIfChanged();
+    Controls::UpdateMouseCapture(OverlayOpen());
     UpdateCursorAutoHide();
     UpdateBootShaderState();
     if (const int page = g_requestedSetupPage.exchange(-1); page >= 0) {

@@ -53,6 +53,8 @@ WIICOMPILED_INPUT_LIVE=<Datei>                        # Tasten aus einer Datei; 
 SPIELSTAND=nand_boss1 tools/run_game.sh foto 60      # anderer Speicherstand als Vorlage (Ordner in work/run), sonst nand_grund
 TESTORDNER=work/test_a tools/run_game.sh foto 60     # eigener Ordner je Lauf (auch Bilder und Protokoll), damit mehrere nebeneinander gehen
 python3 tools/make_shader_seed.py ZIEL.db QUELLE.db …   # Shader-Startliste aus Testläufen sammeln, Ziel: runtime/assets/pipeline/initial_pipeline_cache.db
+WIICOMPILED_INPUT_SCRIPT="26:PAD=a 98:PAD=-righty/0.1"   # Gamepad, das es nur im Spiel gibt (SDL-Namen, Dauer)
+WIICOMPILED_INPUT_TRACE=1                            # protokolliert, welche Tasten beim Spiel ankommen, und ob Menü oder Kampf
 WIICOMPILED_AUDIO_TRACE=1                            # meldet jede leere Ton-Warteschlange; Aufnahme auswerten: tools/check_audio.py
 tools/test_setup_menu.sh                             # Setup-Menü mit Pfeiltasten und Steuerkreuz bedienen, ohne Spiel
 tools/build_and_photo.sh 5 9                         # bauen, starten, Bilder und gefiltertes Protokoll

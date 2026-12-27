@@ -226,6 +226,11 @@ target_include_directories(mkw_audio_queue_control_tests PRIVATE "${MKW_TEST_RUN
 target_compile_features(mkw_audio_queue_control_tests PRIVATE cxx_std_20)
 add_test(NAME mkw_audio_queue_control_tests COMMAND mkw_audio_queue_control_tests)
 
+add_executable(mkw_control_logic_tests "${MKW_TEST_RUNTIME_DIR}/tests/control_logic_tests.cpp")
+target_include_directories(mkw_control_logic_tests PRIVATE "${MKW_TEST_RUNTIME_DIR}/include")
+target_compile_features(mkw_control_logic_tests PRIVATE cxx_std_20)
+add_test(NAME mkw_control_logic_tests COMMAND mkw_control_logic_tests)
+
 add_executable(mkw_dvd_contract_tests "${MKW_TEST_RUNTIME_DIR}/tests/dvd_contract_tests.cpp")
 target_include_directories(mkw_dvd_contract_tests PRIVATE "${MKW_TEST_RUNTIME_DIR}/include")
 target_compile_features(mkw_dvd_contract_tests PRIVATE cxx_std_17)
