@@ -211,5 +211,23 @@ class VirtualRemote(unittest.TestCase):
             self.assertEqual((result.returncode, result.stdout.strip()), (0, "ok"), result.stdout + result.stderr)
 
 
+class CheckRepoPictures(unittest.TestCase):
+    """Bildschirmfotos fuer die README sind erlaubt, alles andere Binaere bleibt draussen."""
+    JPEG = b"\xff\xd8\xff\xe0\0\x10JFIF\0"
+
+    def funde(self, name, data):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        import check_repo
+        return list(check_repo.problems(name, data))
+
+    def test_readme_picture_allowed(self):
+        self.assertEqual(self.funde("docs/bilder/frank.jpg", self.JPEG), [])
+
+    def test_others_rejected(self):
+        for name, data in (("docs/frank.jpg", self.JPEG), ("docs/bilder/frank.png", self.JPEG), ("docs/bilder/frank.jpg", b"\0" * 64),
+                           ("docs/bilder/frank.jpg", self.JPEG + b"\0" * 250_000), ("docs/bilder/a/frank.jpg", self.JPEG)):
+            self.assertTrue(self.funde(name, data), name)
+
+
 if __name__ == "__main__":
     unittest.main()
