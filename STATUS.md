@@ -203,7 +203,7 @@
   - Pause (`VI_HLE_PauseWhileMenuOpen`, `game_clock.h`): Spiel, Ton, Wecker und Spieluhr stehen, solange das Menü offen ist, das letzte Spielbild
     bleibt dahinter stehen (`patches/aurora/0005-…`). Zwei Bilder während der Pause sind bis auf den Bildpunkt gleich, der Ton verstummt je Pause
     genau einmal, das Video ging nach 15 s Pause an derselben Stelle weiter, kein Bild über 50 ms danach
-  - In Ladepausen ohne neues Bild greift die Pause erst mit dem nächsten Spielbild. Länger als 24 s nicht geprüft
+  - In Ladepausen ohne neues Bild greift die Pause erst mit dem nächsten Spielbild. Länger als 15 s nicht geprüft
   - Wird der linke Stick beim Öffnen merklich vor dem rechten gedrückt, schüttelt Jack kurz (Belegung "Beide Hände schütteln")
   - Texte: `menu_text.cpp`, "Language / Sprache" unter GRAFIK (`[menu] language`: `auto`, `en`, `de`), sofort wirksam. `auto` folgt dem System.
     `tools/tests/test_menu_texts.py` prüft, dass jeder Text eine deutsche Fassung hat. Seite DEBUG: Raumnamen und Messwerte bleiben englisch
