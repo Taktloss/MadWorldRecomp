@@ -47,6 +47,22 @@ private:
     bool m_waiting = false;
 };
 
+// A short press is one stroke; a held one goes on shaking. The queue keeps every press that comes during a stroke,
+// so the held button may only ask again when the stroke is nearly over.
+class HeldShake {
+public:
+    bool Update(bool held, uint64_t nowUs) {
+        if (held && !m_held) m_sinceUs = nowUs;
+        const bool first = held && !m_held;
+        m_held = held;
+        return first || (held && nowUs - m_sinceUs >= SwingQueue::kStrokeUs * 3 / 4);
+    }
+
+private:
+    bool m_held = false;
+    uint64_t m_sinceUs = 0;
+};
+
 struct RidingSwing {
     Vec3 remote;
     float nunchukX;

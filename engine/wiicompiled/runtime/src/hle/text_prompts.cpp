@@ -8,6 +8,7 @@
 #include "runtime_log.h"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cstdint>
 #include <vector>
@@ -24,10 +25,13 @@ struct Place {
     Slot slot;
     bool brokenLine;
     uint16_t x, y; // of the symbol in the font's sheet
+    std::array<uint16_t, 24> words{}; // to put before the symbol, ends with 0: a button is pressed, not swung
 };
 constexpr Place kPlaces[] = {
 #define TEXT_PROMPT(text, start, length, slot, brokenLine, x, y) {text, start, length, Slot::slot, brokenLine, x, y},
+#define TEXT_PHRASE(text, start, length, slot, x, y, ...) {text, start, length, Slot::slot, false, x, y, {__VA_ARGS__}},
 #include "text_prompts.inc"
+#undef TEXT_PHRASE
 #undef TEXT_PROMPT
 };
 
@@ -117,6 +121,7 @@ uint32_t WithSymbols(uint32_t text, uint32_t& codes) {
         if (symbol == 0) return text;
         for (; next < place.start; ++next) changed.push_back(Memory::Read16(text + next * 2));
         if (place.brokenLine) changed.push_back(kNewline);
+        for (const uint16_t code : place.words) if (code != 0) changed.push_back(code);
         changed.push_back(symbol);
         next += place.length;
     }

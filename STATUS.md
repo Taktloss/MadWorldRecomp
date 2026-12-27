@@ -203,13 +203,15 @@
     Kosten grob 1 % eines Kerns (hochgerechnet aus drei Läufen gleichzeitig bei vierfachem Tempo).
   - Vermutet, nicht im Bild bestätigt: dass genau das der Zacken auf dem Foto des Nutzers war. Lange Dreiecke fanden sich im Speicher nur an zerteilten Gegnern;
     die Szene selbst ließ sich nicht nachstellen, und der Farbindex dieser Dreiecke ist nicht einzeln geprüft.
-- Offen: Rückwärtssalto mit LB geht beim Nutzer nicht (27.12.2026, gemeldet nach Spiel mit dem 8BitDo), Ursache unbekannt, nichts geändert.
-  - Protokoll seines Laufs im Tutorial (Raum 104): LB kommt dutzende Male als Nunchuk-Schwung an. Ob Jack dabei sprang, wurde nicht mitgemessen
-  - Nicht nachstellbar mit dem Skript-Gamepad (Jacks Ort gemessen): Raum 0x105 und Tutorial, auch in der Salto-Lektion, im Laufen, mit LT, mit B, kurz und
-    schnell getippt, über den normalen Weg und direkt vom Titelbild (106, dann 104). Jack springt jedes Mal etwa 2 m zurück
-  - Ohne Wirkung nur in Zwischenszenen und beim Test im Sprung; an der Wand hinter dem Startpunkt (z = 49) bewegt er sich kaum
-  - Widerlegt: Die Richtung des Schüttelns (auf und ab statt vor und zurück) ist es nicht, beide gehen
-  - Nächster Schritt: beim Spielen des Nutzers Jacks Ort mitlesen (nur lokal: `work/lekt.py <Prozessnummer>`)
+- Behoben: Der Rückwärtssalto mit LB ging nicht (27.12.2026, vom Nutzer gemeldet; sein Protokoll: 12 Drücke kamen an, kein Salto).
+  - Ursache: Der Salto will den Nunchuk vor und zurück (y), seit `ab12756` bewegte er sich nur auf und ab (z), wie es die Duelle brauchen. Jetzt macht
+    ein Schwung beides. Dazu `HeldShake`: Ein kurzer Druck ist genau ein Schwung (vorher zwei), Halten schüttelt weiter. 2 neue Tests
+  - Geprüft mit Skript-Gamepad im Tutorial ohne Zeitraffer: 5 Drücke, 5 Saltos; dazu im Laufen, mit LT und gehalten. Vorher in demselben Ablauf 0 von 5
+  - Gegenprobe: ein Duell in Raum 107 gewonnen, im zweiten Lauf kam es zu keinem Duell. Nicht nachgeprüft: Black Baron (Testlauf kam nicht in den Kampf; der
+    Nunchuk schüttelt jetzt rechnerisch stärker als vorher), Motorrad, echtes Gamepad
+  - Falle: Ein Testschalter für die Richtung hatte y immer mitgeschickt und deshalb "nicht nachstellbar" vorgetäuscht. Vergleiche immer auch mit dem unveränderten Programm
+- Texte: Wo das Spiel "den Nunchuk schwingen" verlangt (Salto, Kopfstoß), steht mit Gamepad oder Tastatur jetzt "press the" und das Symbol, in vier Sprachen
+  (`TEXT_PHRASE` in `text_prompts.inc`, nur eigene Wörter). Im Spiel gesehen: Salto auf Englisch; die übrigen nur mit der Schrift des Spiels gezeichnet
 - Behoben: Auf dem Motorrad ging das Seitenmanöver nur nach rechts (27.12.2026, vom Nutzer gemeldet).
   - Ursache: Das Spiel verteilt die Seiten auf die Hände (`801A69EC`, `801A6A20`): Ruck der Fernbedienung quer über 1,3 g = Zustand 3 (rechts),
     Ruck des Nunchuks quer = Zustand 4 (links). Zustand an der Maschine `+0x48c`. Unsere Eingabe bewegte den Nunchuk nur auf und ab

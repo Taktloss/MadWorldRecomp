@@ -343,9 +343,11 @@ VirtualInput VirtualInputSource::Read(uint64_t nowUs, bool rumble) {
     input.remote.z += swing.z;
 
     const bool shake = both || (controls & kNunchukShake) != 0;
-    const Vec3 nunchuk = m_shake.Update(shake, Vec3{0, 0, 1}, nowUs); // repeats while held
+    // The backflip wants the Nunchuk to go back and forth, a clash up and down: one stroke does both.
+    const Vec3 nunchuk = m_shake.Update(m_shakeKey.Update(shake, nowUs), Vec3{0, 1, 1}, nowUs);
     input.nunchuk.x += m_leftHand.Update(riding.nunchukX != 0, Vec3{riding.nunchukX, 0, 0}, nowUs).x;
-    input.nunchuk.z += nunchuk.z; // up and down, the direction the game asks for in a clash
+    input.nunchuk.y += nunchuk.y;
+    input.nunchuk.z += nunchuk.z;
 
     if (trace != nullptr && *trace == '1' && rumble != m_rumbleTraced) {
         RT_LOG(RT_TAG_HLE) << "input " << (nowUs - m_startUs) / 1000 << " ms game switches vibration " << (rumble ? "on" : "off") << std::endl;

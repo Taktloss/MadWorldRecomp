@@ -5,6 +5,7 @@ Jedes Textpaket case*/idpac_*.dat hat eine eigene Schrift, deren Zeichen in beli
 werden deshalb an ihrem Bild erkannt, verglichen mit dem Alphabet eines Pakets, das von Hand abgelesen ist.
 make_text_prompts.py [work/disc/files] [Ziel]    Prüfung: gibt Texte aus, die Tasten nennen, aber nicht erfasst sind
 """
+import collections
 import glob
 import os
 import re
@@ -31,6 +32,12 @@ PHRASES = [(re.compile(pattern.replace("_", "[ /]+")), slot) for pattern, slot i
     (r"Wii_Remote|[Tt].l.commande_Wii|[Tt]elecomando_Wii|[Mm]ando_de_Wii", "Remote"), (r"Nunchuk", "Nunchuk"),
     (r"([ABCZ])_Button|(?:[Bb]outon|[Pp]ulsante|[Bb]ot.n)_([ABCZ])(?![a-z])", None),
     (r"\b([AB])(?=_Finish|_and_B_Finish)|(?<=finale[ /])([AB])\b", None))]
+# Den Nunchuk schwingt man, eine Taste drückt man: Statt der ganzen Wendung stehen eigene Wörter vor dem Symbol.
+PRESS = [(re.compile(pattern.replace("_", "[ /]+")), words) for pattern, words in (
+    (r"swing([ /]+)the_Nunchuk", r"press\1the "),
+    (r"Balance([ /]+)simplement_le_Nunchuk", r"Appuie\1simplement sur "), (r"balance_le_Nunchuk", "appuie sur "),
+    (r"far_oscillare_il_Nunchuk", "/premere "), (r"fai_oscillare_il_Nunchuk", "premi "),
+    (r"mover_r.pidamente_el_Nunchuk", "pulsar/"), (r"mueve_el_Nunchuk", "pulsa "))]
 SUSPICIOUS = re.compile(r"[Bb]utton|bouton|pulsant|[Bb]ot.n|Wii|unchuk|cruz|manette|mando ", re.S)
 
 
@@ -139,12 +146,29 @@ def decode(raw, letters):
 
 def find(text):
     """(Anfang, Ende, Symbol) ohne Überlappung, in Textreihenfolge."""
-    found = []
+    found = [(match.start(), match.end(), "Nunchuk") for pattern, _ in PRESS for match in pattern.finditer(text)]
     for pattern, slot in PHRASES:
         for match in pattern.finditer(text):
             if all(match.end() <= start or match.start() >= end for start, end, _ in found):
                 found.append((match.start(), match.end(), slot or next(g for g in match.groups() if g)))
     return sorted(found)
+
+
+def words(phrase):
+    """Die eigenen Wörter vor dem Symbol; leer, wenn nur der Name der Taste ersetzt wird."""
+    return next((match.expand(own) for pattern, own in PRESS if (match := pattern.fullmatch(phrase))), "")
+
+
+def usual_codes(texts, letters):
+    """Zu jedem Buchstaben das häufigste Zeichen aus der Schrift des Fließtextes: "p" und "ç" sehen sich für die Erkennung gleich."""
+    counts = collections.defaultdict(collections.Counter)
+    for raw in texts:
+        codes = struct.unpack(f">{len(raw) // 2}H", raw)
+        text, places = decode(raw, letters)
+        for i, letter in enumerate(text):
+            if letter.isalpha() and (text[i - 1:i].islower() or text[i + 1:i + 2].islower()):
+                counts[letter][codes[places[i]]] += 1
+    return {" ": SPACE, "/": NEWLINE} | {letter: count.most_common(1)[0][0] for letter, count in counts.items()}
 
 
 def fnv(raw):
@@ -177,6 +201,7 @@ def main():
             print(f"übersprungen: {name}: {error}")
             continue
         letters = recognise(font, reference)
+        usual = usual_codes([raw for _, raw in messages(data, text_at)], letters)
         for number, raw in messages(data, text_at):
             text, places = decode(raw, letters)
             found = find(text)
@@ -185,7 +210,8 @@ def main():
                 print(f"nicht erfasst: {name} {number}: {rest}")
             if found and "-v" in sys.argv:
                 print(name, number, rest)
-            hits += [(fnv(raw), places[a], places[b - 1] - places[a] + 1, slot, "/" in text[a:b]) for a, b, slot in found]
+            hits += [(fnv(raw), places[a], places[b - 1] - places[a] + 1, slot, "/" in text[a:b],
+                      tuple(usual[c] for c in words(text[a:b]))) for a, b, slot in found]
         if not hits:
             continue
         slots = sorted({hit[3] for hit in hits})
@@ -202,11 +228,14 @@ def main():
         for digest, (name, cells) in sheets.items():
             for slot, (x, y) in cells.items():
                 out.write(f"TEXT_PROMPT_CELL(0x{digest:016X}ull, {slot}, {x}, {y}) // {name}\n")
-        out.write("#endif\n#ifdef TEXT_PROMPT // Text, erste Stelle, Länge, Symbol, Zeilenumbruch darin, Platz x, y\n")
+        out.write("#endif\n#ifdef TEXT_PROMPT // Text, erste Stelle, Länge, Symbol, Zeilenumbruch darin, Platz x, y; TEXT_PHRASE: mit eigenen Wörtern davor\n")
         for name, hits, cells in rows:
             out.write(f"// {name}\n")
-            for digest, start, length, slot, newline in hits:
+            for digest, start, length, slot, newline, own in hits:
                 x, y = cells[slot]
+                if own:
+                    out.write(f"TEXT_PHRASE(0x{digest:016X}ull, {start}, {length}, {slot}, {x}, {y}, {', '.join(f'0x{c:04X}' for c in own)})\n")
+                    continue
                 out.write(f"TEXT_PROMPT(0x{digest:016X}ull, {start}, {length}, {slot}, {str(newline).lower()}, {x}, {y})\n")
         out.write("#endif\n")
     print(len(sheets), "Schriftbögen,", sum(len(hits) for _, hits, _ in rows), "Stellen")

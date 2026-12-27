@@ -19,6 +19,15 @@ int main(int n_, char** v) {
         }
         std::printf("%d %d", tr, tl); return 0;
     }
+    if (n_ == 5) {   // Taste ms lang gehalten: Schwuenge des Nunchuks, Kraft vor und zurueck, Kraft auf und ab
+        const int held = std::atoi(v[1]); Wiimote::HeldShake key; SwingQueue hand; int strokes = 0, last = 0; float y = 0, z = 0;
+        for (int ms = 1; ms < held + 2000; ms += 5) {
+            const Vec3 a = hand.Update(key.Update(ms <= held, ms * 1000ull), Vec3{0, 1, 1}, ms * 1000ull);
+            y = std::fmax(y, std::fabs(a.y)); z = std::fmax(z, std::fabs(a.z));
+            const int sign = a.z > 0.5f ? 1 : a.z < -0.5f ? -1 : 0; if (sign < 0 && last > 0) ++strokes; if (sign) last = sign;
+        }
+        std::printf("%d %f %f", strokes, y, z); return 0;
+    }
     const int gap = std::atoi(v[1]), count = std::atoi(v[2]); SwingQueue swing; int strokes = 0, last = 0, n = 0; double sum = 0;
     for (int ms = 1; ms < gap * count + 2000; ms += 5) {
         const bool pressed = (ms - 1) % gap < 5 && (ms - 1) / gap < count;
@@ -46,6 +55,10 @@ class Schwuenge(unittest.TestCase):
     def test_hoert_auf(self): self.assertLessEqual(self.zahl(150, 20), 13)
     def test_kraft(self):   # Kraeftemessen: beide Haende zusammen ueber 3,25, mit etwas Luft
         self.assertGreater(float(subprocess.check_output([self.exe, "150", "30", "kraft"])), 3.8)
+    def gehalten(self, ms): return [float(t) for t in subprocess.check_output([self.exe, str(ms), "salto", "x", "x"]).split()]
+    def test_salto(self):   # kurzer Druck: genau ein Schwung, vor und zurueck UND auf und ab
+        zahl, vor, auf = self.gehalten(100); self.assertEqual(zahl, 1); self.assertGreater(vor, 2.1); self.assertGreater(auf, 2.1)
+    def test_halten(self): self.assertGreaterEqual(self.gehalten(2000)[0], 7)   # Duell: gehalten schuettelt es weiter
     def motorrad(self, x): return [int(t) for t in subprocess.check_output([self.exe, x]).split()]
     def test_motorrad_rechts(self):   # nur die Fernbedienung, sofort
         fern, nunchuk = self.motorrad("1"); self.assertLess(fern, 40); self.assertEqual(nunchuk, 9999)

@@ -19,7 +19,19 @@ class Texttasten(unittest.TestCase):
                 ("bouton Avant, A tout a l'heure", [])):
             self.assertEqual([(text[a:b], s) for a, b, s in werkzeug.find(text)], erwartet, text)
 
+    def test_druecken_statt_schwingen(self):   # die ganze Wendung wird ersetzt, der Zeilenumbruch bleibt
+        for text, stelle, woerter in (
+                ("to/swing the Nunchuk.", "swing the Nunchuk", "press the "), ("them, swing/the Nunchuk to", "swing/the Nunchuk", "press/the "),
+                ("Balance/simplement le/Nunchuk.", "Balance/simplement le/Nunchuk", "Appuie/simplement sur "),
+                ("tiens./balance le Nunchuk/", "balance le Nunchuk", "appuie sur "),
+                ("solo far /oscillare il Nunchuk.", "far /oscillare il Nunchuk", "/premere "), ("fai/oscillare il Nunchuk", "fai/oscillare il Nunchuk", "premi "),
+                ("que mover /rdpidamente el Nunchuk.", "mover /rdpidamente el Nunchuk", "pulsar/"), ("mueve el/Nunchuk para", "mueve el/Nunchuk", "pulsa "),
+                ("//Nunchuk  Att.", "Nunchuk", "")):
+            (a, b, symbol), = werkzeug.find(text)
+            self.assertEqual((text[a:b], symbol, werkzeug.words(text[a:b])), (stelle, "Nunchuk", woerter))
+
     def test_tabelle(self):
+        wendungen = 0
         zellen, stellen = collections.defaultdict(list), collections.defaultdict(list)
         with open(os.path.join(WURZEL, "engine/wiicompiled/runtime/include/text_prompts.inc"), encoding="utf-8") as datei:
             for zeile in datei:
@@ -27,7 +39,12 @@ class Texttasten(unittest.TestCase):
                     zellen[m[1]].append((m[2], int(m[3]), int(m[4])))
                 elif m := re.match(r"TEXT_PROMPT\((\w+), (\d+), (\d+), (\w+), \w+, (\d+), (\d+)\)", zeile):
                     stellen[m[1]].append((int(m[2]), int(m[3]), (m[4], int(m[5]), int(m[6]))))
+                elif m := re.match(r"TEXT_PHRASE\((\w+), (\d+), (\d+), (\w+), (\d+), (\d+), (.+)\)", zeile):
+                    stellen[m[1]].append((int(m[2]), int(m[3]), (m[4], int(m[5]), int(m[6]))))
+                    self.assertLessEqual(len(m[7].split(",")), 24)
+                    wendungen += 1
         self.assertGreater(len(stellen), 200)
+        self.assertEqual(wendungen, 8)   # Salto und Kopfstoß in vier Sprachen
         alle = {z for liste in zellen.values() for z in liste}
         for liste in zellen.values():
             for i, a in enumerate(liste):
