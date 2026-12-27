@@ -279,7 +279,11 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
     Geprüft mit eingefärbten Testtexturen in beiden Formaten. Ausgeben geht über den Menüpunkt "Save the game's textures as files"
   - Gemessen in 1440p bei 4x Auflösung: Asian Town GPU 3,18 gegen 3,78 ms je Bild, Grafikspeicher 1102 gegen 2043 MB. Tutorial: 97 Texturen, 723 MB (2x: 348 MB)
   - Ruckeln: beim Laden von Asian Town mit und ohne je 3 Bilder über 50 ms; die ersten 32 s zweimal gemessen, ohne 6 und 3, mit 5 und 4
-  - Levelwechsel von Asian Town ins Tutorial geprüft, blieb unter 1 GB. Nicht geprüft: übrige Level, schwächere Grafikkarten, Windows
+  - Rundgang am 27.12.2026 bei 4x in 1440p (Levelsprünge, je Level nur der Anfang, Bilder angesehen): alle Kampflevel außer 0x405 und 0x406,
+    dazu Titel, Spielstände, Hauptmenü, Optionen, Mehrspieler-Anmeldung, Karte und Gebietsauswahl. Keine Bildfehler, keine Fehlermeldung.
+    Highway (0x106) nur in der Eröffnungsszene, Tower und Ring of Madness (0x502, 0x503) nur in der Kamerafahrt gesehen
+  - Bis zu sechs Levelwechsel hintereinander blieben unter 1 GB, die Meldung "budget" kam nie
+  - Nicht geprüft: Minispiele, Level über den Anfang hinaus, schwächere Grafikkarten, Windows
   - `tools/make_hd_textures.py` macht dasselbe mit Dateien, als Ausgangspunkt für eigene Texturen
 - `tools/patch_aurora.sh` vergleicht jetzt den ganzen Stand, weil sich Patch 1 und 4 dieselbe Datei teilen
 - Steuerung, geprüft am 27.12.2026: zwei Gamepad-Belegungen ("As shown" und "Modern"), Tastatur mit Maus, jede Taste unter CONTROLS änderbar
