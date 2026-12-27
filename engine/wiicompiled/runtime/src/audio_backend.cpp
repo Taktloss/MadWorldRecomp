@@ -3,11 +3,29 @@
 #include "runtime_log.h"
 
 #include <algorithm>
+#include <atomic>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
 
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_timer.h>
+
+namespace {
+// WIICOMPILED_AUDIO_TRACE=1: reports every time the device asked for more than was queued.
+std::atomic<uint64_t> g_lastPushNs{0};
+
+void SDLCALL TraceOutput(void*, SDL_AudioStream* stream, int missing, int total) {
+    static bool dry = true;
+    const bool nowDry = missing > 0;
+    if (nowDry && !dry) {
+        RT_LOG(RT_TAG_AUDIO) << "queue ran dry at " << SDL_GetTicks() << " ms: " << missing << " of " << total << " bytes missing, "
+                             << SDL_GetAudioStreamQueued(stream) << " queued, last block " << (SDL_GetTicksNS() - g_lastPushNs) / 1000 << " us ago" << std::endl;
+    }
+    dry = nowDry;
+}
+} // namespace
 
 AudioBackend& AudioBackend::Instance() {
     static AudioBackend instance;
@@ -76,6 +94,10 @@ bool AudioBackend::EnsureInitializedLocked(uint32_t sampleRate, uint32_t channel
         return false;
     }
 
+    if (const char* trace = std::getenv("WIICOMPILED_AUDIO_TRACE"); trace && *trace == '1') {
+        SDL_SetAudioStreamGetCallback(stream, TraceOutput, nullptr);
+    }
+
     if (!SDL_ResumeAudioStreamDevice(stream)) {
         RT_LOG(RT_TAG_AUDIO) << "SDL_ResumeAudioStreamDevice failed: " << SDL_GetError() << std::endl;
         SDL_DestroyAudioStream(stream);
@@ -89,6 +111,8 @@ bool AudioBackend::EnsureInitializedLocked(uint32_t sampleRate, uint32_t channel
     }
 
     m_stream = stream;
+    m_control = {};
+    m_speed = 1.0;
     m_spec = spec;
     m_sampleRate = sampleRate;
     m_channels = channels;
@@ -119,38 +143,30 @@ void AudioBackend::Shutdown() {
     m_convertBuffer.clear();
 }
 
-uint32_t AudioBackend::QueueLimitBytesLocked() const {
-    constexpr uint32_t queueMs = 120;
-
-    const uint64_t bytesPerSecond = static_cast<uint64_t>(m_spec.freq) *
-                                    static_cast<uint64_t>(m_spec.channels) *
-                                    sizeof(int16_t);
-    return static_cast<uint32_t>((bytesPerSecond * queueMs) / 1000u);
-}
-
-bool AudioBackend::QueueHasCapacityLocked(int incomingBytes) {
-    if (!m_stream) {
-        return false;
-    }
+bool AudioBackend::PrepareBlockLocked(int incomingBytes) {
     const int queued = SDL_GetAudioStreamQueued(m_stream);
     if (queued < 0) {
         return true;
     }
-    const uint32_t maxQueued = QueueLimitBytesLocked();
-    if (static_cast<uint64_t>(queued) + static_cast<uint64_t>(std::max(incomingBytes, 0)) > maxQueued) {
-        // Match Dolphin's FIFO overflow behavior: preserve the continuous audio
-        // already queued and discard the new block.  Clearing SDL's entire
-        // stream creates an audible discontinuity (the severe crackle seen when
-        // VI-batched DMA briefly outran playback).
-        // A drop is audible; report the first one so it is not invisible.
-        if (!m_reportedDroppedBlock) {
-            m_reportedDroppedBlock = true;
-            RT_LOG(RT_TAG_AUDIO) << "output queue full (" << queued << "/" << maxQueued
-                      << " bytes); dropping blocks to preserve continuity" << std::endl;
-        }
-        return false;
+    const double bytesPerMs = static_cast<double>(m_spec.freq) * m_spec.channels * sizeof(int16_t) / 1000.0;
+    g_lastPushNs = SDL_GetTicksNS();
+    const auto step = m_control.OnBlock(static_cast<double>(g_lastPushNs) / 1e6, queued / bytesPerMs, incomingBytes / bytesPerMs);
+    if (step.silenceMs > 0.0) {
+        const size_t frames = static_cast<size_t>(step.silenceMs * m_spec.freq / 1000.0);
+        const std::vector<int16_t> silence(frames * static_cast<size_t>(m_spec.channels));
+        SDL_PutAudioStreamData(m_stream, silence.data(), static_cast<int>(silence.size() * sizeof(int16_t)));
     }
-    return true;
+    if (std::abs(step.speed - m_speed) > 0.0002) {
+        m_speed = step.speed;
+        SDL_SetAudioStreamFrequencyRatio(m_stream, static_cast<float>(m_speed));
+    }
+    // Match Dolphin's FIFO overflow behavior: keep what is queued and discard the new block.
+    // A drop is audible; report the first one so it is not invisible.
+    if (step.drop && !m_reportedDroppedBlock) {
+        m_reportedDroppedBlock = true;
+        RT_LOG(RT_TAG_AUDIO) << "output queue full (" << queued << " bytes); dropping blocks to preserve continuity" << std::endl;
+    }
+    return !step.drop;
 }
 
 bool AudioBackend::PushWiiAiSamplesBE16(const uint8_t* data, size_t bytes) {
@@ -185,7 +201,7 @@ bool AudioBackend::PushWiiAiSamplesBE16(const uint8_t* data, size_t bytes) {
     }
 
     const int lenBytes = static_cast<int>(frameCount * 2 * sizeof(int16_t));
-    if (!QueueHasCapacityLocked(lenBytes)) {
+    if (!PrepareBlockLocked(lenBytes)) {
         return true;
     }
     if (!SDL_PutAudioStreamData(m_stream, m_convertBuffer.data(), lenBytes)) {
@@ -207,7 +223,7 @@ bool AudioBackend::PushSamplesLE16(const int16_t* samples, size_t sampleCount) {
     }
 
     const int lenBytes = static_cast<int>(sampleCount * sizeof(int16_t));
-    if (!QueueHasCapacityLocked(lenBytes)) {
+    if (!PrepareBlockLocked(lenBytes)) {
         return true;
     }
     if (!SDL_PutAudioStreamData(m_stream, samples, lenBytes)) {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "audio_queue_control.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <mutex>
@@ -32,8 +34,8 @@ private:
     AudioBackend& operator=(const AudioBackend&) = delete;
 
     bool EnsureInitializedLocked(uint32_t sampleRate, uint32_t channels);
-    bool QueueHasCapacityLocked(int incomingBytes);
-    uint32_t QueueLimitBytesLocked() const;
+    // Keeps the reserve in the queue; false when the block must be left out.
+    bool PrepareBlockLocked(int incomingBytes);
     float EffectiveGainLocked() const;
     void ApplyGainLocked();
 
@@ -48,5 +50,7 @@ private:
     bool m_muted = false;
     bool m_silenced = false;
     bool m_reportedDroppedBlock = false;
+    AudioQueueControl m_control;
+    double m_speed = 1.0;
     std::vector<int16_t> m_convertBuffer;
 };

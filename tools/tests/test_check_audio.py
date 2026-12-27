@@ -9,6 +9,7 @@ class Ton(unittest.TestCase):
     def test_aussetzer(self):
         x = ton(); x[R:R + 480] = 0; l = luecken(x, R)
         self.assertEqual(len(l), 1); self.assertAlmostEqual(l[0][0], 1, 2); self.assertAlmostEqual(l[0][1], 15, 0)
+    def test_kurz(self): x = ton(); x[R:R + 14] = 0; self.assertEqual(len(luecken(x, R)), 1)   # 0,4 ms, so kurz waren die echten
     def test_pause(self): x = ton(); x[R // 2:R] = 0; self.assertEqual(luecken(x, R), [])   # halbe Sekunde Stille ist kein Aussetzer
     def test_stille(self): self.assertEqual(bericht(np.zeros((R * 2, 2), "<i2"), R)[0][0][3], 0)
 if __name__ == "__main__": unittest.main()

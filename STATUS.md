@@ -268,9 +268,16 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
 - Nicht unterstützt: `bso`/`bns` (der Übersetzer überspringt solche Funktionen mit Meldung). MadWorld nutzt sie nicht
 - Sieben Testdateien des Übersetzers sind wie im Original ausgeschlossen (`Translator.Tests.csproj`), darunter
   `PpcRuntimeHelperTests.cs`, dessen Testgerüst nicht mehr zur Laufzeit passt
-- Ton, gemessen am 27.12.2026 (Aufnahme in eine Datei, normales Tempo, nicht angehört): Logos und Abspannmusik geben Ton aus, keine Übersteuerung.
-  Im Abspann 67 Lücken von meist 3 bis 5 ms in 60 s bei stark belastetem Rechner (Last 15 bis 30). Viele enden an einer 512er-Grenze: vermutlich läuft
-  SDLs Warteschlange leer. Offen: ohne Last messen, dann beheben; Titelbild und Spielstand-Menü waren in der Aufnahme still (ungeklärt, ob das so gehört)
+- Tonaussetzer, behoben am 27.12.2026: Zwischen Spiel und Tongerät lag kein Vorrat. Lief das Gerät minimal schneller als die Uhr, war die Warteschlange
+  ständig leer, lief es langsamer, lief sie voll und Ton ging verloren. Jetzt hält `audio_queue_control.h` 60 ms Vorrat und regelt das Tempo um höchstens 0,5 % nach
+  - Gemessen über 85 s (Logos, Menü, erstes Level) mit SDLs Datei-Ausgabe, je ein Lauf. Gerät etwa 0,3 % zu schnell: vorher 111 Mal leer, jetzt 1 Mal
+    (beim Laden des Levels). Gerät minimal zu langsam: vorher 5 Sprünge durch verworfenen Ton, jetzt 0. Unter künstlicher Last (4 Prozesse auf 2 Kernen) nie leer,
+    aber einmal voll (Grund nicht geklärt, in einer stillen Stelle)
+  - Der Ton kommt dadurch etwa 60 ms später. Nicht geprüft: echte Lautsprecher, Lippen und Bild dazu, Windows
+  - Berichtigung: Die frühere Angabe "67 Lücken im Abspann" war mit falscher Abtastrate (32000 statt 44100 Hz) und zu grober Schwelle gerechnet
+  - Titelbild still: gehört so. Dolphin gibt nach den Logos ebenfalls 45 s lang keinen Ton aus, auch nicht nach A. Das Spielstand-Menü ist nicht einzeln verglichen
+- Aus dem Setup-Menü entfernt, weil ohne Wirkung in MadWorld: "Disable bloom" (hing an einer Funktion von Mario Kart Wii) und
+  "Disable copy filter" (Logo am Titelbild Punkt für Punkt gleich)
 - Logo-Videos: Ton und Gleichlauf mit dem Bild nicht geprüft. `movie/mw_arcade.thp` wurde noch nicht gesehen
 - `80372A44` (`GXGetCullMode`, Aufrufer `802CF7A4`) läuft übersetzt und liest einen Wert, den die Laufzeit nicht pflegt
 - `/dev/es` Befehl 27 fehlt in der Laufzeit, das Spiel ruft ihn einmal beim Start auf; laut [WiiBrew](https://wiibrew.org/wiki//dev/es)

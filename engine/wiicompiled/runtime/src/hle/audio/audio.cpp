@@ -33,7 +33,7 @@ constexpr int kMaxBlocksPerTick = 4;
 constexpr double kMaxDeferredBlocks = 2.0;
 // Most wall-clock time the AI catches up after a host stall or debugger pause. It bounds each
 // poll and the total backlog: a stall that lands while an earlier one is still draining adds to
-// what is owed, and owing more than the 120 ms output queue holds only drops the surplus there.
+// what is owed, and owing more than the output queue (kLimitMs) holds only drops the surplus there.
 constexpr std::chrono::microseconds kMaxCatchUp{100'000};
 
 struct AIDmaState {
