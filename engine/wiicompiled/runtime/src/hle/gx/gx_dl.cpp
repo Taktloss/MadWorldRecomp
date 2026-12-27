@@ -1251,9 +1251,10 @@ static void CallDisplayList(uint32_t listAddr, uint32_t nbytes, bool trackShadow
         GxDisplayListScanCache::DisplayListBytes bytes{guestList, nbytes};
         const bool allowScanCache = bytes.CanCache();
         const uint64_t scanLayoutHash = allowScanCache ? HashScanLayoutState() : 0;
-        const uint64_t writeGeneration = allowScanCache
-                                             ? GxGuestWrite::GenerationForRange(listAddr, nbytes)
-                                             : GxGuestWrite::kUntracked;
+        // MadWorld rewrites lists without a DCFlush: cutting an enemy apart at a bone (800A63D8) gives
+        // the triangles across the cut a transparent colour index and leaves the write-back to the
+        // cache hardware. The write generation never sees that, so every call compares the bytes.
+        constexpr uint64_t writeGeneration = GxGuestWrite::kUntracked;
         const DlScanCacheRecord* cached =
             allowScanCache ? GxDisplayListScanCache::Probe(DlScanCache(), bytes, listAddr, nbytes,
                                                           scanLayoutHash, writeGeneration)

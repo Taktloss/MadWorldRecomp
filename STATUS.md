@@ -196,6 +196,13 @@
   einer Warteschlange. Fragt das Spiel in dieser Zeit nach der Lautstärke, antwortet die Tonbibliothek 0, und `802668E8` schreibt diese 0 zurück.
   Ersatz: `hle/audio/sound_volume.cpp` (`804F969C`) nennt die bestellte Lautstärke. Schlagtest im ersten Level: vorher 92 von 93 Stimmen stumm,
   jetzt 2 von 110. Die eigentliche Ursache war der nächste Punkt; der Ersatz greift seitdem fast nie (1 Mal in 4 Läufen) und bleibt als Absicherung
+- Behoben: Zerteilte Gegner wurden ungeschnitten weitergezeichnet (27.12.2026, vom Nutzer als "langgezogene Figur" am Boden in Raum 0x105 gemeldet).
+  - Das Spiel zerteilt Figuren (`cSeveredBodyObj`, Schneider ab `800A57A0`), indem es Dreiecken über dem Schnitt in der Zeichenliste einen Farbindex mit
+    durchsichtiger Farbe gibt. Der Schnitt am Knochen (`800A63D8`) ruft danach kein `DCFlushRange`. Der Listenspeicher der Laufzeit prüfte den Inhalt aber nur nach einem Flush neu.
+  - Gemessen: vorher bis zu 1408 Zeichenaufrufe derselben veralteten Körperliste in einem Lauf. Jetzt vergleicht `CallDisplayList` jede Liste mit ihrem Inhalt,
+    Kosten grob 1 % eines Kerns (hochgerechnet aus drei Läufen gleichzeitig bei vierfachem Tempo).
+  - Vermutet, nicht im Bild bestätigt: dass genau das der Zacken auf dem Foto des Nutzers war. Lange Dreiecke fanden sich im Speicher nur an zerteilten Gegnern;
+    die Szene selbst ließ sich nicht nachstellen, und der Farbindex dieser Dreiecke ist nicht einzeln geprüft.
 - Behoben: Auf dem Motorrad ging das Seitenmanöver nur nach rechts (27.12.2026, vom Nutzer gemeldet).
   - Ursache: Das Spiel verteilt die Seiten auf die Hände (`801A69EC`, `801A6A20`): Ruck der Fernbedienung quer über 1,3 g = Zustand 3 (rechts),
     Ruck des Nunchuks quer = Zustand 4 (links). Zustand an der Maschine `+0x48c`. Unsere Eingabe bewegte den Nunchuk nur auf und ab
