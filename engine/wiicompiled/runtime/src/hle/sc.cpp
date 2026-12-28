@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstring>
 #include "memory.h"
+#include "menu_text.h"
 #include "runtime_config.h"
 #include "aurora_events.h"
 #include "runtime_log.h"
@@ -57,6 +58,21 @@ extern "C" uint32_t SCGetAspectRatio_HLE()
 }
 
 PPC_NATIVE_OVERRIDE(801B1BE4, SCGetAspectRatio_HLE, uint32_t, (), ());
+
+// MadWorld 0x80327F0C -> SCGetLanguage()
+// The disc has no German: the game shows English then, as on a German Wii.
+extern "C" uint32_t SCGetLanguage_MadWorld()
+{
+    const std::string saved = RuntimeConfigFile::GameLanguage();
+    const std::string_view language = saved == "auto" ? TextLanguage() : std::string_view(saved);
+    if (language == "de") return 2;
+    if (language == "fr") return 3;
+    if (language == "es") return 4;
+    if (language == "it") return 5;
+    return 1; // English
+}
+
+PPC_NATIVE_OVERRIDE(F0327F0C, SCGetLanguage_MadWorld, uint32_t, (), ());
 
 // 0x801B1CAC -> SCGetEuRgb60Mode()
 // Returns: 0 = PAL50, 1 = PAL60/RGB60

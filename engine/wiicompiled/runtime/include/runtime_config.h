@@ -55,7 +55,8 @@ struct RuntimeUserConfig {
     std::optional<bool> precompileShaders;
     std::optional<bool> startMenu;
     std::optional<bool> skipStrapScreen;
-    std::optional<std::string> menuLanguage; // [menu] language: auto, en, de
+    std::optional<std::string> menuLanguage; // [menu] language: auto, en, de, fr, it, es
+    std::optional<std::string> gameLanguage; // [menu] game_language: auto (like the menu), en, fr, it, es
     std::optional<bool> smaa;
     std::map<std::string, std::string> controls; // [controls], see controls.cpp
     std::optional<bool> fsr1;
@@ -523,6 +524,7 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
     config.startMenu = FindConfigValue<bool>(document, "video", "start_menu");
     config.skipStrapScreen = FindConfigValue<bool>(document, "video", "skip_strap_screen");
     config.menuLanguage = FindConfigValue<std::string>(document, "menu", "language");
+    config.gameLanguage = FindConfigValue<std::string>(document, "menu", "game_language");
     config.smaa = FindConfigValue<bool>(document, "video", "smaa");
     config.fsr1 = FindConfigValue<bool>(document, "video", "fsr1");
     if (auto value = FindConfigFloat(document, "video", "sharpness"); value && *value >= 0.0f && *value <= 1.0f) {
@@ -791,6 +793,13 @@ inline std::string MenuLanguage() { return Get().menuLanguage.value_or("auto"); 
 inline bool SetMenuLanguage(std::string value) {
     Mutable().menuLanguage = value;
     return WriteSetting("menu", "language", FormatString(value));
+}
+
+inline std::string GameLanguage() { return Get().gameLanguage.value_or("auto"); }
+
+inline bool SetGameLanguage(std::string value) {
+    Mutable().gameLanguage = value;
+    return WriteSetting("menu", "game_language", FormatString(value));
 }
 
 inline bool SetDisplayMode(std::string value) {

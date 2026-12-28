@@ -1226,7 +1226,7 @@ void DrawGraphicsSettings() {
             WideScreen::SetDisplaysToEdge(g_displaysToEdge);
         }
         if (ImGui::IsItemDeactivatedAfterEdit()) RuntimeConfigFile::SetDisplaysToEdge(g_displaysToEdge);
-        ImGui::TextDisabled(Tr("Map, energy and points on wide screens. 0%: as far in as on a 16:9 screen."));
+        ImGui::TextDisabled("%s", Tr("Map, energy and points on wide screens. 0%: as far in as on a 16:9 screen."));
         if (setup_menu::Toggle(Tr("Cutscenes in the original format"), &g_originalCutscenes)) {
             SetOriginalCutscenes(g_originalCutscenes);
             RuntimeConfigFile::SetOriginalCutscenes(g_originalCutscenes);
@@ -1968,14 +1968,13 @@ void DrawTextureSettings() {
 }
 
 void ApplyMenuLanguage() {
-    std::string language = RuntimeConfigFile::MenuLanguage();
-    if (language != "en" && language != "de") {
-        int count = 0;
-        SDL_Locale** locales = SDL_GetPreferredLocales(&count);
-        language = locales != nullptr && count > 0 && locales[0]->language != nullptr ? locales[0]->language : "en";
-        SDL_free(locales);
+    if (SetTextLanguage(RuntimeConfigFile::MenuLanguage())) return;
+    int count = 0;
+    SDL_Locale** locales = SDL_GetPreferredLocales(&count); // in the order the user prefers them
+    for (int i = 0; locales != nullptr && i < count; ++i) {
+        if (locales[i]->language != nullptr && SetTextLanguage(locales[i]->language)) break;
     }
-    SetMenuGerman(language == "de");
+    SDL_free(locales);
 }
 
 void DrawPictureSettings() {
@@ -2000,14 +1999,23 @@ void DrawPictureSettings() {
 }
 
 void DrawLanguageSetting() {
-    constexpr std::array<const char*, 3> kNames{"auto", "en", "de"};
-    const std::string saved = RuntimeConfigFile::MenuLanguage();
-    int choice = saved == "en" ? 1 : saved == "de" ? 2 : 0;
+    constexpr std::array<std::string_view, 6> kMenu{"auto", "en", "de", "fr", "it", "es"};
+    constexpr std::array<std::string_view, 5> kGame{"auto", "en", "fr", "it", "es"}; // the languages on the disc
+    const auto place = [](const auto& names, const std::string& saved) {
+        const auto found = std::find(names.begin(), names.end(), saved);
+        return found == names.end() ? 0 : static_cast<int>(found - names.begin());
+    };
+    int choice = place(kMenu, RuntimeConfigFile::MenuLanguage());
     // The same label in every language, so whoever is lost finds it.
-    if (ChoiceCombo("Language / Sprache", &choice, {"System", "English", "Deutsch"})) {
-        RuntimeConfigFile::SetMenuLanguage(kNames[static_cast<size_t>(choice)]);
+    if (ChoiceCombo("Language / Sprache / Langue", &choice, {"System", "English", "Deutsch", "Français", "Italiano", "Español"})) {
+        RuntimeConfigFile::SetMenuLanguage(std::string(kMenu[static_cast<size_t>(choice)]));
         ApplyMenuLanguage();
     }
+    choice = place(kGame, RuntimeConfigFile::GameLanguage());
+    if (ChoiceCombo(Tr("Game language"), &choice, {"Like this menu", "English", "Français", "Italiano", "Español"})) {
+        RuntimeConfigFile::SetGameLanguage(std::string(kGame[static_cast<size_t>(choice)]));
+    }
+    ImGui::TextDisabled(Tr("Texts and commentators in the game. Takes effect the next time the game starts."));
 }
 
 void DrawResolutionSetting() {

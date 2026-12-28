@@ -1,9 +1,10 @@
-"""Jeder Text des Setup-Menüs hat eine deutsche Fassung mit denselben Platzhaltern."""
+"""Jeder Text des Setup-Menüs hat eine Fassung in allen Sprachen mit denselben Platzhaltern."""
 import re
 import unittest
 from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[2] / "engine/wiicompiled/runtime"
+NAMES = {"English", "Deutsch", "Français", "Italiano", "Español"}
 STRING = r'"(?:[^"\\]|\\.)*"'
 
 
@@ -26,20 +27,28 @@ def used_texts():
     return {t for t in texts if re.search("[A-Za-z]{2}", t)}
 
 
-def german():
+def translations():
     source = (RUNTIME / "src/menu_text.cpp").read_text()
-    return dict(re.findall(r'\{"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)"\}', source))
+    table = source[source.index("kTexts[] = {"):source.index("\n};\n")]
+    return [[t[1:-1] for t in re.findall(STRING, row)] for row in re.findall(rf"Row\{{((?:{STRING}|[\s,])+)\}}", table)]
 
 
 class MenuTexts(unittest.TestCase):
     def test_every_text_is_translated(self):
-        used = used_texts()
+        used = used_texts() - NAMES
         self.assertGreater(len(used), 120)
-        self.assertEqual(sorted(used - german().keys()), [])
+        self.assertEqual(sorted(used - {row[0] for row in translations()}), [])
 
-    def test_same_placeholders(self):
-        for english, text in german().items():
-            self.assertEqual(re.findall(r"%\w+", english), re.findall(r"%\w+", text), english)
+    def test_all_languages_with_the_same_placeholders(self):
+        rows = translations()
+        self.assertEqual(len(rows), len({row[0] for row in rows}))
+        for row in rows:
+            self.assertEqual(len(row), 5, row[0])
+            for text in row:
+                self.assertTrue(text.strip(), row[0])
+                self.assertEqual(re.findall(r"%\w+", row[0]), re.findall(r"%\w+", text), row[0])
+                # The menu's font has Latin-1 only, see LoadFonts.
+                self.assertTrue(all(ord(c) <= 0xFF for c in text), text)
 
 
 if __name__ == "__main__":

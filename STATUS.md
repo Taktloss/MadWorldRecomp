@@ -297,7 +297,12 @@
     genau einmal, das Video ging nach 15 s Pause an derselben Stelle weiter, kein Bild über 50 ms danach
   - In Ladepausen ohne neues Bild greift die Pause erst mit dem nächsten Spielbild. Länger als 15 s nicht geprüft
   - Wird der linke Stick beim Öffnen merklich vor dem rechten gedrückt, schüttelt Jack kurz (Belegung "Beide Hände schütteln")
-  - Texte: `menu_text.cpp`, "Language / Sprache" unter GRAFIK (`[menu] language`: `auto`, `en`, `de`), sofort wirksam. `auto` folgt dem System.
+  - Sprachen, geprüft am 28.12.2026: Menü in Deutsch, Englisch, Französisch, Italienisch, Spanisch. "Sprache des Spiels" (`[menu] game_language`: `auto` = wie das Menü,
+    `en`, `fr`, `it`, `es`, wirkt ab dem nächsten Start) beantwortet die Frage des Spiels nach der Wii-Sprache (`SCGetLanguage_MadWorld` in `sc.cpp`). Vorher war es immer Englisch.
+    Im Bild gesehen: Spielstände, VS-Bild und die drei Einstellungsseiten in Deutsch, Französisch, Italienisch und Spanisch, Startmenü Französisch und Spanisch, Tutorialtexte Französisch und Italienisch.
+    Das Spiel öffnet dann auch die Kommentatoren der Sprache (`announce/fre`, `announce/ita`, gemessen; nicht angehört, Spanisch nicht gemessen). Deutsch hat die Disc nur beim Wiimote-Hinweis,
+    sonst ist das Spiel dann Englisch. Offen: Übersetzungen von Muttersprachlern gegenlesen lassen, übrige Level in anderen Sprachen, HOME-Menü, Umschalten von Hand im Menü
+  - Texte: `menu_text.cpp`, "Language / Sprache / Langue" unter GRAFIK (`[menu] language`: `auto`, `en`, `de`, `fr`, `it`, `es`), sofort wirksam. `auto` folgt dem System.
     `tools/tests/test_menu_texts.py` prüft, dass jeder Text eine deutsche Fassung hat. Seite DEBUG: Raumnamen und Messwerte bleiben englisch
 - Shader vor dem Spielstart, geprüft am 27.12.2026: Ladebildschirm mit Logo und Balken, erst danach startet das Spiel. Enter, Escape oder eine
   Gamepad-Taste überspringt (mit Enter geprüft), Schalter "Build shaders before the game starts" unter GRAPHICS (`precompile_shaders`, sonst an)

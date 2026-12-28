@@ -238,11 +238,13 @@ int main() {
     }
 
     Check(std::strcmp(Tr("SOUND"), "SOUND") == 0, "English by default");
-    SetMenuGerman(true);
+    SetTextLanguage("de");
     Check(std::strcmp(Tr("SOUND"), "TON") == 0 && std::strcmp(Tr("no such text"), "no such text") == 0,
           "German when chosen, unknown texts as they are");
     Open(0);
     Press(ImGuiKey_GamepadR1);
     Check(g_page == 1, "the menu works the same in German");
+    Check(SetTextLanguage("es") && TextLanguage() == "es" && std::strcmp(Tr("SOUND"), "SONIDO") == 0, "Spanish when chosen");
+    Check(!SetTextLanguage("xx") && std::strcmp(Tr("SOUND"), "SOUND") == 0, "English for unknown languages");
     return g_failed != 0;
 }

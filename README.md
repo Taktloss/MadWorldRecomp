@@ -64,7 +64,7 @@ Ein Klick ins Spiel fängt die Maus, F10 gibt sie frei. Alles lässt sich unter 
 
 ![Startmenü](docs/bilder/startmenue.jpg)
 
-Vor dem Spiel erscheint ein Startmenü (Spielen, Einstellungen, Beenden). F10 oder beide Sticks gedrückt öffnen das Setup-Menü (Grafik, Ton, Steuerung, Debug), auf Deutsch oder Englisch. Das Spiel hält solange an. Unter „Debug“ kann man zum Testen direkt in ein Level oder zum Boss springen.
+Vor dem Spiel erscheint ein Startmenü (Spielen, Einstellungen, Beenden). F10 oder beide Sticks gedrückt öffnen das Setup-Menü (Grafik, Ton, Steuerung, Debug), auf Deutsch, Englisch, Französisch, Italienisch oder Spanisch. Texte und Kommentatoren im Spiel gibt es in denselben Sprachen außer Deutsch. Das Spiel hält solange an. Unter „Debug“ kann man zum Testen direkt in ein Level oder zum Boss springen.
 
 ## Wie es funktioniert
 
