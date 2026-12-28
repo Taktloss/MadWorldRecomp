@@ -29,3 +29,5 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Dawn enthaelt SPIRV-Tools (Copyright 2015-2016 The Khronos Group Inc. und andere, Apache-2.0) und Abseil (Apache-2.0).
 Der Text der Apache-Lizenz 2.0 steht in abseil.txt.
+Dazu kommen Namen und Zahlenwerte aus den Kopfdateien der Khronos Group (SPIRV-Headers: MIT; Vulkan-Headers: Apache-2.0 oder MIT; OpenGL und EGL: MIT oder Apache-2.0),
+Copyright 2013-2026 The Khronos Group Inc.

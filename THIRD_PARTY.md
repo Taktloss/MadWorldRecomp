@@ -16,7 +16,8 @@ Schrift im Setup-Menü: Roboto 3.009 (The Roboto Project Authors, OFL-1.1), auf 
 Lizenztexte der eingebauten Bibliotheken: `engine/wiicompiled/licenses/`, unverändert aus den Quellpaketen kopiert (Dawn: aus dem Kopf von `DawnNative.h`,
 das Binärpaket enthält keine eigene Datei). libco, pugixml, toml11 und Crypto++ haben ihre bei sich in `runtime/third_party/`. SQLite ist gemeinfrei.
 Bei doppelter Lizenz gilt: FreeType nach FTL, Zstandard nach BSD-3-Clause, Mbed TLS nach Apache-2.0, hidapi in SDL nach BSD.
-Offen (vor einer Veröffentlichung für alle; die bisherigen Ausgaben liegen in einem privaten Repo): Das Dawn-Paket enthält weitere Teile (sicher SPIRV-Tools und Abseil, beide Apache-2.0); die vollständige Liste fehlt.
+Im fertigen Dawn-Paket stecken außer Dawn und Tint (BSD-3-Clause) nur SPIRV-Tools und Abseil (beide Apache-2.0) und Kopfdateien von Khronos (MIT oder Apache-2.0), festgestellt am 28.12.2026 an allen Symbolen der Linux-Bibliothek; die Windows-DLL nur an ihren Texten geprüft.
+Die drei Testdateien `RetroWfcPayload/binary/*.bin` und die Dateien unter `runtime/assets/wii/` stammen unverändert aus dem öffentlichen Repo der Vorlage (`c097908`). In die Pakete kommen die Testdateien nicht.
 Die Lizenztexte aller Teile sammelt `tools/paket/lizenzen.py` in den Ordner `lizenzen` jedes Pakets.
 Die Visual-C++-Laufzeit von Microsoft liegt nicht bei, das Startfenster meldet, wenn sie fehlt.
 Zwischenbilder für 30-Bilder-Spiele, Windows-Bau und `tools/paket/` stammen aus dem Nachbarprojekt ZackWickiRecomp (gleicher Autor, GPL-3.0).
