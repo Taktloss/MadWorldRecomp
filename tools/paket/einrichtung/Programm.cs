@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -125,27 +126,36 @@ public static class Programm
 
         if (onlyDisc) return;
 
-        Say(8, "Spielcode umwandeln");
+        // Nach einem Abbruch weitermachen: umgewandelter Code und fertige Teile bleiben liegen und gelten, solange Fassung und Pruefsummen stimmen.
         if (File.Exists(stamp)) File.Delete(stamp);
-        // Der Uebersetzer liest auch die Quellen der Laufzeit und schreibt neben die Projektdatei, deshalb eine Kopie.
-        foreach (var name in new[] { "engine", "projects", Path.Combine("work", "rzzp8p") })
-            if (Directory.Exists(At(name))) Directory.Delete(At(name), true);
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(paket, "quellen"), "*", SearchOption.AllDirectories))
-        {
-            var copy = At(Path.GetRelativePath(Path.Combine(paket, "quellen"), file));
-            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-            File.WriteAllBytes(copy, File.ReadAllBytes(file)); // ohne den Schreibschutz des Pakets
-        }
-        var translator = Environment.ProcessPath!;
         const string generated = "work/rzzp8p/generated";
-        Step(translator, ["--uebersetzer", "translate-recursive", "0x800062F0", "--project", "projects/rzzp8p/recomp.yml", "--output-metadata", generated + "/base_translation_output.json",
-            "--emit-build-shards", generated + "/build_shards", "--native-source-dir", "engine/wiicompiled/runtime/src", "--production-source-bundle", "work/rzzp8p/generated/base_translation_sources.bin", "--no-function-files"], ziel, "Das Umwandeln des Spielcodes ist fehlgeschlagen.");
-        Step(translator, ["--uebersetzer", "generate-data-init", "--project", "projects/rzzp8p/recomp.yml"], ziel, "Das Umwandeln der Spieldaten ist fehlgeschlagen.");
+        var objects = At("work", "teile");
+        var marker = At("work", "teile", "stand.txt");
+        string State() => string.Join(' ', plan.Fassung, HashFile(At("work", "disc", "sys", "main.dol")), HashFile(At("work", "disc", "files", "dll", "Rel", "enemyRSO.rso")), HashFolder(At("work", "rzzp8p", "generated")));
+        var resume = File.Exists(marker) && Directory.Exists(At("work", "rzzp8p", "generated")) && File.ReadAllText(marker) == State();
+        _log!.WriteLine(resume ? "Setzt die abgebrochene Einrichtung fort" : "Beginnt von vorn");
+        if (!resume)
+        {
+            Say(8, "Spielcode umwandeln");
+            if (Directory.Exists(objects)) Directory.Delete(objects, true);
+            // Der Uebersetzer liest auch die Quellen der Laufzeit und schreibt neben die Projektdatei, deshalb eine Kopie.
+            foreach (var name in new[] { "engine", "projects", Path.Combine("work", "rzzp8p") })
+                if (Directory.Exists(At(name))) Directory.Delete(At(name), true);
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(paket, "quellen"), "*", SearchOption.AllDirectories))
+            {
+                var copy = At(Path.GetRelativePath(Path.Combine(paket, "quellen"), file));
+                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                File.WriteAllBytes(copy, File.ReadAllBytes(file)); // ohne den Schreibschutz des Pakets
+            }
+            var translator = Environment.ProcessPath!;
+            Step(translator, ["--uebersetzer", "translate-recursive", "0x800062F0", "--project", "projects/rzzp8p/recomp.yml", "--output-metadata", generated + "/base_translation_output.json",
+                "--emit-build-shards", generated + "/build_shards", "--native-source-dir", "engine/wiicompiled/runtime/src", "--production-source-bundle", "work/rzzp8p/generated/base_translation_sources.bin", "--no-function-files"], ziel, "Das Umwandeln des Spielcodes ist fehlgeschlagen.");
+            Step(translator, ["--uebersetzer", "generate-data-init", "--project", "projects/rzzp8p/recomp.yml"], ziel, "Das Umwandeln der Spieldaten ist fehlgeschlagen.");
+            Directory.CreateDirectory(objects);
+            File.WriteAllText(marker, State());
+        }
 
         Say(15, "Spiel bauen");
-        var objects = At("work", "teile");
-        if (Directory.Exists(objects)) Directory.Delete(objects, true);
-        Directory.CreateDirectory(objects);
         string Fill(string text) => text.Replace("{P}", paket.Replace('\\', '/')).Replace("{S}", paket.Replace('\\', '/') + "/system");
         var clang = Path.Combine(paket, "llvm", "bin", "clang++" + Exe);
         Step(clang, [.. plan.Vorkopf.Select(Fill), "-o", "work/teile/vorkopf.pch"], ziel, "Der Compiler ließ sich nicht starten.");
@@ -162,14 +172,20 @@ public static class Programm
         if (kerne == 0) kerne = Math.Max(1, Environment.ProcessorCount > 4 ? Environment.ProcessorCount - 1 : Environment.ProcessorCount);
         kerne = Math.Clamp((int)((free / 1e9 - 1.5) / 1.2), 1, kerne);
         _log!.WriteLine($"{jobs.Count} Teile, {kerne} gleichzeitig, {free / 1e9:F1} GB frei");
-        var finished = 0;
+        var missing = resume ? jobs.AsParallel().Where(job => !IsWhole(Path.Combine(objects, job.Output))).ToList() : jobs;
+        var finished = jobs.Count - missing.Count;
+        if (finished != 0) Say(16 + 80 * finished / jobs.Count, "Spiel bauen ({0} von {1})", finished, jobs.Count);
         try
         {
-            Parallel.ForEach(jobs.OrderByDescending(job => new FileInfo(job.Source).Length), new ParallelOptions { MaxDegreeOfParallelism = kerne }, job =>
+            Parallel.ForEach(missing.OrderByDescending(job => new FileInfo(job.Source).Length), new ParallelOptions { MaxDegreeOfParallelism = kerne }, job =>
             {
                 var source = Path.GetRelativePath(ziel, job.Source).Replace('\\', '/');
                 var language = job.Source.EndsWith(".S") ? job.Flags.Where(flag => !flag.StartsWith("-std")) : job.Flags;
-                Step(clang, [.. language.Select(Fill), "-c", source, "-o", "work/teile/" + job.Output], ziel, "Das Bauen ist fehlgeschlagen.");
+                Step(clang, [.. language.Select(Fill), "-c", source, "-o", "work/teile/" + job.Output + ".neu"], ziel, "Das Bauen ist fehlgeschlagen.");
+                var output = Path.Combine(objects, job.Output);
+                var sum = HashFile(output + ".neu");
+                File.Move(output + ".neu", output, true);
+                File.WriteAllText(output + ".summe", sum);
                 var count = Interlocked.Increment(ref finished);
                 Say(16 + 80 * count / jobs.Count, "Spiel bauen ({0} von {1})", count, jobs.Count);
             });
@@ -200,6 +216,22 @@ public static class Programm
         File.WriteAllText(stamp, plan.Fassung);
         foreach (var folder in new[] { objects, At("engine"), At("projects"), At("work", "rzzp8p") }) Directory.Delete(folder, true);
         Say(100, "Fertig");
+    }
+
+    private static string HashFile(string path)
+    {
+        using var file = File.OpenRead(path);
+        return Convert.ToHexString(SHA256.HashData(file));
+    }
+
+    private static bool IsWhole(string path) => File.Exists(path) && File.Exists(path + ".summe") && File.ReadAllText(path + ".summe") == HashFile(path);
+
+    private static string HashFolder(string folder)
+    {
+        var lines = Directory.GetFiles(folder, "*", SearchOption.AllDirectories).AsParallel()
+            .Select(file => Path.GetRelativePath(folder, file).Replace('\\', '/') + " " + HashFile(file)).ToArray();
+        Array.Sort(lines, StringComparer.Ordinal);
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', lines))));
     }
 
     private static double? FreeMemory()
