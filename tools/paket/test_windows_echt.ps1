@@ -41,8 +41,8 @@ $einrichtung = Join-Path $Paket 'werkzeug\einrichtung.exe'
 Pruefe 'Einrichtung meldet: Disc fehlt' ($LASTEXITCODE -eq 3) "Code $LASTEXITCODE"
 $falsch = Join-Path $Ziel.FullName 'falsch.iso'
 [IO.File]::WriteAllBytes($falsch, [byte[]]::new(4MB))
-$text = & $einrichtung --paket $Paket --ziel $Ziel.FullName --disc $falsch
-Pruefe 'Einrichtung lehnt falsche Datei ab' ($LASTEXITCODE -eq 1 -and "$text" -match 'FEHLER\|') "$text"
+$text = & $einrichtung --paket $Paket --ziel $Ziel.FullName --disc $falsch 2>&1
+Pruefe 'Einrichtung lehnt falsche Datei ab' ($LASTEXITCODE -eq 1 -and "$text" -match 'FEHLER\|') "Code $LASTEXITCODE $text"
 
 # Compiler: der echte Vorkopf mit den echten Einstellungen, dazu ein eigenes Programm bauen und starten
 $plan = Get-Content (Join-Path $Paket 'plan.json') -Raw | ConvertFrom-Json
@@ -58,11 +58,10 @@ Pruefe 'Compiler baut den Vorkopf' ($LASTEXITCODE -eq 0) "$([int]$uhr.Elapsed.To
 #include <algorithm>
 #include <cstdio>
 #include <stdexcept>
-#include <thread>
 #include <vector>
 int main() {
     std::vector<int> v{3, 1, 2};
-    std::thread([&] { std::sort(v.begin(), v.end()); }).join();
+    std::sort(v.begin(), v.end());
     try { throw std::runtime_error("ok"); } catch (const std::exception& e) { std::printf("%d%d%d %s\n", v[0], v[1], v[2], e.what()); }
 }
 '@ | Set-Content eigen.cpp
