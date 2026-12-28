@@ -118,6 +118,8 @@ if(MKW_RUNTIME_USE_PREBUILT)
     file(CONFIGURE OUTPUT "${MKW_RUNTIME_PREBUILT_STAMP}" CONTENT "${MKW_NP_RUNTIME_FINGERPRINT}\n")
 else()
     mkw_add_runtime_library(mkw_runtime_common OBJECT ${SOURCES})
+    # mod_files.cpp unpacks ZIP files with the zlib that comes with Aurora
+    target_link_libraries(mkw_runtime_common PRIVATE ZLIB::ZLIB)
 endif()
 
 add_library(mkw_game_data OBJECT ${MKW_GAME_DATA_SOURCES})
@@ -208,6 +210,7 @@ endif()
 function(mkw_configure_product target)
     if(TARGET mkw_runtime_common)
         target_sources(${target} PRIVATE $<TARGET_OBJECTS:mkw_runtime_common>)
+        target_link_libraries(${target} PRIVATE ZLIB::ZLIB)
     else()
         # Natives self-register from static constructors, so every archive
         # member must be kept. Listed before mkw_base_shared so single-pass

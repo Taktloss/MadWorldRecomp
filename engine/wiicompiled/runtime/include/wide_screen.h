@@ -25,9 +25,9 @@ inline Factors For(uint32_t width, uint32_t height, float ownAspect) {
 // The game's flat drawings (displays, menus, videos) use 640x360 units, or 853x480 before the first menu. The
 // full-screen effects use 640x448 and have to keep covering everything.
 inline bool IsFlatDrawing(const float* m, bool orthographic) {
-    const auto near = [](float a, float b) { return a > b - 1e-5f && a < b + 1e-5f; };
-    return orthographic && near(m[3], -1) && near(m[7], 1) &&
-           ((near(m[0], 2 / 640.0f) && near(m[5], -2 / 360.0f)) || (near(m[0], 2 / 853.0f) && near(m[5], -2 / 480.0f)));
+    const auto same = [](float a, float b) { return a > b - 1e-5f && a < b + 1e-5f; };
+    return orthographic && same(m[3], -1) && same(m[7], 1) &&
+           ((same(m[0], 2 / 640.0f) && same(m[5], -2 / 360.0f)) || (same(m[0], 2 / 853.0f) && same(m[5], -2 / 480.0f)));
 }
 
 // Where one axis of a flat drawing goes, still in the game's units: position * scale + shift.

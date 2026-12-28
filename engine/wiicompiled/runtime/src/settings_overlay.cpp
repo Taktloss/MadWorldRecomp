@@ -3,6 +3,7 @@
 #include "settings_scale.h"
 #include "present_filter.h"
 #include "setup_menu.h"
+#include "mods.h"
 #include "gx_worker.h"
 #include "audio_backend.h"
 #include "controls.h"
@@ -111,22 +112,7 @@ bool g_audioMuted = RuntimeConfigFile::AudioMuted(false);
 int32_t g_muteHotkey = RuntimeConfigFile::MuteHotkey(SDL_SCANCODE_BACKSLASH);
 bool g_audioMixWorker = RuntimeConfigFile::AudioMixWorkerEnabled(true);
 bool g_attenuateMusicWhenMediaPlays = RuntimeConfigFile::AttenuateMusicWhenMediaPlays(false);
-int g_frameInterpolationMode = [] {
-    switch (RuntimeConfigFile::FrameInterpolationFps(0)) {
-    case 120:
-        return 1;
-    case 180:
-        return 2;
-    case 240:
-        return 3;
-    case 300:
-        return 4;
-    case 360:
-        return 5;
-    default:
-        return 0;
-    }
-}();
+int g_pictureFpsChoice = 0; // position in kPictureFps, read in Initialize
 int g_displayMode = [] {
     const std::string mode = RuntimeConfigFile::DisplayMode("windowed");
     if (mode == "borderless") {
@@ -226,14 +212,30 @@ constexpr std::array<ResolutionItem, 8> kResolutions = {{
     {"3x", 3.0f}, {"4x", 4.0f}, {"6x", 6.0f}, {"8x", 8.0f},
 }};
 
-constexpr std::array<uint32_t, 6> kFrameInterpolationTargetFps{0, 120, 180, 240, 300, 360};
+constexpr std::array<uint32_t, 8> kPictureFps{RuntimeConfigFile::kPictureFpsLikeScreen, 0, 60, 120, 180, 240, 300, 360};
+
+// Pictures per second, 0 for only those the game draws itself.
+uint32_t PictureFps() {
+    const uint32_t fps = kPictureFps[static_cast<size_t>(g_pictureFpsChoice)];
+    if (fps != RuntimeConfigFile::kPictureFpsLikeScreen) return fps;
+    const double screen = aurora_get_display_refresh_rate(); // 0 while unknown
+    return static_cast<uint32_t>(std::clamp(std::round(screen), 60.0, 360.0));
+}
+
+// Again now and then: the window may have moved to another screen.
+void ApplyPictureFps() {
+    const uint32_t fps = PictureFps();
+    if (fps == aurora_get_frame_interpolation_fps()) return;
+    GX_SYNC_INLINE();
+    aurora_set_frame_interpolation_fps(fps);
+}
 
 bool IsHighResolutionScale(float scale) {
     return std::fabs(scale - 6.0f) < 0.001f || std::fabs(scale - 8.0f) < 0.001f;
 }
 
 bool IsHighFrameRateMode() {
-    return kFrameInterpolationTargetFps[static_cast<size_t>(g_frameInterpolationMode)] > 60;
+    return kPictureFps[static_cast<size_t>(g_pictureFpsChoice)] > 60;
 }
 
 void SetResolutionScale(float scale) {
@@ -1248,37 +1250,31 @@ void DrawGraphicsSettings() {
             Tr("Requests the closest native-resolution display mode to the output frame "
             "rate (60 Hz, or the frame interpolation target)."));
     }
-    constexpr std::array<const char*, kFrameInterpolationTargetFps.size()> kFrameInterpolationModes{
-        "Off", "120 FPS", "180 FPS", "240 FPS", "300 FPS", "360 FPS",
+    constexpr std::array<const char*, kPictureFps.size()> kPictureFpsNames{
+        "Like the screen", "Original (30)", "60 FPS", "120 FPS", "180 FPS", "240 FPS", "300 FPS", "360 FPS",
     };
-    const char* currentFrameInterpolationMode =
-        kFrameInterpolationModes[static_cast<size_t>(g_frameInterpolationMode)];
-    bool frameInterpolationModeChanged = false;
-    if (setup_menu::BeginChoice(Tr("Frame interpolation (experimental)"), Tr(currentFrameInterpolationMode))) {
-        for (int mode = 0; mode < static_cast<int>(kFrameInterpolationModes.size()); ++mode) {
-            const bool selected = g_frameInterpolationMode == mode;
-            if (ImGui::Selectable(Tr(kFrameInterpolationModes[static_cast<size_t>(mode)]), selected)) {
-                g_frameInterpolationMode = mode;
-                frameInterpolationModeChanged = true;
+    bool pictureFpsChanged = false;
+    if (setup_menu::BeginChoice(Tr("Pictures per second"), Tr(kPictureFpsNames[static_cast<size_t>(g_pictureFpsChoice)]))) {
+        for (int choice = 0; choice < static_cast<int>(kPictureFpsNames.size()); ++choice) {
+            const bool selected = g_pictureFpsChoice == choice;
+            if (ImGui::Selectable(Tr(kPictureFpsNames[static_cast<size_t>(choice)]), selected)) {
+                g_pictureFpsChoice = choice;
+                pictureFpsChanged = true;
             }
-            if (selected) {
-                ImGui::SetItemDefaultFocus();
-            }
+            if (selected) ImGui::SetItemDefaultFocus();
         }
         ImGui::EndCombo();
     }
-    if (frameInterpolationModeChanged) {
-        GX_SYNC_INLINE();
-        const uint32_t targetFps = kFrameInterpolationTargetFps[static_cast<size_t>(g_frameInterpolationMode)];
-        aurora_set_frame_interpolation_fps(targetFps);
-        RuntimeConfigFile::SetFrameInterpolationFps(targetFps);
+    if (pictureFpsChanged) {
+        ApplyPictureFps();
+        RuntimeConfigFile::SetPictureFps(kPictureFps[static_cast<size_t>(g_pictureFpsChoice)]);
         LimitResolutionForFrameRate();
         if (aurora_get_display_mode() == AURORA_DISPLAY_MODE_EXCLUSIVE) {
             // Re-apply exclusive mode so the display refresh tracks the new target.
             aurora_set_display_mode(AURORA_DISPLAY_MODE_EXCLUSIVE);
         }
     }
-    ImGui::TextDisabled(Tr("Frame interpolation is experimental, you might find visual artifacts"));
+    ImGui::TextDisabled(Tr("The game always calculates 30 pictures per second. The pictures in between are added, the speed stays the same."));
 #if defined(__APPLE__)
     const bool metalFxSupported = aurora_is_metalfx_spatial_supported();
     ImGui::BeginDisabled(!metalFxSupported);
@@ -1723,7 +1719,8 @@ void DrawRendererSection(double refreshRate, bool vsync) {
 void DrawFpsOverlay(float menuHeight) {
     AuroraPresentTiming presentTiming{};
     aurora_get_present_timing(&presentTiming);
-    const uint32_t targetFps = kFrameInterpolationTargetFps[static_cast<size_t>(g_frameInterpolationMode)];
+    if (g_presentedFrame % 64 == 0) ApplyPictureFps();
+    const uint32_t targetFps = PictureFps();
     const double refreshRate = aurora_get_display_refresh_rate();
     const bool interpolationInactive = targetFps > 60 && !aurora_display_shows_interpolation();
     static PacingWarning warning;
@@ -2056,11 +2053,58 @@ void DrawDebugSettings() {
     }
 }
 
-constexpr std::array<setup_menu::Page, 4> kSetupPages{{
+void DrawModSettings() {
+    setup_menu::Section(Tr("Mods and texture packs"));
+    const auto& mods = Mods::List();
+    // Changing the list ends the loop, the next picture shows the new one.
+    for (size_t i = 0; i < mods.size(); ++i) {
+        const ModFiles::Mod& mod = mods[i];
+        ImGui::PushID(mod.id.c_str());
+        const std::string name = mod.version.empty() ? mod.title : mod.title + "  " + mod.version;
+        bool on = mod.enabled, changed = false;
+        ImGui::BeginDisabled(!mod.problem.empty());
+        if (setup_menu::Toggle(name.c_str(), &on)) {
+            GX_SYNC_INLINE();
+            Mods::SetEnabled(i, on);
+        }
+        ImGui::EndDisabled();
+        if (!mod.problem.empty()) {
+            ImGui::TextDisabled("%s", Tr(mod.problem.c_str()));
+        } else {
+            if (!mod.description.empty()) ImGui::TextDisabled("%s", mod.description.c_str());
+            if (!mod.author.empty()) ImGui::TextDisabled(Tr("By %s"), mod.author.c_str());
+            ImGui::TextDisabled("%s", Mods::FilesNeedRestart(i) ? Tr("Works after the next start of the game.")
+                                      : mod.files ? Tr("Replaces files of the game. Works from the start of the game on.")
+                                                  : Tr("New textures. Works at once."));
+            if (const auto conflict = ModFiles::FindConflict(mods, i)) {
+                ImGui::TextDisabled(Tr("%zu things also come from %s, which is further up and wins."), conflict->count, mods[conflict->with].title.c_str());
+            }
+        }
+        if (i > 0 && setup_menu::Button(Tr("Order"), Tr("Move up"))) {
+            GX_SYNC_INLINE();
+            Mods::MoveUp(i);
+            changed = true;
+        }
+        ImGui::PopID();
+        if (changed) return;
+    }
+    if (mods.empty()) ImGui::TextDisabled("%s", Tr("There is no mod yet."));
+    if (setup_menu::Button(Tr("Changed something in the folder?"), Tr("Load again"))) {
+        GX_SYNC_INLINE();
+        Mods::Reload();
+        return;
+    }
+    static const std::string folder = RuntimeConfigFile::PathToUtf8(Mods::Root());
+    ImGui::TextDisabled("%s", Tr("Each mod is a folder or a ZIP file in the mods folder:"));
+    ImGui::TextDisabled("%s", folder.c_str());
+}
+
+constexpr std::array<setup_menu::Page, 5> kSetupPages{{
     {"GRAPHICS", [] { DrawLanguageSetting(); setup_menu::Section(Tr("Picture")); DrawResolutionSetting(); DrawPictureSettings(); DrawGraphicsSettings(); }},
     // The rebind prompt belongs to the page that opens it, so the page stays behind it.
     {"SOUND", [] { DrawAudioSettings(); DrawRebindPrompt(); }},
     {"CONTROLS", DrawControlSettings},
+    {"MODS", DrawModSettings},
     {"DEBUG", DrawDebugSettings},
 }};
 
@@ -2238,6 +2282,7 @@ void RequestSetupPage(int page) noexcept { g_requestedSetupPage = page; }
 void InitializeRuntimeSettings() noexcept {
     setup_menu::LoadFonts();
     ApplyMenuLanguage();
+    Mods::ApplyTextures();
     PAD_HLE_SetRumbleEnabled(g_rumbleEnabled);
     InputBindings::Reload();
     controller_mapping_wizard::LoadPersistedMappings();
@@ -2252,9 +2297,10 @@ void InitializeRuntimeSettings() noexcept {
 #if defined(__APPLE__)
     aurora_set_metalfx_spatial(g_metalFxSpatialUpscaling);
 #endif
-    const uint32_t targetFps = kFrameInterpolationTargetFps[static_cast<size_t>(g_frameInterpolationMode)];
+    const auto fps = std::find(kPictureFps.begin(), kPictureFps.end(), RuntimeConfigFile::PictureFps());
+    g_pictureFpsChoice = fps == kPictureFps.end() ? 0 : static_cast<int>(fps - kPictureFps.begin());
     LimitResolutionForFrameRate();
-    aurora_set_frame_interpolation_fps(targetFps);
+    ApplyPictureFps();
     aurora_set_display_mode(static_cast<AuroraDisplayMode>(g_displayMode));
     g_displayMode = static_cast<int>(aurora_get_display_mode());
     ApplyPictureFilter();

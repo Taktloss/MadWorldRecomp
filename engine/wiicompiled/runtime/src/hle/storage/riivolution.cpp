@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "hle/storage/riivolution.h"
+#include "mods.h"
 #include "guest_abi/guest_region.h"
 
 #include "hle/riivolution_contract.h"
@@ -145,6 +146,10 @@ std::vector<RuntimeRiivolution::Overlay> RiivoDiscoverRoots() {
 
     for (const auto& root : RecompMod::DvdOverlayRoots()) {
         RiivoAddRoot(overlays, root, "recomp mod manifest");
+    }
+
+    for (const auto& root : Mods::FileRoots()) {
+        RiivoAddRoot(overlays, root, "mods folder");
     }
 
     return overlays;

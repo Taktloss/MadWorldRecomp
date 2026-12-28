@@ -35,4 +35,5 @@ Aus dem Quelltext gelesen. Welche davon MadWorld aufruft, zeigt erst der Start.
 | `os/os_cache.cpp` | Cache-Befehle; auf dem PC nicht nötig | keine |
 | `wiimote/virtual_remote.cpp` | Volle Kameradaten (Bericht `3E`/`3F`), Zeiger steht fest in der Bildmitte | keine |
 | `storage/nand_isfs.cpp`, `/dev/es` Befehl 27 (`ES_DiGetTicketView`) | antwortet mit einem Fehler; das Spiel setzt dann keine Spielzeitgrenze (`80304B70`) | `unsupported /dev/es cmd=27` |
+| `music_attenuation.cpp`, nur Windows ohne C++/WinRT | andere Musikprogramme werden nicht erkannt, der Schalter "leiser bei anderer Musik" wirkt dort nicht | `[audio] watching other players (stubbed)` |
 | Adressen ohne Gegenstück in MadWorld | Variablen, die nur Mario Kart Wii hat | `[region] MadWorld has no known counterpart …` (je Adresse einmal) |

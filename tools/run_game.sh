@@ -5,6 +5,7 @@
 #   Eigener Ordner work/test mit frischem Speicherstand (Kopie von work/run/nand_grund); der Spielstand in work/run/nand
 #   bleibt unberuehrt. Ausgabe in work/test/lauf.log, Prozessnummer in work/test/pid
 #   BREITE=1720 HOEHE=720: andere Bildschirmgroesse (das Fenster selbst stellt [video] window_width/window_height ein)
+#   BILDSCHIRM=240: Bildschirm mit so viel Hertz, sonst 60
 #   TESTORDNER=work/test_NAME: mehrere Laeufe nebeneinander, Bilder und Protokoll liegen dann alle in diesem Ordner
 #   SPIELSTAND=ORDNER: anderer Speicherstand als Vorlage (Ordner in work/run)
 #   VORSPULEN=SEK: bis zu dieser Spielsekunde schneller (TEMPO, sonst 4), Bilder und Tastenplan zaehlen weiter in Spielsekunden
@@ -60,6 +61,7 @@ if [ "${1:-}" = foto ]; then
     cc -O2 -Wall -Wextra -shared -fPIC -o "$RAFFER" tools/zeitraffer.c -ldl || exit 1
     HERTZ=(-r 480)  # sonst haelt der 60-Hz-Bildschirm das Spiel bei doppeltem Tempo fest
   fi
+  [ -z "${BILDSCHIRM:-}" ] || HERTZ=(-r "$BILDSCHIRM")
   rm -f "$ZIEL"/bild_*.png
   exec > "$HEIM/lauf.log" 2>&1
   timeout -k 5 $(( $(printf '%s\n' "$@" | sort -n | tail -1) + 20 )) \

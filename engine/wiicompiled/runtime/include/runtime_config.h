@@ -49,11 +49,12 @@ struct RuntimeUserConfig {
     std::optional<bool> originalCutscenes;
     std::optional<std::string> graphicsApi;
     std::optional<std::string> displayMode;
-    std::optional<uint32_t> frameInterpolationFps;
+    std::optional<uint32_t> pictureFps;
     std::optional<bool> metalFxSpatialUpscaling;
     std::optional<bool> skipUnreadyPipelines;
     std::optional<bool> precompileShaders;
     std::optional<bool> startMenu;
+    std::vector<std::string> disabledMods, modOrder;
     std::optional<bool> skipStrapScreen;
     std::optional<std::string> menuLanguage; // [menu] language: auto, en, de, fr, it, es
     std::optional<std::string> gameLanguage; // [menu] game_language: auto (like the menu), en, fr, it, es
@@ -193,8 +194,10 @@ inline bool IsSupportedDisplayMode(std::string_view value) {
     return std::find(values.begin(), values.end(), value) != values.end();
 }
 
-inline bool IsSupportedFrameInterpolationFps(uint32_t value) {
-    return value == 0 || value == 120 || value == 180 || value == 240 || value == 300 || value == 360;
+inline constexpr uint32_t kPictureFpsLikeScreen = 1;
+
+inline bool IsSupportedPictureFps(uint32_t value) {
+    return value == 0 || value == kPictureFpsLikeScreen || value == 60 || value == 120 || value == 180 || value == 240 || value == 300 || value == 360;
 }
 
 inline std::optional<std::filesystem::path> ExecutableDirectory() {
@@ -312,7 +315,7 @@ inline void EnsureConfigFile() {
               "displays_to_edge = 100\n"
               "original_cutscenes = false\n"
               "resolution_multiplier = 1.0\n"
-              "frame_interpolation_fps = 0\n"
+              "picture_fps = 1\n"
               "display_mode = \"windowed\"\n"
               "graphics_api = \"auto\"\n"
               "skip_unready_pipelines = true\n"
@@ -513,15 +516,24 @@ inline RuntimeUserConfig ParseConfigDocument(const toml::value& document) {
         value && IsSupportedDisplayMode(*value)) {
         config.displayMode = *value;
     }
-    if (auto value = FindConfigUint(document, "video", "frame_interpolation_fps");
-        value && IsSupportedFrameInterpolationFps(*value)) {
-        config.frameInterpolationFps = *value;
+    if (auto value = FindConfigUint(document, "video", "picture_fps");
+        value && IsSupportedPictureFps(*value)) {
+        config.pictureFps = *value;
     }
     config.metalFxSpatialUpscaling =
         FindConfigValue<bool>(document, "video", "metalfx_spatial_upscaling");
     config.skipUnreadyPipelines = FindConfigValue<bool>(document, "video", "skip_unready_pipelines");
     config.precompileShaders = FindConfigValue<bool>(document, "video", "precompile_shaders");
     config.startMenu = FindConfigValue<bool>(document, "video", "start_menu");
+    // One line of text, "/" between the names because no folder name can hold it.
+    const auto names = [&](const char* key, std::vector<std::string>& to) {
+        std::istringstream list(FindConfigValue<std::string>(document, "mods", key).value_or(""));
+        for (std::string name; std::getline(list, name, '/');) {
+            if (!name.empty()) to.push_back(name);
+        }
+    };
+    names("off", config.disabledMods);
+    names("order", config.modOrder);
     config.skipStrapScreen = FindConfigValue<bool>(document, "video", "skip_strap_screen");
     config.menuLanguage = FindConfigValue<std::string>(document, "menu", "language");
     config.gameLanguage = FindConfigValue<std::string>(document, "menu", "game_language");
@@ -775,12 +787,31 @@ inline bool SetWindowPosition(int32_t x, int32_t y) {
     return wroteX && wroteY;
 }
 
-inline bool SetFrameInterpolationFps(uint32_t value) {
-    if (!IsSupportedFrameInterpolationFps(value)) {
+inline const std::vector<std::string>& DisabledMods() { return Get().disabledMods; }
+inline const std::vector<std::string>& ModOrder() { return Get().modOrder; } // the first one wins
+
+inline bool WriteNames(const char* key, const std::vector<std::string>& names) {
+    std::string text;
+    for (const std::string& name : names) text += (text.empty() ? "" : "/") + name;
+    return WriteSetting("mods", key, FormatString(text));
+}
+
+inline bool SetDisabledMods(const std::vector<std::string>& names) {
+    Mutable().disabledMods = names;
+    return WriteNames("off", names);
+}
+
+inline bool SetModOrder(const std::vector<std::string>& names) {
+    Mutable().modOrder = names;
+    return WriteNames("order", names);
+}
+
+inline bool SetPictureFps(uint32_t value) {
+    if (!IsSupportedPictureFps(value)) {
         return false;
     }
-    Mutable().frameInterpolationFps = value;
-    return WriteSetting("video", "frame_interpolation_fps", std::to_string(value));
+    Mutable().pictureFps = value;
+    return WriteSetting("video", "picture_fps", std::to_string(value));
 }
 
 inline bool SetMetalFxSpatialUpscaling(bool value) {
@@ -1258,9 +1289,9 @@ inline bool SetWiiRumbleEnabled(bool value) {
     return WriteSetting("controller", "wii_rumble", value ? "true" : "false");
 }
 
-// Target frame rate for frame interpolation, or 0 to disable it.
-inline uint32_t FrameInterpolationFps(uint32_t fallback = 0) {
-    return Get().frameInterpolationFps.value_or(fallback);
+// Pictures per second: 1 like the screen, 0 only the 30 the game draws itself.
+inline uint32_t PictureFps(uint32_t fallback = kPictureFpsLikeScreen) {
+    return Get().pictureFps.value_or(fallback);
 }
 
 // Whether to skip draws whose graphics pipeline has not finished compiling yet.
@@ -1410,8 +1441,8 @@ inline void LogLoadedConfig() {
             if (config.graphicsApi) {
                 std::cout << " graphics_api=" << *config.graphicsApi;
             }
-            if (config.frameInterpolationFps) {
-                std::cout << " frame_interpolation_fps=" << *config.frameInterpolationFps;
+            if (config.pictureFps) {
+                std::cout << " picture_fps=" << *config.pictureFps;
             }
             if (config.skipUnreadyPipelines) {
                 std::cout << " skip_unready_pipelines=" << (*config.skipUnreadyPipelines ? "true" : "false");
