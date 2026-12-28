@@ -84,7 +84,7 @@
   Seite in fünf Sprachen und in 21:9 angesehen. Offen: andere Bosse mit "erster Treffer", Motorrad, Bonusrunden, Cheats im Windows-Programm
 - Fehler aus dem Prüfbericht behoben (28.12.2026): ZIP mit alten DOS-Namen (Windows startete nicht) und Ordner namens `mod.json` (Linux startete nicht), beides mit `test_mod_files.py` und
   im Spiel unter Linux und Wine geprüft. Ohne eigenen Nachtest: `dvd_root="…"` ohne Leerzeichen im Startfenster, "MadWorld" statt "Mario Kart Wii" in Fehlermeldungen, Hinweis auf aktive Datei-Mods dort.
-  Alles noch nicht in den Paketen 0.1.2
+  In den Paketen ab 0.1.3
 - Windows (`tools/build_windows.sh`, unter Linux gebaut): gesamter Spielcode übersetzt, Programm gebunden. Geprüft unter Wine: Logos, Shader-Bildschirm, Levelsprung nach Asian Town,
   Kampfbeginn mit Anzeige, 60 FPS, kein Absturz in 75 s. **Offen: echtes Windows**, Ton, Gamepad und Direct3D 12 dort
 - Zwischenbilder (`patches/aurora/0007`, `vi.cpp`, Grafik → "Bilder pro Sekunde", Standard wie der Bildschirm). Geprüft in Asian Town: 60 FPS bei weiter 300 Spielbildern in 10 s,
@@ -97,6 +97,9 @@
   AppImage mit Schlüsseldatei neben dem Programm, fertig nach 705 s (4 Kerne, daneben lief ein Bau), danach Kampf in Asian Town; Windows-ZIP unter Wine mit Schlüsseldatei neben der Disc,
   fertig nach 340 s, danach das Menü. Offen: echtes Windows, Steam Deck, andere Linux-Systeme, Auswahl der Datei von Hand im Fenster
 - Pakete 0.1.2, geprüft am 28.12.2026: `pruefen.py` auf den fertigen Dateien, erster Start des AppImage im üblichen Ordner und des Windows-ZIP unter Wine mit gemerktem Ordner (`WAHL=1 tools/paket/test_windows.sh`), beide bis ins Spielmenü
+- Pakete 0.1.3, geprüft am 28.12.2026: `pruefen.py` ohne Fund. Linux: 0.1.2 eingerichtet, dann das AppImage 0.1.3 gestartet: baut einmal neu (144 s), Spielstand danach unverändert, Startmenü und Seite Spieldateien
+  (2028 Dateien da). Windows-ZIP unter Wine: erster Start 247 s, danach das Startmenü. Beide Tests mit entpacktem Disc-Ordner. Nicht im Paket nachgespielt: Kampf, Cheats
+- Vor dem Öffentlichmachen geprüft (28.12.2026): alle Dateistände im Verlauf und die Ausgaben 0.1.0 und 0.1.1 ohne Wii-Schlüssel, keine private Adresse, keine Pfade dieses Rechners
 - Ordnerwahl beim ersten Start (28.12.2026), geprüft unter Linux mit dem ausgetauschten Startfenster im Paket 0.1.1: volle Einrichtung in einen anderen Ordner, Neustart von dort, verschobener Ordner wird wiederverwendet und das Spiel öffnet sein Menü, fehlender Ordner wartet und macht beim Auftauchen weiter, kein Schreibrecht, zu wenig Platz, noexec, `MADWORLD_ORDNER` ohne Frage. Seiten in fünf Sprachen angesehen, nicht jede Seite in jeder Sprache
 - Offen: echte SD-Karte; steht `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS` in der Umgebung, bricht Aurora beim Fensteröffnen ab (`window.cpp:705`), nur im Test aufgefallen
 - Zwischenbilder bei 240 Hz (Testbildschirm, Asian Town, 720p): 234 bis 237 FPS ohne Nebenlast, weiter 300 Spielbilder in 10 s, Mitte 33,3 ms, 99 % unter 44 ms, einzelne bis 81 ms beim Laden.
