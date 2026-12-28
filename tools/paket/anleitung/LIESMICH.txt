@@ -1,27 +1,32 @@
 MadWorld für den PC
 ===================
 
-Du brauchst deine eigene Disc von "MadWorld" (Wii, Europa), entpackt als Ordner. In diesem Paket ist nichts aus dem Spiel enthalten.
-Entpacken geht mit dem Emulator Dolphin: Rechtsklick auf das Spiel, Eigenschaften, Dateisystem, Rechtsklick auf die Disc, ganze Disc entpacken.
-NKit-Dateien gehen auch ohne Entpacken.
+Du brauchst deine eigene Disc von "MadWorld" (Wii, Europa) als Datei oder entpackten Ordner:
+RVZ, WIA, NKit oder ein Ordner mit sys und files. In diesem Paket ist nichts aus dem Spiel enthalten.
+
+Verschlüsselte Discs (ISO, WBFS, CISO, GCZ, NFS)
+  Dieses Paket enthält keine Wii-Schlüssel. Zwei einfache Wege mit dem Emulator Dolphin:
+  - Rechtsklick auf das Spiel, "Datei konvertieren", Format RVZ.
+  - Rechtsklick auf das Spiel, Eigenschaften, Dateisystem, die ganze Disc entpacken. Dann den Ordner auswählen.
+  Oder lege die Schlüsseldatei deiner eigenen Wii (keys.bin oder common-key.bin) neben die Disc-Datei oder neben das Programm.
 
 Windows
   1. Das ZIP ganz entpacken.
   2. MadWorld.exe starten. Warnt Windows vor einem unbekannten Programm: "Weitere Informationen", dann "Trotzdem ausführen".
-  3. Den entpackten Ordner auswählen oder ins Fenster ziehen.
+  3. Die Disc-Datei oder den Ordner auswählen oder ins Fenster ziehen.
   Fehlt die Visual-C++-Laufzeit von Microsoft, sagt das Programm Bescheid und öffnet die Seite dazu.
 
 Linux
   1. MadWorld-x86_64.AppImage ausführbar machen (Rechtsklick, Eigenschaften, Berechtigungen) und starten.
-  2. Den entpackten Ordner auswählen oder ins Fenster ziehen.
+  2. Die Disc-Datei oder den Ordner auswählen oder ins Fenster ziehen.
 
 Steam Deck
-  1. In den Desktop-Modus wechseln. Das AppImage und den entpackten Ordner auf das Deck kopieren.
+  1. In den Desktop-Modus wechseln. Das AppImage und die Disc-Datei auf das Deck kopieren.
   2. Das AppImage ausführbar machen. In Steam: Spiele, "Steam-fremdes Spiel hinzufügen", das AppImage auswählen.
   3. Zurück in den Spielemodus und starten. Das Auswahlfenster geht mit Steuerkreuz, A und B.
 
 Beim ersten Start wird das Spiel aus deiner Disc gebaut. Das dauert je nach Rechner etwa eine bis zehn Minuten und braucht 6 GB Platz.
-Danach startet es sofort. Der entpackte Ordner wird dann nicht mehr gebraucht. Nach einem Update wird einmal neu gebaut, der Spielstand bleibt.
+Danach startet es sofort. Die Disc-Datei wird dann nicht mehr gebraucht. Nach einem Update wird einmal neu gebaut, der Spielstand bleibt.
 
 Voraussetzungen
   64-Bit-Prozessor mit AVX2 (Intel ab 2013, AMD ab 2015), Grafikkarte mit Vulkan oder Direct3D 12, 8 GB Speicher empfohlen.

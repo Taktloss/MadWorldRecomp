@@ -1,10 +1,30 @@
 #!/usr/bin/env python3
 """Sammelt die Lizenztexte aller Teile eines Pakets. Aufruf: lizenzen.py <linux|windows> <Paketordner> [<Ordner mit Systemlizenzen>]"""
-import shutil, sys
+import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 NUGET = Path.home() / ".nuget/packages"
 RUNTIME = Path("engine/wiicompiled/runtime")
+
+
+def crates():
+    """Alle Rust-Bibliotheken in nodtool mit ihren Lizenztexten"""
+    target = "x86_64-unknown-linux-gnu"
+    data = json.loads(subprocess.run(["cargo", "metadata", "--offline", "--format-version", "1", "--filter-platform", target, "--manifest-path", "ref/nod/Cargo.toml"],
+                                     check=True, capture_output=True, text=True).stdout)
+    packages = {p["id"]: p for p in data["packages"]}
+    nodes = {n["id"]: n for n in data["resolve"]["nodes"]}
+    todo, seen = [i for i, p in packages.items() if p["name"] == "nodtool"], set()
+    while todo:
+        node = todo.pop()
+        if node in seen: continue
+        seen.add(node)
+        todo += [d["pkg"] for d in nodes[node]["deps"] if any(k["kind"] is None for k in d["dep_kinds"])]
+    for package in sorted((packages[i] for i in seen), key=lambda p: p["name"]):
+        folder = Path(package["manifest_path"]).parent
+        texts = sorted(f for f in folder.iterdir() if re.match(r"(licen[sc]e|copying|notice)", f.name, re.I) and f.is_file())
+        if package["name"] in ("nod", "nodtool"): texts = sorted(Path("ref/nod").glob("LICENSE*"))
+        yield f"{package['name']} {package['version']}", package.get("license") or "?", texts
 
 
 def main(system, package, extra=None):
@@ -33,6 +53,10 @@ def main(system, package, extra=None):
         if system == "linux" or source.name != "appimage.txt": shutil.copy(source, target / source.name)
     if extra:
         for source in Path(extra).iterdir(): shutil.copy(source, target / (source.name if source.suffix == ".txt" else source.name + ".txt"))
+    with open(target / "nodtool.txt", "w", encoding="utf-8") as out:
+        for name, kind, files in crates():
+            if not files and "MIT" not in kind and "Apache" not in kind: raise SystemExit(f"{name}: Lizenztext fehlt ({kind})")
+            out.write(f"{'=' * 80}\n{name} ({kind})\n{'=' * 80}\n" + "\n".join(f.read_text(encoding="utf-8", errors="replace") for f in files) + "\n")
     print(len(list(target.iterdir())), "Lizenzdateien")
 
 

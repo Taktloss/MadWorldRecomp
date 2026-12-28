@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path[:0] = [str(ROOT / "tools/paket")]
-import pruefen
+import pruefen, schluessel
 
 
 class Pruefung(unittest.TestCase):
@@ -43,7 +43,11 @@ class Pruefung(unittest.TestCase):
     def test_erzeugte_datei(self): self.assertIn("vom Übersetzer erzeugt", self.finds(b"erzeugt"))
     def test_funktionsname(self): self.assertIn("übersetzter Funktionen", self.finds(b"\0func_80123456\0"))
     def test_name(self): self.assertIn("verbotener Name", self.finds(b"abc", "modul.rso"))
-    def test_nodtool(self): self.assertIn("nodtool", self.finds(b"abc", "nodtool.exe"))
+    def test_wii_schluessel(self):
+        if not schluessel.QUELLE.exists(): self.skipTest("ref/nod fehlt")
+        for key in schluessel.keys():
+            for data in (b"ab" + key + b"c", key.hex().encode(), ", ".join(f"0x{v:02X}" for v in key).encode()): self.assertIn("Wii-Schlüssel", self.finds(data))
+        self.assertNotIn("Wii-Schlüssel", self.finds(schluessel.PLATZ + bytes(100)))
     def test_schluessel(self): self.assertIn("Schlüssel", self.finds(b"-----BEGIN RSA " + b"PRIVATE KEY-----\n" + b"QUJD" * 40))
     def test_privater_pfad(self):
         for form in ("utf-8", "utf-16le"): self.assertIn("privater Pfad", self.finds(b"xy" + f"{Path.home()}/a.cpp".encode(form)))

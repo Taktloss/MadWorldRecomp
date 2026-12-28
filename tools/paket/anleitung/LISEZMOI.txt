@@ -1,27 +1,32 @@
 MadWorld pour PC
 ================
 
-Il te faut ton propre disque de « MadWorld » (Wii, Europe), extrait dans un dossier. Ce paquet ne contient rien du jeu.
-L'émulateur Dolphin peut l'extraire : clic droit sur le jeu, Propriétés, Système de fichiers, clic droit sur le disque, extraire tout le disque.
-Les fichiers NKit fonctionnent sans extraction.
+Il te faut ton propre disque de « MadWorld » (Wii, Europe) sous forme de fichier ou de dossier extrait :
+RVZ, WIA, NKit ou un dossier avec sys et files. Ce paquet ne contient rien du jeu.
+
+Disques chiffrés (ISO, WBFS, CISO, GCZ, NFS)
+  Ce paquet ne contient pas de clés Wii. Deux solutions simples avec l'émulateur Dolphin :
+  - Clic droit sur le jeu, convertir le fichier, format RVZ.
+  - Clic droit sur le jeu, Propriétés, système de fichiers, extraire le disque entier. Choisis ensuite le dossier.
+  Ou place le fichier de clés de ta propre Wii (keys.bin ou common-key.bin) à côté du fichier du disque ou du programme.
 
 Windows
   1. Extrais tout le ZIP.
   2. Lance MadWorld.exe. Si Windows signale un programme inconnu : « Informations complémentaires », puis « Exécuter quand même ».
-  3. Choisis le dossier extrait ou dépose-le sur la fenêtre.
+  3. Choisis le fichier du disque ou le dossier, ou dépose-le sur la fenêtre.
   Si le runtime Microsoft Visual C++ est absent, le programme le signale et ouvre la page correspondante.
 
 Linux
   1. Rends MadWorld-x86_64.AppImage exécutable (clic droit, Propriétés, Permissions) et lance-le.
-  2. Choisis le dossier extrait ou dépose-le sur la fenêtre.
+  2. Choisis le fichier du disque ou le dossier, ou dépose-le sur la fenêtre.
 
 Steam Deck
-  1. Passe en mode bureau. Copie l'AppImage et le dossier extrait sur le Deck.
+  1. Passe en mode bureau. Copie l'AppImage et le fichier du disque sur le Deck.
   2. Rends l'AppImage exécutable. Dans Steam : Jeux, « Ajouter un jeu non Steam », choisis l'AppImage.
   3. Reviens en mode jeu et lance-le. La fenêtre de choix s'utilise avec la croix directionnelle, A et B.
 
 Au premier lancement, le jeu est construit à partir de ton disque. Cela prend environ une à dix minutes selon l'ordinateur et demande 6 Go d'espace disque.
-Ensuite il démarre tout de suite et le dossier extrait n'est plus nécessaire. Après une mise à jour, il est reconstruit une fois, la sauvegarde reste.
+Ensuite il démarre tout de suite et le fichier du disque n'est plus nécessaire. Après une mise à jour, il est reconstruit une fois, la sauvegarde reste.
 
 Configuration requise
   Processeur 64 bits avec AVX2 (Intel dès 2013, AMD dès 2015), carte graphique avec Vulkan ou Direct3D 12, 8 Go de mémoire conseillés.

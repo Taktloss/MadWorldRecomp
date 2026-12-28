@@ -119,7 +119,8 @@ public static class Programm
         {
             if (disc is null) throw new Meldung("Es fehlt die Disc.");
             Say(1, "Disc lesen und prüfen");
-            Disc.Read(disc, At("work", "disc"), Path.Combine(paket, "werkzeug", "nodtool" + Exe), Path.Combine(paket, "quellen", "projects", "rzzp8p", "dateien.sha1"), anyway);
+            Disc.Read(disc, At("work", "disc"), Path.Combine(paket, "werkzeug", "nodtool" + Exe), Path.Combine(paket, "quellen", "projects", "rzzp8p", "dateien.sha1"), anyway,
+                ziel, paket, Path.GetDirectoryName(Environment.GetEnvironmentVariable("APPIMAGE")) ?? ziel); // Orte fuer die Schluesseldatei, dazu der Ordner der Disc
         }
 
         if (onlyDisc) return;

@@ -66,11 +66,11 @@
   also gleiches Tempo. Neun Kampfbilder angesehen, ohne Bildfehler. Auroras Tests 22 von 22. Offen: 120 Hz und mehr am echten Bildschirm, VRR, übrige Level, Motorrad
 - Mods (`mod_files.cpp` Ordner und ZIP, `mods.cpp` Anbindung, Menüseite MODS). Geprüft im Spiel: Texturmod als ZIP (248 rote Texturen), Dateimod (Logo-Video getauscht), beschädigtes ZIP
   gemeldet, Überschneidung angezeigt. Als Test mit bösartigen ZIPs: `tools/tests/test_mod_files.py`. Offen: Umschalten und Reihenfolge von Hand im laufenden Spiel, echte Riivolution-Pakete
-- Einrichtung (`tools/paket/einrichtung`): 23 von 23 Fällen des Disc-Lesers richtig (alle Formate, beschädigt, falsche Disc). Die Pakete enthalten den Leser für verschlüsselte
-  Dateien nicht, dort geht der entpackte Ordner oder NKit
+- Einrichtung (`tools/paket/einrichtung`): 34 von 34 Fällen in `test_disc.py` richtig (alle Formate, beschädigt, falsche Disc, mit und ohne Schlüsseldatei). Die Pakete enthalten keine Wii-Schlüssel:
+  RVZ, WIA, NKit und entpackte Ordner gehen so, ISO, WBFS, CISO und GCZ mit `keys.bin` oder `common-key.bin` neben der Disc oder dem Programm. Offen: NFS, NKit von MadWorld, eine echte `keys.bin`
 - Pakete, geprüft am 28.12.2026: AppImage (105 MB) und Windows-ZIP (115 MB), je mit `pruefen.py` ohne Fund (1065 und 1403 Dateien). Erster Start aus der entpackten Disc:
-  AppImage nach 436 s fertig (4 Kerne, Nebenlast), danach Menü und Kampf in Asian Town; Windows-ZIP unter Wine nach 186 s fertig, danach das Menü. Verschlüsselte Disc-Dateien werden mit
-  Anleitung abgelehnt. Offen: echtes Windows, Steam Deck, andere Linux-Systeme, Auswahl des Ordners von Hand im Fenster
+  AppImage nach 436 s fertig (4 Kerne, Nebenlast), danach Menü und Kampf in Asian Town; Windows-ZIP unter Wine nach 186 s fertig, danach das Menü. Ohne Schlüsseldatei werden
+  verschlüsselte Disc-Dateien mit Anleitung abgelehnt. Offen: echtes Windows, Steam Deck, andere Linux-Systeme, Auswahl des Ordners von Hand im Fenster
 - Zwischenbilder bei 240 Hz (Testbildschirm, Asian Town, 720p): 234 bis 237 FPS ohne Nebenlast, weiter 300 Spielbilder in 10 s, Mitte 33,3 ms, 99 % unter 44 ms, einzelne bis 81 ms beim Laden.
   Sechs gleiche Augenblicke mit und ohne Zwischenbilder verglichen, keine Bildfehler
 - Offen gegenüber der Vorgabe: macOS, Menüseite "Spieldateien", HD-Paket mit getrennter Behandlung von Schrift und Anzeige

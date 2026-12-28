@@ -45,10 +45,11 @@ Not an emulator: the code of the Wii game is translated into a real PC program.
 
 ## Get started
 
-1. **Extract your disc** to a folder with the [Dolphin emulator](https://dolphin-emu.org): right click the game, Properties, Filesystem, right click the disc, Extract Entire Disc.
-   Normal disc files (ISO, WBFS, RVZ) are encrypted, and the download contains no Wii keys. NKit files work without extracting.
+1. **Get your disc file ready.** RVZ, WIA, NKit and extracted folders work directly. ISO, WBFS, CISO, GCZ and NFS files are encrypted, and the download contains no Wii keys. For those:
+   - convert the file to RVZ with the [Dolphin emulator](https://dolphin-emu.org) (right click the game, Convert File), **or**
+   - put the key file of your own Wii (`keys.bin` or `common-key.bin`) next to the disc file or next to the program.
 2. **Download** the [latest release](https://github.com/Taktloss/MadWorldRecomp/releases/latest). Windows: extract the whole ZIP and start `MadWorld.exe`. Linux: make the AppImage executable and start it.
-3. **Choose the folder** or drop it onto the window. The game is then built on your computer, without internet. This takes about one to ten minutes and 6 GB of space. After that it starts right away.
+3. **Choose the disc file or folder**, or drop it onto the window. The game is then built on your computer, without internet. This takes about one to ten minutes and 6 GB of space. After that it starts right away.
 
 More in the [player guide](tools/paket/anleitung/README.txt), also in German, French, Italian and Spanish.
 

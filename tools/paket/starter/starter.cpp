@@ -456,7 +456,7 @@ void Window::Choose(ImVec2 min, ImVec2 max) {
     const float in = m_unit * 3, size = m_unit * 3.4f, row = m_unit * 5.4f;
     float y = min.y + in;
     if (m_browser.folder.empty())
-        y += Write({min.x + in, y}, size, kInk, T("Wo liegt der entpackte Ordner deiner Disc von MadWorld (Europa)? Entpacken geht mit dem Emulator Dolphin: Rechtsklick auf das Spiel, Eigenschaften, Dateisystem, ganze Disc entpacken. NKit-Dateien gehen direkt."), max.x - min.x - in * 2);
+        y += Write({min.x + in, y}, size, kInk, T("Wo liegt deine Disc von MadWorld (Europa)? Erlaubt sind RVZ, WIA, NKit und entpackte Ordner, mit eigener Schlüsseldatei auch ISO, WBFS, CISO, GCZ und NFS."), max.x - min.x - in * 2);
     else
         y += Write({min.x + in, y}, size, kInk, Shorten(Utf8(m_browser.folder), size, max.x - min.x - in * 2));
     y += m_unit * 1.2f;

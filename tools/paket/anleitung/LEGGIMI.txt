@@ -1,27 +1,32 @@
 MadWorld per PC
 ===============
 
-Ti serve il tuo disco di "MadWorld" (Wii, Europa), estratto in una cartella. Questo pacchetto non contiene nulla del gioco.
-L'emulatore Dolphin può estrarlo: clic destro sul gioco, Proprietà, Filesystem, clic destro sul disco, estrai tutto il disco.
-I file NKit funzionano senza estrazione.
+Ti serve il tuo disco di "MadWorld" (Wii, Europa) come file o cartella estratta:
+RVZ, WIA, NKit o una cartella con sys e files. Questo pacchetto non contiene nulla del gioco.
+
+Dischi cifrati (ISO, WBFS, CISO, GCZ, NFS)
+  Questo pacchetto non contiene chiavi Wii. Due modi semplici con l'emulatore Dolphin:
+  - Clic destro sul gioco, converti il file, formato RVZ.
+  - Clic destro sul gioco, Proprietà, filesystem, estrai il disco intero. Poi scegli la cartella.
+  Oppure metti il file delle chiavi della tua Wii (keys.bin o common-key.bin) accanto al file del disco o al programma.
 
 Windows
   1. Estrai tutto lo ZIP.
   2. Avvia MadWorld.exe. Se Windows segnala un programma sconosciuto: "Ulteriori informazioni", poi "Esegui comunque".
-  3. Scegli la cartella estratta o trascinala nella finestra.
+  3. Scegli il file del disco o la cartella, oppure trascinali nella finestra.
   Se manca il runtime Microsoft Visual C++, il programma te lo dice e apre la pagina giusta.
 
 Linux
   1. Rendi eseguibile MadWorld-x86_64.AppImage (clic destro, Proprietà, Permessi) e avvialo.
-  2. Scegli la cartella estratta o trascinala nella finestra.
+  2. Scegli il file del disco o la cartella, oppure trascinali nella finestra.
 
 Steam Deck
-  1. Passa alla modalità desktop. Copia l'AppImage e la cartella estratta sul Deck.
+  1. Passa alla modalità desktop. Copia l'AppImage e il file del disco sul Deck.
   2. Rendi eseguibile l'AppImage. In Steam: Giochi, "Aggiungi un gioco non di Steam", scegli l'AppImage.
   3. Torna alla modalità di gioco e avvialo. La finestra di scelta si usa con la croce direzionale, A e B.
 
 Al primo avvio il gioco viene costruito dal tuo disco. Richiede da uno a dieci minuti circa a seconda del computer e 6 GB di spazio.
-Dopo parte subito e la cartella estratta non serve più. Dopo un aggiornamento viene ricostruito una volta, il salvataggio resta.
+Dopo parte subito e il file del disco non serve più. Dopo un aggiornamento viene ricostruito una volta, il salvataggio resta.
 
 Requisiti
   Processore a 64 bit con AVX2 (Intel dal 2013, AMD dal 2015), scheda grafica con Vulkan o Direct3D 12, 8 GB di memoria consigliati.

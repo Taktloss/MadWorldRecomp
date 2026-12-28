@@ -1,27 +1,32 @@
 MadWorld para PC
 ================
 
-Necesitas tu propio disco de "MadWorld" (Wii, Europa), extraído en una carpeta. Este paquete no contiene nada del juego.
-El emulador Dolphin puede extraerlo: clic derecho en el juego, Propiedades, Sistema de archivos, clic derecho en el disco, extraer todo el disco.
-Los archivos NKit funcionan sin extraer.
+Necesitas tu propio disco de "MadWorld" (Wii, Europa) como archivo o carpeta extraída:
+RVZ, WIA, NKit o una carpeta con sys y files. Este paquete no contiene nada del juego.
+
+Discos cifrados (ISO, WBFS, CISO, GCZ, NFS)
+  Este paquete no contiene claves de Wii. Dos formas fáciles con el emulador Dolphin:
+  - Clic derecho en el juego, convertir archivo, formato RVZ.
+  - Clic derecho en el juego, Propiedades, sistema de archivos, extraer el disco entero. Luego elige la carpeta.
+  O pon el archivo de claves de tu propia Wii (keys.bin o common-key.bin) junto al archivo del disco o junto al programa.
 
 Windows
   1. Extrae todo el ZIP.
   2. Inicia MadWorld.exe. Si Windows avisa de un programa desconocido: "Más información" y luego "Ejecutar de todas formas".
-  3. Elige la carpeta extraída o arrástrala a la ventana.
+  3. Elige el archivo del disco o la carpeta, o arrástralos a la ventana.
   Si falta el runtime de Microsoft Visual C++, el programa te avisa y abre la página correspondiente.
 
 Linux
   1. Haz ejecutable MadWorld-x86_64.AppImage (clic derecho, Propiedades, Permisos) e inícialo.
-  2. Elige la carpeta extraída o arrástrala a la ventana.
+  2. Elige el archivo del disco o la carpeta, o arrástralos a la ventana.
 
 Steam Deck
-  1. Cambia al modo de escritorio. Copia el AppImage y la carpeta extraída al Deck.
+  1. Cambia al modo de escritorio. Copia el AppImage y el archivo del disco al Deck.
   2. Haz ejecutable el AppImage. En Steam: Juegos, "Añadir un juego que no es de Steam", elige el AppImage.
   3. Vuelve al modo de juego e inícialo. La ventana de selección funciona con la cruceta, A y B.
 
 La primera vez, el juego se construye a partir de tu disco. Tarda más o menos de uno a diez minutos según el equipo y necesita 6 GB de espacio en disco.
-Después arranca enseguida y ya no hace falta la carpeta extraída. Tras una actualización se reconstruye una vez, la partida se conserva.
+Después arranca enseguida y ya no hace falta el archivo del disco. Tras una actualización se reconstruye una vez, la partida se conserva.
 
 Requisitos
   Procesador de 64 bits con AVX2 (Intel desde 2013, AMD desde 2015), tarjeta gráfica con Vulkan o Direct3D 12, 8 GB de memoria recomendados.
