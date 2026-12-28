@@ -5,7 +5,7 @@
 **Meilenstein M4:** Vom unabhängigen Prüfer am 28.12.2026 mit Auflagen angenommen (Stand `5e76acb`). Auflagen:
 - STATUS.md berichtigen: erledigt
 - Fairer Durchgang des Nutzers von Start bis Little Eddie: offen. Scheitert er an einem Spielfehler, ist M4 wieder offen
-- Vor der Abnahme von M5: kurzer Dolphin-Vergleich für Treffer oder Finisher (Treffer erledigt), Bahnhof und Boss (offen)
+- Vor der Abnahme von M5: kurzer Dolphin-Vergleich für Treffer oder Finisher (Treffer), Bahnhof und Boss: erledigt am 28.12.2026, siehe "M4 bisher"
 
 **Meilenstein M3:** Vom unabhängigen Prüfer am 27.12.2026 abgenommen (Commit `b05ec82`), mit Nacharbeiten (unten unter "Nach der Abnahme von M3").
 
@@ -44,7 +44,12 @@
   Menüs, Karte, Eröffnungsszene von "Central Station" (14 Bildpaare im Abstand von 13 s) und der Tutorialbeginn mit Anzeige stimmen überein in Figuren, Schatten, Farben, Text und Lage.
   Unterschiede: Regen und Rauch (laufen zufällig), Wii-Tasten statt unserer Symbole und der schwarze Rand, den wir abschneiden (beides Absicht)
   - Kampf im Tutorial, nach Augenschein: Schläge, Treffer, Blut, "KRAASH", Schwung-Anzeige, der Gegner, der folgt, Karte und Kamera passen.
-    A gilt nur kurz gedrückt als Schlag (0,12 s trifft, 0,3 s nicht, in beiden gleich). Offen: Finisher, Bahnhof und Boss im Vergleich
+    A gilt nur kurz gedrückt als Schlag (0,12 s trifft, 0,3 s nicht, in beiden gleich). Offen: Finisher im Vergleich
+  - Bahnhof und Little Eddie (28.12.2026, je ein Lauf, gleicher Spielstand, gleiche Schritte, nach Augenschein): Halle, Hinweis auf die Zeitgrenze, Reifen mit "LIFT", "Rocket Reamer" mit dem Baron
+    und Untertiteln, Boss-Frage, Gong, Vorspann des Bosses, Kampfbeginn und Bossanzeige passen in Figuren, Schatten, Farben, Text und Lage. Der Boss steht bei Kampfbeginn auf 0,001 am selben Ort.
+    Unterschiede: unser Vorspann ist etwa 4 s früher fertig (62,5 gegen 58,9 s, vermutlich Laden), unsere Tastensymbole und der abgeschnittene schwarze Rand (beides Absicht).
+    Testhilfen auf beiden Seiten: Raumsprung, 1.600.000 Punkte, Jack vor das Tor gestellt, Leben aufgefüllt, Boss auf 30 Leben. Der Schlussangriff wurde nicht verglichen.
+    Skripte und Bilder nur lokal: `work/m5/lauf.sh`, `work/m5/vergleich.py`, `work/m5/n1.jpg` bis `n3.jpg`
   - Offen: In der Einstellung "Who's there? Show yourself!" hat die Schattenkante rechts in Dolphin zwei kleine Zacken, bei uns ist sie gerade. Auch mit dreifacher Auflösung und
     genauer Tiefe in Dolphin gleich. Ursache nicht gefunden, mit einer echten Wii nicht verglichen
 - "Central Station" am Stück vom Startbildschirm über die Karte bis zu Little Eddie gespielt (28.12.2026, Testprogramm, vierfaches Tempo, ohne Raumsprung und ohne Versetzen).
