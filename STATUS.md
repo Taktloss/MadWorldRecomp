@@ -32,6 +32,23 @@
   SDK-Fassung passt, ist offen
 - SDL ist hier nur mit PipeWire gebaut; die Entwicklerdateien für ALSA und PulseAudio fehlen auf diesem Rechner
 
+### M4 bisher
+- Bildvergleich mit dem Original in Dolphin (28.12.2026, gleicher Spielstand, gleiche Tasten, beide 854x480, mit dem Auge und mit Differenzbild):
+  Menüs, Karte, Eröffnungsszene von "Central Station" (14 Bildpaare im Abstand von 13 s) und der Tutorialbeginn mit Anzeige stimmen überein in Figuren, Schatten, Farben, Text und Lage.
+  Unterschiede: Regen und Rauch (laufen zufällig), Wii-Tasten statt unserer Symbole und der schwarze Rand, den wir abschneiden (beides Absicht)
+  - Offen: In der Einstellung "Who's there? Show yourself!" hat die Schattenkante rechts in Dolphin zwei kleine Zacken, bei uns ist sie gerade. Auch mit dreifacher Auflösung und
+    genauer Tiefe in Dolphin gleich. Ursache nicht gefunden, mit einer echten Wii nicht verglichen
+  - Kämpfe, Bahnhof und Boss sind nicht mit Dolphin verglichen
+- "Central Station" am Stück vom Startbildschirm über die Karte bis zu Little Eddie gespielt (28.12.2026, Testprogramm, vierfaches Tempo, ohne Raumsprung und ohne Versetzen).
+  Kein Absturz und kein Spielfehler gesehen:
+  - Tutorial, 200.000 Punkte, Bonusrunde "Turbinator", Fußweg in den Bahnhof, Sprung an der Treppe auf den Steg, "Rocket Reamer", Gong, Bosskampf mit vollen 1500 Leben.
+    Durch echte Treffer auf 1 Leben gebracht, der Schlussangriff begann, dann war die Testzeit um
+  - Schlussangriff in einem eigenen kurzen Lauf geprüft (Sprung in den Bahnhof, Jack an den Gong gestellt, Boss auf 30 Leben gesetzt): Bewegungen, "WINNER", Ranking 178, zurück auf der Karte.
+    Dass er im langen Lauf nicht fertig wurde, lag am Testprogramm: Es wollte weglaufen, statt zu schütteln
+  - Testhilfen in diesem Lauf: Leben und Versuche aufgefüllt, Punkte zweimal gesetzt (199.000 und 1.600.000), Testprogramm im Bahnhof einmal ausgetauscht (das Spiel lief weiter)
+  - Tutorial ganz ohne Testhilfen geschafft (zwei Läufe). Einer davon kam ohne Lebenshilfe zu Fuß in die Bahnhofshalle, nur die Punkte waren gesetzt; dort starb Jack zu oft
+  - Fairer Durchgang ohne jede Hilfe: offen, den spielt der Nutzer selbst
+
 ### Nach der Abnahme von M3
 - Der Wiimote-Hinweis vor den Logos wird übersprungen (`strap_screen.cpp`, `[video] skip_strap_screen`, Vorgabe an; Schalter unter Grafik, "Start und Leistung"). Geprüft: Logos beginnen nach etwa 4 s
   statt 24 s, danach Titel und Speicherauswahl; Schalter umgelegt und in der `Config.toml` gespeichert. Aus: Die Schleife `8026F4F8` ist in C++ nachgebildet, weil ein Ersatz das Original aus dem
@@ -102,7 +119,7 @@
     Durch echte Treffer von 1500 auf 1030 gebracht; im Siegeslauf Leben auf 500 gesetzt (Testhilfe), von dort bis 1 erkämpft, dann Finisher,
     "WINNER", Ranking 178, zurück zur Karte (26.12.2026). Mit vollem Bossleben am Stück: offen
   - Freischaltung geprüft: Nach Neustart mit diesem Spielstand ist "Downtown" auf der Karte wählbar, das Level lädt und die Zwischensequenz läuft.
-    Der Siegeslauf begann per `ROOM=103`, das ganze Level am Stück ohne Sprung ist offen
+    Der Siegeslauf begann per `ROOM=103`, das ganze Level am Stück ohne Sprung: siehe "M4 bisher"
 - "Downtown" (Raum 0x105), geprüft am 26.12.2026. Testhilfen: Sprung ins Level, Punkte auf 1.750.000 gesetzt, Leben aufgefüllt, Jack mit `MOVE` umgesetzt:
   - Normaler Start über die Karte mit Zwischensequenz; dort 76.500 Punkte ohne gesetzte Punkte erkämpft
   - Bonusrunden "Death Press" (startet in der Presse) und "Man Darts" (startet vor der Scheibe, Jack stand bei 45/-62) laufen mit Einführung, Zeit und
