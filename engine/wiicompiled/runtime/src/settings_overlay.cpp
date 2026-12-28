@@ -11,6 +11,7 @@
 #include "aurora_events.h"
 #include "controller_button_names.h"
 #include "controller_mapping_wizard.h"
+#include "cheats.h"
 #include "debug_rooms.h"
 #include "input_bindings.h"
 #include "menu_text.h"
@@ -2053,6 +2054,27 @@ void DrawDebugSettings() {
     }
 }
 
+void DrawCheats() {
+    setup_menu::Section(Tr("Cheats"));
+    ImGui::TextDisabled("%s", Tr("Off again at the next start. What you reach with them is saved like everything else."));
+    const auto toggle = [](const char* label, std::atomic<bool>& cheat) {
+        if (bool on = cheat; setup_menu::Toggle(Tr(label), &on)) cheat = on;
+    };
+    toggle("Health stays full", Cheats::g_fullHealth);
+    toggle("Never run out of tries", Cheats::g_keepLives);
+    toggle("Chainsaw never runs dry", Cheats::g_fullSaw);
+    toggle("Enemies fall at the first hit (not bosses)", Cheats::g_weakEnemies);
+    if (g_startMenu) return; // the other two need a running level
+    const uint32_t room = DebugRooms::Current();
+    ImGui::BeginDisabled(room < 0x100 || room >= 0x600);
+    if (setup_menu::Button(Tr("100,000 points"), Tr("Give"))) Cheats::GivePoints();
+    if (setup_menu::Button(Tr("Straight to the boss"), Tr("Go"))) {
+        DebugRooms::Request(DebugRooms::kGoToBoss);
+        SetTopBarVisible(false);
+    }
+    ImGui::EndDisabled();
+}
+
 void DrawModSettings() {
     setup_menu::Section(Tr("Mods and texture packs"));
     const auto& mods = Mods::List();
@@ -2104,7 +2126,7 @@ constexpr std::array<setup_menu::Page, 5> kSetupPages{{
     // The rebind prompt belongs to the page that opens it, so the page stays behind it.
     {"SOUND", [] { DrawAudioSettings(); DrawRebindPrompt(); }},
     {"CONTROLS", DrawControlSettings},
-    {"MODS", DrawModSettings},
+    {"MODS", [] { DrawCheats(); DrawModSettings(); }},
     {"DEBUG", DrawDebugSettings},
 }};
 

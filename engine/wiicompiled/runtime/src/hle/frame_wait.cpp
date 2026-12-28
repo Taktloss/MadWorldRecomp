@@ -1,3 +1,4 @@
+#include "cheats.h"
 #include "debug_rooms.h"
 #include "hle_stubs.h"
 #include "memory.h"
@@ -41,6 +42,7 @@ extern "C" void FrameWait_MadWorld(CpuContext* cpu)
     }
     Memory::Write32(kAlarmsPassed, 0);
     DebugRooms::Service(cpu);
+    Cheats::Service();
     cpu->gpr[3] = 0x806A0000u;
     cpu->gpr[4] = wanted;
 }
