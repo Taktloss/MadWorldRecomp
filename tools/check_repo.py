@@ -4,7 +4,7 @@
 check_repo.py            prueft den Index (Exitcode 1 bei Fund)
 check_repo.py --install  richtet das Skript als pre-commit-Hook ein
 """
-import re, subprocess, sys
+import hashlib, re, subprocess, sys
 from pathlib import Path
 
 BAD_NAME = re.compile(r"\.(wbfs|wbf\d|iso|rvz|wia|gcz|ciso|dol|rso|rel|sel|thp|rsd|rsp|cpk|brsar|arc|bnr|tpl|wad|nkit.*)$"
@@ -13,6 +13,8 @@ BAD_NAME = re.compile(r"\.(wbfs|wbf\d|iso|rvz|wia|gcz|ciso|dol|rso|rel|sel|thp|r
 MAGIC = [(0, b"WBFS"), (0, b"RVZ\x01"), (0, b"WIA\x01"), (0, b"CISO"), (0, b"THP\0"), (0, b"CPK "), (0, b"RSAR"), (0, b"Yaz0"),
          (0, b"U\xaa8-"), (0, b"\0\x20\xaf\x30"), (0x18, b"\x5d\x1c\x9e\xa3"), (0, b"DAT\0")]
 BIG = 2_000_000
+def checksums(path): return {tuple(line.split("  ", 1)) for line in path.read_text(encoding="utf-8").splitlines()}
+GAME_FILES = {digest for digest, _ in checksums(Path(__file__).resolve().parent.parent / "projects/rzzp8p/dateien.sha1")}
 BINARY_OK = ("engine/wiicompiled/",)          # von Upstream, einmalig geprueft; Magie und Namen gelten trotzdem
 SECRET = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 TRANSLATED = re.compile(rb"MKW_TRANSLATED_ENTRY\(func_8[0-9A-F]{7}\)")
@@ -24,6 +26,7 @@ def screenshot(name, data):
 
 
 def problems(name, data):
+    if data and hashlib.sha1(data).hexdigest() in GAME_FILES: yield "Datei von der Disc"
     if BAD_NAME.search(name): yield "verbotener Name"
     for offset, magic in MAGIC:
         if data[offset:offset + len(magic)] == magic: yield f"Spielformat {magic!r}"

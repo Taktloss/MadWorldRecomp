@@ -11,3 +11,10 @@
 | 26.12.2026 | Zugelassene CPU-Abweichungen stehen als benannte Regeln in `tools/cputest/run.py` | alles andere lässt die Prüfung scheitern | gilt |
 | 26.12.2026 | Voller Double in Paired-Befehlen wird nur innerhalb eines Blocks verfolgt | reicht für alle 3 Stellen im Spiel; `tools/check_wide_paired.py` schlägt an, wenn eine Stelle dazukommt | gilt |
 | 26.12.2026 | Übersetzter Code braucht mit Clang `-fdenormal-fp-math=dynamic` | NI schaltet zur Laufzeit um; ohne den Schalter wurde aus einem Bitvergleich ein falscher Gleitkommavergleich | gilt |
+| 28.12.2026 | Zwischenbilder sind Standard ("Wie der Bildschirm"), neuer Schlüssel `[video] picture_fps`; `frame_interpolation_fps` wird nicht mehr gelesen | Vorgabe der Spezifikation, Abschnitt 4. Der alte Weg war für 60-Hz-Spiele gebaut und verwarf bei MadWorld (30 Bilder) jedes Zwischenbild | gilt |
+| 28.12.2026 | Windows-Fassung, Zwischenbilder für 30 Bilder und Paketwerkzeuge aus dem Nachbarprojekt ZackWickiRecomp (gleicher Nutzer, gleiche Basis, GPL-3.0) übernommen und angepasst | dort schon geprüft, spart eine zweite Entwicklung | gilt |
+| 28.12.2026 | Mods sind Ordner oder ZIP in `mods/`, der oberste gewinnt. ZIPs werden nach `mods/.unpacked` entpackt | ein Weg für beides, Aurora und der Dateiaustausch brauchen echte Dateien | gilt |
+| 28.12.2026 | Fertige Pakete bauen das Spiel beim ersten Start aus der Disc des Spielers, Compiler liegt bei | Pakete dürfen keinen Spielcode enthalten | gilt |
+| 28.12.2026 | Windows-Paket ohne `dxcompiler.dll` und `dxil.dll`; die Visual-C++-Laufzeit liegt nicht bei, das Startfenster prüft sie und öffnet Microsofts Seite | Weitergabe nicht oder nur unter Bedingungen erlaubt | gilt |
+| 28.12.2026 | `nodtool` in den Paketen enthält die öffentlich bekannten Wii-Schlüssel aus encounter/nod, ohne sie ist keine ISO, WBFS oder RVZ lesbar. Ins Repo kommen sie nicht | die Pakete liegen nur auf dem Rechner des Nutzers | vor einer Weitergabe entscheidet der Nutzer |
+| 28.12.2026 | Bei einer Weitergabe gehört `MadWorld-Quellen.tar.xz` neben die Pakete (`tools/paket/quellen.sh`) | GPL-3.0; das Repo ist privat | gilt |

@@ -17,7 +17,10 @@ Lizenztexte der eingebauten Bibliotheken: `engine/wiicompiled/licenses/`, unver�
 das Binärpaket enthält keine eigene Datei). libco, pugixml, toml11 und Crypto++ haben ihre bei sich in `runtime/third_party/`. SQLite ist gemeinfrei.
 Bei doppelter Lizenz gilt: FreeType nach FTL, Zstandard nach BSD-3-Clause, Mbed TLS nach Apache-2.0, hidapi in SDL nach BSD.
 Offen vor der ersten Veröffentlichung: Das Dawn-Paket enthält weitere Teile (sicher SPIRV-Tools und Abseil, beide Apache-2.0); die vollständige Liste fehlt.
-Außerdem müssen die fertigen Pakete diesen Ordner mitliefern.
+Die Lizenztexte aller Teile sammelt `tools/paket/lizenzen.py` in den Ordner `lizenzen` jedes Pakets.
+Die Visual-C++-Laufzeit von Microsoft liegt nicht bei, das Startfenster meldet, wenn sie fehlt.
+Zwischenbilder für 30-Bilder-Spiele, Windows-Bau und `tools/paket/` stammen aus dem Nachbarprojekt ZackWickiRecomp (gleicher Autor, GPL-3.0).
+Das Programmsymbol (`tools/paket/symbol.svg`) ist selbst gezeichnet.
 `ref/` liegt nur lokal und ist in `.gitignore`.
 
 | Projekt | Commit | Lizenz | Nutzung |
@@ -29,3 +32,12 @@ Außerdem müssen die fertigen Pakete diesen Ordner mitliefern.
 | peiikai/LASRecomp | `f637469` | MIT | Vorbild Menü |
 | encounter/decomp-toolkit | `3eb7314` | MIT/Apache-2.0 | Werkzeug |
 | matteo101man/madworldsource | siehe `ref/` | **keine** | nur gelesen, nichts übernehmen |
+| encounter/nod | `ebd80ca`, Windows: `v2.0.0-alpha.12` | MIT/Apache-2.0 | `nodtool` liest die Standardformate, liegt den Paketen bei |
+| mstorsjo/llvm-mingw | `20260616`, Pakete: `20261006` (LLVM 23.1.3) | Apache-2.0 mit LLVM-Ausnahme, mingw-w64: ZPL u. a. | Compiler; Clang, LLD, Kopfdateien und Bibliotheken verkleinert in den Paketen |
+| encounter/dawn (Windows) | `v20260807.225922` | BSD-3-Clause | Grafikbibliothek, `webgpu_dawn.dll` im Windows-Paket. Mitgelieferte `dxcompiler.dll` und `dxil.dll` (Microsoft) kommen **nicht** ins Paket |
+| .NET Laufzeit | 9.0.21 | MIT | Einrichtung und Übersetzer in den Paketen |
+| YamlDotNet | siehe Übersetzer | MIT | in der Einrichtung |
+| glibc 2.35, libstdc++ 13, Linux-Kopfdateien | Ubuntu 22.04 | LGPL-2.1, GPL-3.0 mit Ausnahme, GPL-2.0 mit Ausnahme | nur zum Binden auf dem Rechner des Spielers, im Linux-Paket |
+| AppImage type2-runtime | sha256 `2fca8b44…` | MIT, darin squashfuse (BSD) und libfuse (LGPL-2.1) | Kopf des AppImage |
+| Tomlyn | `2.10.1` | BSD-2-Clause | liest TOML im Übersetzer, `Tomlyn.dll` liegt den Paketen bei |
+| Mozilla-Stammzertifikate (`cacert.pem` von curl.se) | Stand 13.08.2026 | MPL-2.0 | Laufzeit, liegt dem Linux-Paket bei |
