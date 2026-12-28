@@ -61,6 +61,7 @@ python3 tools/make_shader_seed.py ZIEL.db QUELLE.db …   # Shader-Startliste au
 WIICOMPILED_INPUT_SCRIPT="… 107:BIND=0 109:KEY=K"      # Taste umlegen wie im Menü: Aktion Nr. 0 (`kActions` in control_logic.h) bekommt die nächste Taste
 WIICOMPILED_INPUT_SCRIPT="26:PAD=a 98:PAD=-righty/0.1"   # Gamepad, das es nur im Spiel gibt (SDL-Namen, Dauer)
 WIICOMPILED_INPUT_TRACE=1                            # protokolliert, welche Tasten beim Spiel ankommen, und ob Menü oder Kampf
+WIICOMPILED_CHEATS="life lives saw weak"              # Cheats der Seite MODS beim Start einschalten
 WIICOMPILED_FRAME_TRACE=1                            # meldet jedes Bild über 50 ms und alle 10 s Mittel und schlechtestes Bild
 WIICOMPILED_AUDIO_TRACE=1                            # meldet jede leere Ton-Warteschlange; Aufnahme auswerten: tools/check_audio.py
 WIICOMPILED_DISPLAY_TRACE=1                          # welche Anzeige (Nummer in core_*.idd) wo gezeichnet wird

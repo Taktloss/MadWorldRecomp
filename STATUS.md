@@ -7,6 +7,14 @@
 - Fairer Durchgang des Nutzers von Start bis Little Eddie: offen. Scheitert er an einem Spielfehler, ist M4 wieder offen
 - Vor der Abnahme von M5: kurzer Dolphin-Vergleich für Treffer oder Finisher (Treffer), Bahnhof und Boss: erledigt am 28.12.2026, siehe "M4 bisher"
 
+**M5 bis M9:** Vom unabhängigen Prüfer am 28.12.2026 geprüft (Stand `b5e051c`, Pakete 0.1.2). Einen Spielfehler, der das Durchspielen verhindert, hat er nicht gefunden.
+- **M5 abgelehnt**, weil Belege fehlen: kein Durchgang am Stück, die meisten Bosse nur geschwächt besiegt, Finisher und Quick-Time-Events je Typ mit Gamepad offen, echtes Windows offen
+- **M6 mit Auflagen angenommen:** Seite "Spieldateien" und die Reiter Bildrate, Spielhilfen und System fehlen, F10 statt F1. Nachrüsten oder vom Nutzer streichen lassen
+- **M7 mit Auflagen angenommen:** in der Auswahl fehlen 144 FPS, freier Wert und unbegrenzt, eigene Auflösung, anisotrope Filterung, Bicubic und der experimentelle Weg über die Spiellogik
+- **M8 abgelehnt:** zwei Mod-Fehler beim Start (behoben, siehe unten, noch nicht vom Prüfer nachgeprüft), Schrift und Anzeige im HD-Paket nicht getrennt behandelt
+- **M9 abgelehnt:** macOS fehlt, echtes Windows ungeprüft, abgebrochene Einrichtung kompiliert von vorn. Pakete, Anleitung und Fehlerfälle sind in Ordnung
+- M6 und M7 zählen erst, wenn M5 abgenommen ist
+
 **Meilenstein M3:** Vom unabhängigen Prüfer am 27.12.2026 abgenommen (Commit `b05ec82`), mit Nacharbeiten (unten unter "Nach der Abnahme von M3").
 
 ## Geprüft (selbst ausgeführt)
@@ -65,6 +73,12 @@
   - Fairer Durchgang ohne jede Hilfe: offen, den spielt der Nutzer selbst
 
 ### Windows, Zwischenbilder, Mods (28.12.2026)
+- Cheats (28.12.2026, `src/hle/cheats.cpp`, Seite MODS), geprüft unter Linux im Bahnhof mit Gegenlauf ohne Cheats: Leben 20 wird wieder 100, Tank 10 wieder 240, Versuche 0 wieder 2,
+  Gegner stehen auf 1 Leben und fallen beim ersten Treffer (ohne Cheat 120 und 150), 100.000 Punkte je Druck, "Direkt zum Boss" setzt Punkte und wartet aufs Tor. Yokozuna behält 1600 Leben.
+  Seite in fünf Sprachen und in 21:9 angesehen. Offen: andere Bosse mit "erster Treffer", Motorrad, Bonusrunden, Cheats im Windows-Programm
+- Fehler aus dem Prüfbericht behoben (28.12.2026): ZIP mit alten DOS-Namen (Windows startete nicht) und Ordner namens `mod.json` (Linux startete nicht), beides mit `test_mod_files.py` und
+  im Spiel unter Linux und Wine geprüft. Ohne eigenen Nachtest: `dvd_root="…"` ohne Leerzeichen im Startfenster, "MadWorld" statt "Mario Kart Wii" in Fehlermeldungen, Hinweis auf aktive Datei-Mods dort.
+  Alles noch nicht in den Paketen 0.1.2
 - Windows (`tools/build_windows.sh`, unter Linux gebaut): gesamter Spielcode übersetzt, Programm gebunden. Geprüft unter Wine: Logos, Shader-Bildschirm, Levelsprung nach Asian Town,
   Kampfbeginn mit Anzeige, 60 FPS, kein Absturz in 75 s. **Offen: echtes Windows**, Ton, Gamepad und Direct3D 12 dort
 - Zwischenbilder (`patches/aurora/0007`, `vi.cpp`, Grafik → "Bilder pro Sekunde", Standard wie der Bildschirm). Geprüft in Asian Town: 60 FPS bei weiter 300 Spielbildern in 10 s,

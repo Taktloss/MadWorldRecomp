@@ -173,7 +173,7 @@ constexpr Row kTexts[] = {
     Row{"Cheats", "Cheats", "Triches", "Trucchi", "Trucos"},
     Row{"Off again at the next start. What you reach with them is saved like everything else.",
      "Beim nächsten Start wieder aus. Was du damit erreichst, wird ganz normal gespeichert.",
-     "Désactivées au prochain lancement. Ce que vous obtenez avec est sauvegardé normalement.",
+     "Désactivées au prochain lancement. Ce que tu obtiens avec est sauvegardé normalement.",
      "Disattivati al prossimo avvio. Ciò che ottieni viene salvato normalmente.",
      "Se desactivan al volver a iniciar. Lo que consigas se guarda con normalidad."},
     Row{"Health stays full", "Leben bleibt voll", "Santé toujours pleine", "Salute sempre piena", "Salud siempre llena"},
