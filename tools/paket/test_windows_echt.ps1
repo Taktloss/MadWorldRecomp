@@ -41,8 +41,8 @@ $einrichtung = Join-Path $Paket 'werkzeug\einrichtung.exe'
 Pruefe 'Einrichtung meldet: Disc fehlt' ($LASTEXITCODE -eq 3) "Code $LASTEXITCODE"
 $falsch = Join-Path $Ziel.FullName 'falsch.iso'
 [IO.File]::WriteAllBytes($falsch, [byte[]]::new(4MB))
-$text = & $einrichtung --paket $Paket --ziel $Ziel.FullName --disc $falsch 2>&1
-Pruefe 'Einrichtung lehnt falsche Datei ab' ($LASTEXITCODE -eq 1 -and "$text" -match 'FEHLER\|') "Code $LASTEXITCODE $text"
+$text = & $einrichtung --paket $Paket --ziel $Ziel.FullName --disc $falsch 2>&1 | Out-String  # ohne Konsole gebaut: nur mit Weiterleitung wartet PowerShell
+Pruefe 'Einrichtung lehnt falsche Datei ab' ($LASTEXITCODE -eq 1 -and "$text" -match 'FEHLER\|') "Code $LASTEXITCODE $("$text".Trim())"
 
 # Compiler: der echte Vorkopf mit den echten Einstellungen, dazu ein eigenes Programm bauen und starten
 $plan = Get-Content (Join-Path $Paket 'plan.json') -Raw | ConvertFrom-Json
