@@ -26,6 +26,7 @@ Steam Deck
   3. Torna alla modalità di gioco e avvialo. La finestra di scelta si usa con la croce direzionale, A e B.
 
 Al primo avvio il gioco viene costruito dal tuo disco. Richiede da uno a dieci minuti circa a seconda del computer e 6 GB di spazio.
+Se lo interrompi, continua al prossimo avvio.
 Dopo parte subito e il file del disco non serve più. Dopo un aggiornamento viene ricostruito una volta, il salvataggio resta.
 
 Requisiti

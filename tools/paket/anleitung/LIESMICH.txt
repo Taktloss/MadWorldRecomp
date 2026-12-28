@@ -26,6 +26,7 @@ Steam Deck
   3. Zurück in den Spielemodus und starten. Das Auswahlfenster geht mit Steuerkreuz, A und B.
 
 Beim ersten Start wird das Spiel aus deiner Disc gebaut. Das dauert je nach Rechner etwa eine bis zehn Minuten und braucht 6 GB Platz.
+Brichst du dabei ab, macht es beim nächsten Start weiter.
 Danach startet es sofort. Die Disc-Datei wird dann nicht mehr gebraucht. Nach einem Update wird einmal neu gebaut, der Spielstand bleibt.
 
 Voraussetzungen

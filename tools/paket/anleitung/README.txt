@@ -26,6 +26,7 @@ Steam Deck
   3. Go back to gaming mode and start it. The file window works with the D-pad, A and B.
 
 At the first start the game is built from your disc. This takes about one to ten minutes depending on your computer and needs 6 GB of space.
+If you stop it, it continues at the next start.
 After that it starts right away and no longer needs the disc file. After an update it is rebuilt once, your save data stays.
 
 Requirements
