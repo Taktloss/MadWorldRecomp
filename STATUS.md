@@ -104,9 +104,11 @@
 - Offen: echte SD-Karte; steht `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS` in der Umgebung, bricht Aurora beim Fensteröffnen ab (`window.cpp:705`), nur im Test aufgefallen
 - Zwischenbilder bei 240 Hz (Testbildschirm, Asian Town, 720p): 234 bis 237 FPS ohne Nebenlast, weiter 300 Spielbilder in 10 s, Mitte 33,3 ms, 99 % unter 44 ms, einzelne bis 81 ms beim Laden.
   Sechs gleiche Augenblicke mit und ohne Zwischenbilder verglichen, keine Bildfehler
-- Abgebrochene Einrichtung macht weiter (28.12.2026, noch in keinem Paket): umgewandelter Code und fertige Teile bleiben mit Prüfsumme liegen. Geprüft mit `tools/paket/test_fortsetzen.sh` unter Linux:
+- Pakete 0.1.4, geprüft am 28.12.2026: `pruefen.py` ohne Fund. Linux: AppImage 0.1.4 über 0.1.3 gestartet, beim Bauen nach 30 von 92 Teilen beendet, der nächste Start machte weiter und war nach 57 s im Startmenü, Spielstände unverändert (16 Dateien).
+  Windows-ZIP unter Wine: erster Start mit entpacktem Disc-Ordner 95 s, danach das Startmenü. Nicht im Paket nachgespielt: Kampf
+- Abgebrochene Einrichtung macht weiter (28.12.2026, ab 0.1.4): umgewandelter Code und fertige Teile bleiben mit Prüfsumme liegen. Geprüft mit `tools/paket/test_fortsetzen.sh` unter Linux:
   zweimal beim Bauen abgebrochen, ein Teil beschädigt, danach fertig gebaut; kein fertiges Teil doppelt, Spielcode nicht noch einmal umgewandelt. Ein Abbruch beim Lesen der Disc oder Umwandeln beginnt von vorn
-- Paket 0.1.3 auf echtem Windows (28.12.2026, GitHub-Rechner mit Server 2022 und 2025, Ablauf `.github/workflows/windows.yml`, nur von Hand gestartet, ohne Spieldaten): Startfenster in fünf Sprachen,
+- Pakete 0.1.3 und 0.1.4 auf echtem Windows (28.12.2026, GitHub-Rechner mit Server 2022 und 2025, Ablauf `.github/workflows/windows.yml`, nur von Hand gestartet, ohne Spieldaten): Startfenster in fünf Sprachen,
   Grafikbibliothek lädt, Einrichtung meldet fehlende und falsche Disc, beiliegender Compiler baut den echten Vorkopf und ein eigenes Programm, das läuft. **Offen:** das Spiel selbst auf echtem Windows, Ton, Gamepad und echte Grafikkarte
 - Windows-Programm unter Wine mit dem Stand nach 0.1.3 (28.12.2026, `tools/run_windows_test.sh`, mit Levelsprüngen und Cheats): Kampf in Level 103 mit simuliertem Gamepad (Vibration, Tastensymbole), Sprünge nach 106, 302, 401, 502, D01 und 201
   samt Boss-Sprung ohne Absturz (meist Einleitungen, nur kurz angesehen), Bildzeiten im Kampf im Mittel 33,3 ms je Spielbild. Ton über 119 s aufgezeichnet: eine Lücke von 0,3 ms im Vorspann, im Kampf keine
