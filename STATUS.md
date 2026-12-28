@@ -71,6 +71,7 @@
 - Pakete 0.1.1, geprüft am 28.12.2026: AppImage (107 MB) und Windows-ZIP (117 MB), je mit `pruefen.py` ohne Fund, auch keine Wii-Schlüssel. Erster Start aus der eigenen `.wbfs`:
   AppImage mit Schlüsseldatei neben dem Programm, fertig nach 705 s (4 Kerne, daneben lief ein Bau), danach Kampf in Asian Town; Windows-ZIP unter Wine mit Schlüsseldatei neben der Disc,
   fertig nach 340 s, danach das Menü. Offen: echtes Windows, Steam Deck, andere Linux-Systeme, Auswahl der Datei von Hand im Fenster
+- Pakete 0.1.2, geprüft am 28.12.2026: `pruefen.py` auf den fertigen Dateien, erster Start des AppImage im üblichen Ordner und des Windows-ZIP unter Wine mit gemerktem Ordner (`WAHL=1 tools/paket/test_windows.sh`), beide bis ins Spielmenü
 - Ordnerwahl beim ersten Start (28.12.2026), geprüft unter Linux mit dem ausgetauschten Startfenster im Paket 0.1.1: volle Einrichtung in einen anderen Ordner, Neustart von dort, verschobener Ordner wird wiederverwendet und das Spiel öffnet sein Menü, fehlender Ordner wartet und macht beim Auftauchen weiter, kein Schreibrecht, zu wenig Platz, noexec, `MADWORLD_ORDNER` ohne Frage. Seiten in fünf Sprachen angesehen, nicht jede Seite in jeder Sprache
 - Offen: echte SD-Karte; steht `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS` in der Umgebung, bricht Aurora beim Fensteröffnen ab (`window.cpp:705`), nur im Test aufgefallen
 - Zwischenbilder bei 240 Hz (Testbildschirm, Asian Town, 720p): 234 bis 237 FPS ohne Nebenlast, weiter 300 Spielbilder in 10 s, Mitte 33,3 ms, 99 % unter 44 ms, einzelne bis 81 ms beim Laden.
