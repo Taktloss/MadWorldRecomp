@@ -1668,7 +1668,7 @@ int RuntimeMain(int argc, char** argv) {
         }
         RuntimeConfigFile::LogLoadedConfig();
         if (!g_headless && RuntimeConfigFile::DiscordPresenceEnabled()) {
-            DiscordPresence::Initialize(RuntimeConfigFile::DiscordClientId(), "Mario Kart Wii");
+            DiscordPresence::Initialize(RuntimeConfigFile::DiscordClientId(), "MadWorld");
         }
         SystemBridge::Initialize();
         TranslatedFunctionRegistry::Finalize();

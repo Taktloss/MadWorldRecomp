@@ -217,6 +217,7 @@ constexpr Row kTexts[] = {
     Row{"The ZIP file cannot be read.", "Die ZIP-Datei lässt sich nicht lesen.", "Le fichier ZIP est illisible.", "Il file ZIP non si può leggere.", "No se puede leer el archivo ZIP."},
     Row{"The ZIP file is larger than 2 GB, please unpack it by hand.", "Die ZIP-Datei ist größer als 2 GB, bitte von Hand entpacken.",
      "Le fichier ZIP dépasse 2 Go, extrais-le à la main.", "Il file ZIP supera i 2 GB, estrailo a mano.", "El archivo ZIP supera los 2 GB, extráelo a mano."},
+    Row{"The mod cannot be read.", "Der Mod lässt sich nicht lesen.", "Impossible de lire le mod.", "Impossibile leggere la mod.", "No se puede leer el mod."},
     Row{"The ZIP file is damaged.", "Die ZIP-Datei ist beschädigt.", "Le fichier ZIP est endommagé.", "Il file ZIP è danneggiato.", "El archivo ZIP está dañado."},
     Row{"The ZIP file contains a file name that is not allowed.", "Die ZIP-Datei enthält einen unerlaubten Dateinamen.",
      "Le fichier ZIP contient un nom de fichier interdit.", "Il file ZIP contiene un nome di file non consentito.", "El archivo ZIP contiene un nombre de archivo no permitido."},

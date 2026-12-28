@@ -22,6 +22,54 @@ std::string Utf8(const fs::path& path) {
 
 fs::path FromUtf8(std::string_view text) { return fs::path(std::u8string(text.begin(), text.end())); }
 
+bool IsUtf8(std::string_view text) {
+    for (size_t i = 0; i < text.size();) {
+        const auto byte = [&](size_t at) { return at < text.size() ? static_cast<unsigned char>(text[at]) : 0u; };
+        const unsigned first = byte(i);
+        const size_t length = first < 0x80 ? 1 : first >= 0xC2 && first < 0xE0 ? 2 : first >= 0xE0 && first < 0xF0 ? 3 : first >= 0xF0 && first < 0xF5 ? 4 : 0;
+        if (length == 0) return false;
+        for (size_t k = 1; k < length; ++k) {
+            if ((byte(i + k) & 0xC0) != 0x80) return false;
+        }
+        const unsigned second = byte(i + 1); // too long forms, surrogates, beyond U+10FFFF
+        if ((first == 0xE0 && second < 0xA0) || (first == 0xED && second >= 0xA0) || (first == 0xF0 && second < 0x90) || (first == 0xF4 && second >= 0x90)) return false;
+        i += length;
+    }
+    return true;
+}
+
+// Older programs write the names in the character set of DOS (code page 437), as the ZIP format says.
+std::string FromDos(std::string_view text) {
+    static constexpr std::u16string_view kUpper =
+        u"\u00C7\u00FC\u00E9\u00E2\u00E4\u00E0\u00E5\u00E7\u00EA\u00EB\u00E8\u00EF\u00EE\u00EC\u00C4\u00C5"
+        u"\u00C9\u00E6\u00C6\u00F4\u00F6\u00F2\u00FB\u00F9\u00FF\u00D6\u00DC\u00A2\u00A3\u00A5\u20A7\u0192"
+        u"\u00E1\u00ED\u00F3\u00FA\u00F1\u00D1\u00AA\u00BA\u00BF\u2310\u00AC\u00BD\u00BC\u00A1\u00AB\u00BB"
+        u"\u2591\u2592\u2593\u2502\u2524\u2561\u2562\u2556\u2555\u2563\u2551\u2557\u255D\u255C\u255B\u2510"
+        u"\u2514\u2534\u252C\u251C\u2500\u253C\u255E\u255F\u255A\u2554\u2569\u2566\u2560\u2550\u256C\u2567"
+        u"\u2568\u2564\u2565\u2559\u2558\u2552\u2553\u256B\u256A\u2518\u250C\u2588\u2584\u258C\u2590\u2580"
+        u"\u03B1\u00DF\u0393\u03C0\u03A3\u03C3\u00B5\u03C4\u03A6\u0398\u03A9\u03B4\u221E\u03C6\u03B5\u2229"
+        u"\u2261\u00B1\u2265\u2264\u2320\u2321\u00F7\u2248\u00B0\u2219\u00B7\u221A\u207F\u00B2\u25A0\u00A0";
+    static_assert(kUpper.size() == 128);
+    std::string result;
+    for (const char c : text) {
+        const auto byte = static_cast<unsigned char>(c);
+        const char16_t code = byte < 0x80 ? byte : kUpper[byte - 0x80];
+        if (code < 0x80) result += static_cast<char>(code);
+        else if (code < 0x800) (result += static_cast<char>(0xC0 | code >> 6)) += static_cast<char>(0x80 | (code & 0x3F));
+        else ((result += static_cast<char>(0xE0 | code >> 12)) += static_cast<char>(0x80 | (code >> 6 & 0x3F))) += static_cast<char>(0x80 | (code & 0x3F));
+    }
+    return result;
+}
+
+// Opening a folder works on Linux, and reading from it then throws.
+std::optional<std::string> ReadFile(const fs::path& path) {
+    std::error_code error;
+    if (!fs::is_regular_file(path, error)) return std::nullopt;
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return std::nullopt;
+    return std::string{std::istreambuf_iterator<char>(in), {}};
+}
+
 char Lower(char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; }
 
 std::string LowerText(std::string text) {
@@ -80,10 +128,9 @@ void Describe(Mod& mod) {
     }
     mod.textures = fs::is_directory(mod.path / "textures", error);
     mod.files = fs::is_directory(mod.path / "files", error) || fs::is_directory(mod.path / "riivolution", error);
-    if (std::ifstream in(mod.path / "mod.json", std::ios::binary); in) {
-        const std::string json{std::istreambuf_iterator<char>(in), {}};
+    if (const auto json = ReadFile(mod.path / "mod.json")) {
         const auto read = [&](const char* key, std::string& to) {
-            if (auto text = JsonText(json, key)) to = std::move(*text);
+            if (auto text = JsonText(*json, key)) to = std::move(*text);
         };
         read("name", mod.title);
         read("version", mod.version);
@@ -99,9 +146,7 @@ std::string Unpacked(const fs::path& zip, const fs::path& folder) {
     std::error_code error;
     const std::string stamp = std::to_string(fs::file_size(zip, error)) + " " + std::to_string(static_cast<int64_t>(fs::last_write_time(zip, error).time_since_epoch().count()));
     const fs::path mark = folder / ".stamp";
-    if (std::ifstream in(mark); in) {
-        if (std::string found{std::istreambuf_iterator<char>(in), {}}; found == stamp) return {};
-    }
+    if (ReadFile(mark) == stamp) return {};
     fs::remove_all(folder, error);
     if (std::string problem = UnpackZip(zip, folder); !problem.empty()) {
         fs::remove_all(folder, error);
@@ -196,6 +241,7 @@ std::string UnpackZip(const fs::path& zip, const fs::path& target) {
         if (at + 46 + nameSize > list.size()) return damaged;
         std::string name = list.substr(at + 46, nameSize);
         at += 46 + nameSize + extra;
+        if (!IsUtf8(name)) name = FromDos(name);
         std::replace(name.begin(), name.end(), '\\', '/'); // some Windows programs write them
         if (!SafeName(name)) return "The ZIP file contains a file name that is not allowed.";
         if (name.back() == '/') continue;
@@ -271,20 +317,29 @@ std::vector<Mod> Scan(const fs::path& root, const std::vector<std::string>& orde
     for (const fs::path& entry : entries) {
         std::error_code inner;
         Mod mod;
-        mod.id = Utf8(entry.filename());
-        // "/" separates the names in the settings and cannot be in a file name
-        if (mod.id.starts_with('.')) continue;
-        if (fs::is_directory(entry, inner)) {
-            mod.path = entry;
-        } else if (LowerText(Utf8(entry.extension())) == ".zip") {
-            mod.path = root / ".unpacked" / entry.filename();
-            mod.problem = Unpacked(entry, mod.path);
-        } else {
-            continue;
-        }
-        Describe(mod);
-        if (mod.problem.empty() && !mod.textures && !mod.files) {
-            mod.problem = "There is neither textures nor files nor riivolution in it.";
+        // Whatever is wrong with one mod, the game and the other mods must start.
+        try {
+            mod.id = Utf8(entry.filename());
+            // "/" separates the names in the settings and cannot be in a file name
+            if (mod.id.starts_with('.')) continue;
+            if (fs::is_directory(entry, inner)) {
+                mod.path = entry;
+            } else if (LowerText(Utf8(entry.extension())) == ".zip") {
+                mod.path = root / ".unpacked" / entry.filename();
+                mod.problem = Unpacked(entry, mod.path);
+            } else {
+                continue;
+            }
+            Describe(mod);
+            if (mod.problem.empty() && !mod.textures && !mod.files) {
+                mod.problem = "There is neither textures nor files nor riivolution in it.";
+            }
+        } catch (const std::exception&) {
+            if (mod.id.empty()) mod.id = "?";
+            if (mod.title.empty()) mod.title = mod.id;
+            mod.textures = mod.files = false;
+            mod.contents.clear();
+            mod.problem = "The mod cannot be read.";
         }
         mod.enabled = mod.problem.empty() && std::find(off.begin(), off.end(), mod.id) == off.end();
         mods.push_back(std::move(mod));

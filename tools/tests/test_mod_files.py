@@ -27,6 +27,9 @@ class ModFiles(unittest.TestCase):
             (mods / "no_zip.zip").write_bytes(b"hello")
             with zipfile.ZipFile(mods / "wrong_sum.zip", "w", zipfile.ZIP_STORED) as z: z.writestr("files/a.bin", "correct")
             data = (mods / "wrong_sum.zip").read_bytes(); (mods / "wrong_sum.zip").write_bytes(data.replace(b"correct", b"changed"))
+            zipped(mods / "old_names.zip", {"textures/AAAA.png": b"p"})
+            data = (mods / "old_names.zip").read_bytes(); (mods / "old_names.zip").write_bytes(data.replace(b"AAAA", b"gr\x81n"))
+            (mods / "json_folder/mod.json").mkdir(parents=True); (mods / "json_folder/files").mkdir()
             program = tmp / "test"
             subprocess.run(["clang++", "-std=c++20", "-Wall", "-Wextra", "-fsanitize=address,undefined", "-g", f"-I{RUNTIME}/include", str(RUNTIME / "tests/mod_files_tests.cpp"),
                             str(RUNTIME / "src/mod_files.cpp"), "-lz", "-o", str(program)], check=True)

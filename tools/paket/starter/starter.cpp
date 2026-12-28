@@ -362,7 +362,12 @@ void WriteConfig(const fs::path& data) {
     if (lines.empty()) lines = {"[video]", api, "widescreen = true", "vsync = true", "show_fps = false", "", "[network]", "enabled = false", "", "[paths]"};
     const std::vector<std::string> before = lines;
     const auto set = [&](const std::string& key, const std::string& value) {
-        const auto it = std::find_if(lines.begin(), lines.end(), [&](const std::string& line) { return line.rfind(key + " =", 0) == 0; });
+        const auto it = std::find_if(lines.begin(), lines.end(), [&](const std::string& line) { 
+            const size_t start = line.find_first_not_of(" \t"); // von Hand geschrieben auch ohne Leerzeichen oder eingerueckt
+            if (start == std::string::npos || line.compare(start, key.size(), key) != 0) return false;
+            const size_t next = line.find_first_not_of(" \t", start + key.size());
+            return next != std::string::npos && line[next] == '=';
+        });
         if (it != lines.end()) {
             *it = key + " = " + value;
             return;

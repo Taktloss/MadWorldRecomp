@@ -53,6 +53,11 @@ int main(int count, char** arguments) {
         CHECK(mod && !mod->problem.empty() && !mod->enabled);
         if (!mod || mod->problem.empty()) std::printf("  %s\n", bad);
     }
+    // Names from before UTF-8 (byte 81 is an umlaut in DOS), and a folder where a file belongs
+    const Mod* old = Find(mods, "old_names.zip");
+    CHECK(old && old->problem.empty() && old->contents == std::vector<std::string>{"t:gr\xC3\xBCn"});
+    const Mod* folder = Find(mods, "json_folder");
+    CHECK(folder && folder->problem.empty() && folder->files && folder->title == "json_folder");
     CHECK(!fs::exists(root.parent_path() / "outside.txt") && !fs::exists(root / "outside.txt"));
     CHECK(Find(mods, "b_folder") && !Find(mods, "b_folder")->enabled);
 

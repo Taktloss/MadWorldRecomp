@@ -1,3 +1,4 @@
+#include "mods.h"
 #include "memory.h"
 #include "hle/audio/ax_dsp.h"
 #include "gx_worker.h"
@@ -45,10 +46,10 @@ extern "C" void PPCHalt_8012E5A4()
     // folder gets the same artifact set, and exit non-zero.
     RT_LOGF(RT_TAG_OS, "PPCHalt called, exiting process\n");
     std::fflush(stderr);
-    std::string details = "Mario Kart Wii executed PPCHalt, which the console only reaches after an "
+    std::string details = "MadWorld executed PPCHalt, which the console only reaches after an "
                           "unrecoverable error.";
     if (!g_layoutPanicControl.empty()) {
-        details = "Mario Kart Wii could not build the interface for " + g_layoutPanicControl +
+        details = "MadWorld could not build the interface for " + g_layoutPanicControl +
                   " (LinkList.h:573). Try starting without custom mods. If the problem persists, "
                   "verify the game and mod files.";
     }
@@ -100,7 +101,7 @@ extern "C" void OS__Panic_801A2660_Cpu(CpuContext* ctx)
     std::fflush(stderr);
     std::fflush(stdout);
 
-    std::string details = "Mario Kart Wii reported an OS panic";
+    std::string details = "MadWorld reported an OS panic";
     if (!file.empty()) {
         details += " at ";
         details += file;
@@ -111,6 +112,11 @@ extern "C" void OS__Panic_801A2660_Cpu(CpuContext* ctx)
         details += "\n\n";
         details += fmt;
     }
+    std::string mods;
+    for (const auto& mod : Mods::List()) {
+        if (mod.enabled && mod.files) mods += (mods.empty() ? "" : ", ") + mod.title;
+    }
+    if (!mods.empty()) details += "\n\nThese mods replace files of the game, try without them: " + mods;
     RuntimeCrash::WriteCrashArtifacts("panic", details);
     SetRuntimeExitCode(EXIT_FAILURE);
     ShowRuntimeFatalPopup("the guest operating system reported a panic", details);
@@ -149,7 +155,7 @@ extern "C" uint32_t Exit_801AE58C(int status)
     std::fflush(stderr);
     if (status != 0) {
         const std::string details =
-            "Mario Kart Wii called exit(" + std::to_string(status) + ").";
+            "MadWorld called exit(" + std::to_string(status) + ").";
         RuntimeCrash::WriteCrashArtifacts("exit", details);
         ShowRuntimeFatalPopup("the game exited with an error status", details);
         MarkFatalErrorReported();
