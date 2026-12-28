@@ -26,3 +26,6 @@
 | 28.12.2026 | Kein FXAA, keine anisotrope Filterung, kein MSAA, kein eigener Bicubic-Filter | FXAA matschig, anisotrop 16x ohne sichtbaren Unterschied (beides nur im ersten Level angesehen), MSAA stürzte ab (Bicubic nicht ausprobiert, FSR 1 deckt das Hochskalieren ab); Nutzer am 27.12.2026: Bildverbesserer ohne Nutzen weglassen | gilt |
 | 28.12.2026 | Kein zweiter Weg über schnellere Spiellogik | laut Vorgabe nur, wenn Havok, KI und Zeitfenster nachweislich stimmen; das ist nicht nachgewiesen | Streichung noch vom Nutzer zu bestätigen |
 | 28.12.2026 | Das Repo wird mit 0.1.3 öffentlich | Wunsch des Nutzers; vorher Verlauf auf private Daten, Schlüssel und Spieldaten geprüft | gilt |
+| 28.12.2026 | Keine Fassung für macOS, gilt für alle Stellen in der Vorgabe | Entscheidung des Nutzers | gilt |
+| 28.12.2026 | Keine Bilder aus dem Spiel im Repo und auf der Projektseite | Wunsch des Nutzers, damit es keine Probleme gibt | gilt |
+| 28.12.2026 | Schrift und Anzeigen im HD-Bild bekommen eine eigene Größengrenze und eigenen Speicher, aber keinen eigenen Filter | härterer Filter für Schrift ausprobiert: neben echten 4x kaum sichtbar, Strahlen und Verläufe wurden gröber | gilt |

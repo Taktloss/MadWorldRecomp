@@ -1,6 +1,7 @@
 #!/bin/bash
 # Startet die Windows-Fassung (tools/build_windows.sh) unter Wine, ohne Fenster und stumm, in eigener Wine-Umgebung.
 # run_windows_test.sh SEK [SEK ...]: Bilder nach so vielen Sekunden in work/test_win/bild_SEK.png, Protokoll lauf.log
+# TON=disk: Ton in eine Datei statt nirgendwohin, sdlaudio.raw im Programmordner, auswerten mit tools/check_audio.py
 # SPIELSTAND=ORDNER: Vorlage aus work/run. WIICOMPILED_INPUT_SCRIPT wie bei tools/run_game.sh
 set -eu
 cd "$(dirname "$0")/.."
@@ -34,6 +35,6 @@ export WIICOMPILED_NO_FATAL_POPUP=1 WIICOMPILED_SHADER_WAIT="${WIICOMPILED_SHADE
 rm -f "$ORT"/bild_*.png; exec > "$ORT/lauf.log" 2>&1
 timeout -k 5 $(( $(printf '%s\n' "$@" | sort -n | tail -1) + 20 )) gamescope --backend headless -W 1280 -H 720 -- bash -c '
   cd "$ORT/programm"; # SDL_AUDIO_DRIVER von aussen kommt im Windows-Programm nicht an (gemessen), deshalb erst in Wine setzen
-  wine cmd /c "set SDL_AUDIO_DRIVER=dummy&& WiiCompiled.exe" & P=$!; T=0
+  wine cmd /c "set SDL_AUDIO_DRIVER=${TON:-dummy}&& WiiCompiled.exe" & P=$!; T=0
   for S in $ZEITEN; do sleep $((S - T)) & S1=$!; T=$S; wait -n $P $S1; kill -0 $P 2>/dev/null || { kill $S1; break; }; gamescopectl screenshot "$ORT/bild_$S.png"; done
   sleep 2; if kill -0 $P 2>/dev/null; then wineserver -k; echo "vom Skript beendet"; else wait $P; echo "Programm endete selbst, Code $?"; fi'

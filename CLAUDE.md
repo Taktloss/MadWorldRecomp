@@ -77,6 +77,8 @@ tools/run_windows_test.sh 6 14 60                    # Windows-Fassung unter Win
 tools/test_zwischenbilder.sh                         # Auroras Tests der Zwischenbilder
 BILDSCHIRM=240 tools/run_game.sh foto 60             # Testbildschirm mit 240 Hz
 tools/paket/linux.sh; tools/paket/windows.sh         # fertige Pakete nach work/paket, prüft selbst auf Spieldaten (Stand: letzter Commit)
+tools/paket/test_fortsetzen.sh work/disc               # Einrichtung abbrechen und fortsetzen, etwa 4 min
+gh workflow run windows.yml -f version=v0.1.3        # Paket auf echtem Windows prüfen (GitHub, ohne Spieldaten)
 WIICOMPILED_MODS=<Ordner>                            # anderer Mod-Ordner, sonst mods/ neben der Config.toml
 tools/build_and_photo.sh 5 9                         # bauen, starten, Bilder und gefiltertes Protokoll
 tools/stack.sh [Sekunden]                            # Aufrufketten des laufenden Programms: work/run/stack.txt

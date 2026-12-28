@@ -56,9 +56,9 @@ More in the [player guide](tools/paket/anleitung/README.txt), also in German, Fr
 | First level up to the boss | played in one go by a test program; a fair playthrough by a person is still open |
 | Speed | 30 game steps per second like the original, in-between frames on top |
 | Linux package | sets itself up and plays into a level, tested on one computer |
-| Windows package | sets itself up under Wine; **not tested on a real Windows PC** |
+| Windows package | sets itself up and plays under Wine; start window, setup and compiler checked on real Windows, **the game itself not yet** |
 | Real Wii Remote, Steam Deck | not tested |
-| macOS | not available |
+| macOS | not planned |
 
 Details (in German) are in [STATUS.md](STATUS.md).
 

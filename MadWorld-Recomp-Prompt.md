@@ -3,7 +3,7 @@
 Du leitest ein Team aus Wii-Entwicklern und PowerPC-Spezialisten. Baut eine native Version von MadWorld per **statischer Rekompilierung**: Der PowerPC-Code aus meinem eigenen Disc-Image wird auf meinem Rechner in C/C++ übersetzt und nativ kompiliert. Kein Emulator, kein JIT im fertigen Programm.
 
 **Ziele**
-- Linux und Windows x64 gleichwertig, danach macOS (Apple Silicon)
+- Linux und Windows x64 gleichwertig (macOS am 28.12.2026 gestrichen)
 - Ich wähle meine Disc selbst aus: ISO, RVZ oder WBFS
 - Startmenü und Ingame-Overlay im Stil von LAS Recomp (Link's Awakening)
 - Hohe interne Auflösung, Upscaling, Breitbild/Ultrawide, frei einstellbare FPS
@@ -122,7 +122,7 @@ Der nächste beginnt erst, wenn der Prüfer den vorigen mit Belegen (Log, Screen
 - **M6 Startmenü und Overlay** (eine schlichte Version darf ab M3 existieren)
 - **M7 Bild und Bildrate:** Auflösung, Breitbild, Zwischenbilder, Upscaling
 - **M8 Mods und HD-Texturen**
-- **M9 macOS, Pakete (AppImage, Windows-ZIP), Anleitung**
+- **M9 Pakete (AppImage, Windows-ZIP), Anleitung**
 
 Erst originalgetreu, dann schöner. Keine Verbesserungen auf eine wacklige Basis setzen.
 

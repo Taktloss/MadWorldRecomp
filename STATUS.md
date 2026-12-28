@@ -11,8 +11,8 @@
 - **M5 abgelehnt**, weil Belege fehlen: kein Durchgang am Stück, die meisten Bosse nur geschwächt besiegt, Finisher und Quick-Time-Events je Typ mit Gamepad offen, echtes Windows offen
 - **M6 mit Auflagen angenommen:** Seite "Spieldateien" und die Reiter Bildrate, Spielhilfen und System fehlten, F10 statt F1. Nachgerüstet, siehe unten, noch nicht vom Prüfer nachgeprüft
 - **M7 mit Auflagen angenommen:** in der Auswahl fehlten 144 FPS, freier Wert und unbegrenzt, eigene Auflösung (nachgerüstet, siehe unten). Weiter ohne anisotrope Filterung, Bicubic und experimentelle Spiellogik, Gründe in DECISIONS.md
-- **M8 abgelehnt:** zwei Mod-Fehler beim Start (behoben, siehe unten, noch nicht vom Prüfer nachgeprüft), Schrift und Anzeige im HD-Paket nicht getrennt behandelt
-- **M9 abgelehnt:** macOS fehlt, echtes Windows ungeprüft, abgebrochene Einrichtung kompiliert von vorn. Pakete, Anleitung und Fehlerfälle sind in Ordnung
+- **M8 abgelehnt:** zwei Mod-Fehler beim Start (behoben, siehe unten, noch nicht vom Prüfer nachgeprüft), Schrift und Anzeige im HD-Paket nicht getrennt behandelt (nachgerüstet, siehe unten)
+- **M9 abgelehnt:** macOS fehlt (seit 28.12.2026 vom Nutzer gestrichen), echtes Windows ungeprüft (Paket ohne Spiel jetzt geprüft, siehe unten), abgebrochene Einrichtung kompiliert von vorn (behoben, siehe unten). Pakete, Anleitung und Fehlerfälle sind in Ordnung
 - M6 und M7 zählen erst, wenn M5 abgenommen ist
 
 **Meilenstein M3:** Vom unabhängigen Prüfer am 27.12.2026 abgenommen (Commit `b05ec82`), mit Nacharbeiten (unten unter "Nach der Abnahme von M3").
@@ -104,7 +104,14 @@
 - Offen: echte SD-Karte; steht `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS` in der Umgebung, bricht Aurora beim Fensteröffnen ab (`window.cpp:705`), nur im Test aufgefallen
 - Zwischenbilder bei 240 Hz (Testbildschirm, Asian Town, 720p): 234 bis 237 FPS ohne Nebenlast, weiter 300 Spielbilder in 10 s, Mitte 33,3 ms, 99 % unter 44 ms, einzelne bis 81 ms beim Laden.
   Sechs gleiche Augenblicke mit und ohne Zwischenbilder verglichen, keine Bildfehler
-- Offen gegenüber der Vorgabe: macOS, HD-Paket mit getrennter Behandlung von Schrift und Anzeige
+- Abgebrochene Einrichtung macht weiter (28.12.2026, noch in keinem Paket): umgewandelter Code und fertige Teile bleiben mit Prüfsumme liegen. Geprüft mit `tools/paket/test_fortsetzen.sh` unter Linux:
+  zweimal beim Bauen abgebrochen, ein Teil beschädigt, danach fertig gebaut; kein fertiges Teil doppelt, Spielcode nicht noch einmal umgewandelt. Ein Abbruch beim Lesen der Disc oder Umwandeln beginnt von vorn
+- Paket 0.1.3 auf echtem Windows (28.12.2026, GitHub-Rechner mit Server 2022 und 2025, Ablauf `.github/workflows/windows.yml`, nur von Hand gestartet, ohne Spieldaten): Startfenster in fünf Sprachen,
+  Grafikbibliothek lädt, Einrichtung meldet fehlende und falsche Disc, beiliegender Compiler baut den echten Vorkopf und ein eigenes Programm, das läuft. **Offen:** das Spiel selbst auf echtem Windows, Ton, Gamepad und echte Grafikkarte
+- Windows-Programm unter Wine mit dem Stand nach 0.1.3 (28.12.2026, `tools/run_windows_test.sh`, mit Levelsprüngen und Cheats): Kampf in Level 103 mit simuliertem Gamepad (Vibration, Tastensymbole), Sprünge nach 106, 302, 401, 502, D01 und 201
+  samt Boss-Sprung ohne Absturz (meist Einleitungen, nur kurz angesehen), Bildzeiten im Kampf im Mittel 33,3 ms je Spielbild. Ton über 119 s aufgezeichnet: eine Lücke von 0,3 ms im Vorspann, im Kampf keine
+  - Abgebrochene Windows-Einrichtung (Abbruch bei 6 von 92 Teilen) macht weiter und wird fertig
+  - **Direct3D 12 ungeprüft:** Wine lehnt es hier ab ("create fence handle failed", E_NOTIMPL), das Spiel wechselt dann von selbst auf Vulkan. Alle Windows-Bilder bisher sind also Vulkan; auf echtem Windows ist Direct3D 12 die erste Wahl
 
 ### Nach der Abnahme von M3
 - Der Wiimote-Hinweis vor den Logos wird übersprungen (`strap_screen.cpp`, `[video] skip_strap_screen`, Vorgabe an; Schalter unter Grafik, "Start und Leistung"). Geprüft: Logos beginnen nach etwa 4 s
@@ -462,6 +469,8 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
   - Bis zu sechs Levelwechsel hintereinander blieben unter 1 GB, die Meldung "budget" kam nie
   - Nicht geprüft: Minispiele, Level über den Anfang hinaus, schwächere Grafikkarten, Windows
   - `tools/make_hd_textures.py` macht dasselbe mit Dateien, als Ausgangspunkt für eigene Texturen
+  - Schrift und Anzeigen getrennt (28.12.2026, `patches/aurora/0009`): erkannt an der Zeichnung ohne Perspektive. Ihre Bögen (1024 x 1024) wurden bei "4x" nur verdoppelt, ab 1300 Zeilen Bildschirmhöhe gehen sie jetzt bis 4096,
+    mit eigenen 512 MB; ohne Platz bleibt es beim Doppelten. In 1440p verglichen (Menü, Boss-Tafel, Kampf in Asian Town): Text und Anzeigen schärfer, Speicher 904 gegen 1274 MB, Bildzeiten gleich
 - `tools/patch_aurora.sh` vergleicht jetzt den ganzen Stand, weil sich Patch 1 und 4 dieselbe Datei teilen
 - Steuerung, geprüft am 27.12.2026: zwei Gamepad-Belegungen ("As shown" und "Modern"), Tastatur mit Maus, jede Taste unter CONTROLS änderbar
   (`control_logic.h` Regeln mit Tests, `controls.cpp` Geräte und `[controls]` in der Config). Die frühere Seite stellte nur den GameCube-Controller
