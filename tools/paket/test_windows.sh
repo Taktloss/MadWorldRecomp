@@ -1,6 +1,6 @@
 #!/bin/bash
 # Erster Start des Windows-Pakets unter Wine, ohne Fenster und stumm, in eigener Wine-Umgebung. Braucht etwa 3 min.
-# test_windows.sh <Ordner der entpackten Disc> [SEK nach dem Bauen]: Bilder und lauf.log in work/test_winpaket
+# [SCHLUESSEL=<Datei>] test_windows.sh <Disc-Datei oder Ordner> [SEK nach dem Bauen]: Bilder und lauf.log in work/test_winpaket
 set -eu
 cd "$(dirname "$0")/../.."
 export WARTEN=${2:-25} ORT=$PWD/work/test_winpaket; QUELLE=$(realpath "$1") DAUER=${DAUER:-400}; export DAUER
@@ -8,7 +8,8 @@ exec 9> work/win/test.sperre; flock -n 9 || { echo "Es läuft schon ein Windows-
 rm -rf "$ORT"; mkdir -p "$ORT"
 if [ -d "$QUELLE" ]; then export DISC="$ORT/disc"; ln -s "$QUELLE" "$DISC"
 else export DISC="$ORT/disc.${1##*.}"; ln "$QUELLE" "$DISC"; fi  # cmd zerlegt Namen mit &
- unzip -q work/paket/MadWorld-Windows.zip -d "$ORT/Neuer Ordner ä"
+[ -z "${SCHLUESSEL:-}" ] || cp "$SCHLUESSEL" "$ORT/common-key.bin"  # fuer verschluesselte Discs
+unzip -q work/paket/MadWorld-Windows.zip -d "$ORT/Neuer Ordner ä"
 export WINEPREFIX=$PWD/work/win/prefix WINEDLLOVERRIDES="mshtml,winemenubuilder.exe,winepulse.drv,winealsa.drv,wineoss.drv=d" WINEDEBUG=-all
 export WIICOMPILED_NO_FATAL_POPUP=1 WIICOMPILED_SHADER_WAIT=0
 [ -d "$WINEPREFIX" ] || timeout 60 wineboot -i >/dev/null 2>&1
