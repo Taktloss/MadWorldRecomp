@@ -32,7 +32,7 @@ Das Programmsymbol (`tools/paket/symbol.svg`) ist selbst gezeichnet.
 | peiikai/LASRecomp | `f637469` | MIT | Vorbild Menü |
 | encounter/decomp-toolkit | `3eb7314` | MIT/Apache-2.0 | Werkzeug |
 | matteo101man/madworldsource | siehe `ref/` | **keine** | nur gelesen, nichts übernehmen |
-| encounter/nod | `ebd80ca`, Windows: `v2.0.0-alpha.12` | MIT/Apache-2.0 | `nodtool` liest die Standardformate, liegt den Paketen bei |
+| encounter/nod | `ebd80ca`, Windows: `v2.0.0-alpha.12` | MIT/Apache-2.0 | `nodtool` liest die Standardformate, nur lokal für Tests, nicht in den Paketen |
 | mstorsjo/llvm-mingw | `20260616`, Pakete: `20261006` (LLVM 23.1.3) | Apache-2.0 mit LLVM-Ausnahme, mingw-w64: ZPL u. a. | Compiler; Clang, LLD, Kopfdateien und Bibliotheken verkleinert in den Paketen |
 | encounter/dawn (Windows) | `v20260807.225922` | BSD-3-Clause | Grafikbibliothek, `webgpu_dawn.dll` im Windows-Paket. Mitgelieferte `dxcompiler.dll` und `dxil.dll` (Microsoft) kommen **nicht** ins Paket |
 | .NET Laufzeit | 9.0.21 | MIT | Einrichtung und Übersetzer in den Paketen |

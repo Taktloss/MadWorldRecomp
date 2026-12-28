@@ -16,5 +16,5 @@
 | 28.12.2026 | Mods sind Ordner oder ZIP in `mods/`, der oberste gewinnt. ZIPs werden nach `mods/.unpacked` entpackt | ein Weg für beides, Aurora und der Dateiaustausch brauchen echte Dateien | gilt |
 | 28.12.2026 | Fertige Pakete bauen das Spiel beim ersten Start aus der Disc des Spielers, Compiler liegt bei | Pakete dürfen keinen Spielcode enthalten | gilt |
 | 28.12.2026 | Windows-Paket ohne `dxcompiler.dll` und `dxil.dll`; die Visual-C++-Laufzeit liegt nicht bei, das Startfenster prüft sie und öffnet Microsofts Seite | Weitergabe nicht oder nur unter Bedingungen erlaubt | gilt |
-| 28.12.2026 | `nodtool` in den Paketen enthält die öffentlich bekannten Wii-Schlüssel aus encounter/nod, ohne sie ist keine ISO, WBFS oder RVZ lesbar. Ins Repo kommen sie nicht | die Pakete liegen nur auf dem Rechner des Nutzers | vor einer Weitergabe entscheidet der Nutzer |
+| 28.12.2026 | Pakete ohne `nodtool`: Es enthält die öffentlich bekannten Wii-Schlüssel. Spieler entpacken ihre Disc vorher (Dolphin) und wählen den Ordner, NKit geht direkt | Vorschlag des Nutzers, damit nichts Heikles im Release steckt | gilt |
 | 28.12.2026 | Bei einer Weitergabe gehört `MadWorld-Quellen.tar.xz` neben die Pakete (`tools/paket/quellen.sh`) | GPL-3.0; das Repo ist privat | gilt |

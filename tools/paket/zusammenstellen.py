@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stellt den Paketordner zusammen. Fuer Linux im Baucontainer (tools/paket/linux.sh), fuer Windows direkt (tools/paket/windows.sh).
 
-Aufruf: zusammenstellen.py linux <Bauordner> <Werkzeugordner> <nodtool> <Zielordner>
+Aufruf: zusammenstellen.py linux <Bauordner> <Werkzeugordner> <Zielordner>
         zusammenstellen.py windows … <llvm-mingw fuer Linux, mit dem gebaut wurde> <dasselbe fuer Windows>
 Ins Paket kommt nur, was Compiler und Linker beim Bau wirklich gelesen haben (aus ihren Abhaengigkeitslisten), und nichts,
 was aus der Disc entstanden ist. Den Rest baut tools/paket/einrichtung beim Spieler nach dem hier geschriebenen plan.json.
@@ -98,7 +98,7 @@ def link_command(build):
     return next(part for part in command["command"].split("&&") if "clang++" in part)
 
 
-def main(system, build, tools, nodtool, target, *llvm):
+def main(system, build, tools, target, *llvm):
     build, target, windows = str(Path(build).resolve()), Path(target), system == "windows"
     exe = ".exe" if windows else ""
     if target.exists(): shutil.rmtree(target)
@@ -156,7 +156,6 @@ def main(system, build, tools, nodtool, target, *llvm):
     shutil.copytree(f"{build}/wii_bootstrap", target / "beilagen/wii_bootstrap")
     shutil.copytree(tools, target / "werkzeug")
     copy("tools/paket/texte.tsv", target / "werkzeug/texte.tsv")
-    copy(nodtool, target / f"werkzeug/nodtool{exe}")
     if windows:
         # ohne dxcompiler.dll und dxil.dll: letztere gehoert Microsoft, und Dawn nimmt sonst den Compiler aus Windows
         for name in ("SDL3.dll", "webgpu_dawn.dll"): copy(f"{build}/{name}", target / "beilagen" / name)
@@ -171,4 +170,4 @@ def main(system, build, tools, nodtool, target, *llvm):
 
 
 if __name__ == "__main__":
-    sys.exit(main(*sys.argv[1:]) if len(sys.argv) == {"linux": 6, "windows": 8}.get(sys.argv[1] if len(sys.argv) > 1 else "") else __doc__)
+    sys.exit(main(*sys.argv[1:]) if len(sys.argv) == {"linux": 5, "windows": 7}.get(sys.argv[1] if len(sys.argv) > 1 else "") else __doc__)

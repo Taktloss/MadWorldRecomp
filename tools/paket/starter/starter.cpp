@@ -153,6 +153,14 @@ std::vector<Item> Places() {
     return places;
 }
 
+// Eine entpackte Disc. Dolphin legt "sys" und "files" je nach Befehl noch in den Ordner DATA.
+bool IsUnpackedDisc(const fs::path& path) {
+    std::error_code error;
+    for (const fs::path& at : {path, path / "DATA"})
+        if (fs::is_regular_file(at / "sys" / "main.dol", error) && fs::is_directory(at / "files", error)) return true;
+    return false;
+}
+
 struct Browser {
     fs::path folder; // leer: die Orte
     std::vector<Item> items;
@@ -171,7 +179,7 @@ struct Browser {
                 std::error_code inner;
                 const std::string name = Utf8(it->path().filename());
                 if (name.empty() || name[0] == '.' || name[0] == '$') continue;
-                if (it->is_directory(inner)) found.push_back({name, it->path(), true});
+                if (it->is_directory(inner)) found.push_back({name, it->path(), !IsUnpackedDisc(it->path())});
                 else if (LooksLikeDisc(it->path())) found.push_back({name, it->path(), false});
             }
             if (error) {
@@ -448,7 +456,7 @@ void Window::Choose(ImVec2 min, ImVec2 max) {
     const float in = m_unit * 3, size = m_unit * 3.4f, row = m_unit * 5.4f;
     float y = min.y + in;
     if (m_browser.folder.empty())
-        y += Write({min.x + in, y}, size, kInk, T("Wo liegt deine Disc-Datei von MadWorld (Europa)? Erlaubt sind ISO, WBFS, RVZ, WIA, CISO, GCZ, NFS und NKit."), max.x - min.x - in * 2);
+        y += Write({min.x + in, y}, size, kInk, T("Wo liegt der entpackte Ordner deiner Disc von MadWorld (Europa)? Entpacken geht mit dem Emulator Dolphin: Rechtsklick auf das Spiel, Eigenschaften, Dateisystem, ganze Disc entpacken. NKit-Dateien gehen direkt."), max.x - min.x - in * 2);
     else
         y += Write({min.x + in, y}, size, kInk, Shorten(Utf8(m_browser.folder), size, max.x - min.x - in * 2));
     y += m_unit * 1.2f;
@@ -457,7 +465,7 @@ void Window::Choose(ImVec2 min, ImVec2 max) {
 
     auto& items = m_browser.items;
     const int count = static_cast<int>(items.size()), visible = std::max(1, static_cast<int>((max.y - in * 0.6f - y) / row));
-    if (count == 0) Write({min.x + in, y + m_unit}, size, kInkFaded, T("Hier liegt keine Disc-Datei."));
+    if (count == 0) Write({min.x + in, y + m_unit}, size, kInkFaded, T("Hier liegt keine Disc."));
     const auto pressed = [](std::initializer_list<ImGuiKey> keys) { return std::any_of(keys.begin(), keys.end(), [](ImGuiKey key) { return ImGui::IsKeyPressed(key, true); }); };
     int& marked = m_browser.marked;
     const int before = marked;

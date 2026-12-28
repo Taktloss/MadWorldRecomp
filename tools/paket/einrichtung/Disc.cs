@@ -270,7 +270,11 @@ public static class Disc
     {
         source = Path.GetFullPath(source);
         if (!File.Exists(source) && !Directory.Exists(source)) throw new Meldung("Nicht gefunden: {0}", source);
+        if (Directory.Exists(source) && !File.Exists(Path.Combine(source, "sys", "main.dol")) && Directory.Exists(Path.Combine(source, "DATA"))) source = Path.Combine(source, "DATA"); // so legt Dolphin ganze Discs ab
         var format = Format(source);
+        // Die Pakete enthalten nodtool nicht, weil darin die Wii-Schluessel stecken
+        if (format is not ("Ordner" or "NKit 1") && !File.Exists(nodtool))
+            throw new Meldung("Diese Disc-Datei ist verschlüsselt, das Paket kann sie nicht lesen. Entpacke sie zuerst mit dem Emulator Dolphin (Rechtsklick auf das Spiel, Eigenschaften, Dateisystem, ganze Disc entpacken) und wähle dann den Ordner.");
         var work = target + ".neu";
         if (Directory.Exists(work)) Directory.Delete(work, true);
         Directory.CreateDirectory(Path.GetDirectoryName(work)!);
