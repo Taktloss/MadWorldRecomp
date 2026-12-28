@@ -2,6 +2,11 @@
 
 **Meilenstein M1:** Vom unabhängigen Prüfer am 26.12.2026 im zweiten Anlauf abgenommen (Commit `f858a8c`).
 **Meilenstein M2:** Vom unabhängigen Prüfer am 26.12.2026 angenommen, mit Nacharbeiten (unten unter "Offen").
+**Meilenstein M4:** Vom unabhängigen Prüfer am 28.12.2026 mit Auflagen angenommen (Stand `5e76acb`). Auflagen:
+- STATUS.md berichtigen: erledigt
+- Fairer Durchgang des Nutzers von Start bis Little Eddie: offen. Scheitert er an einem Spielfehler, ist M4 wieder offen
+- Vor der Abnahme von M5: kurzer Dolphin-Vergleich für Treffer oder Finisher (Treffer erledigt), Bahnhof und Boss (offen)
+
 **Meilenstein M3:** Vom unabhängigen Prüfer am 27.12.2026 abgenommen (Commit `b05ec82`), mit Nacharbeiten (unten unter "Nach der Abnahme von M3").
 
 ## Geprüft (selbst ausgeführt)
@@ -33,22 +38,25 @@
 - SDL ist hier nur mit PipeWire gebaut; die Entwicklerdateien für ALSA und PulseAudio fehlen auf diesem Rechner
 
 ### M4 bisher
+- Gegner aus dem RSO, vom Prüfer am 28.12.2026 gemessen: In 12 s Kampf im Tutorial liefen 175 verschiedene Funktionen aus `enemyRSO.rso`.
+  Der erste Gegner hat seine Methodentabelle im RSO, läuft auf Jack zu und verliert durch Schläge Leben
 - Bildvergleich mit dem Original in Dolphin (28.12.2026, gleicher Spielstand, gleiche Tasten, beide 854x480, mit dem Auge und mit Differenzbild):
   Menüs, Karte, Eröffnungsszene von "Central Station" (14 Bildpaare im Abstand von 13 s) und der Tutorialbeginn mit Anzeige stimmen überein in Figuren, Schatten, Farben, Text und Lage.
   Unterschiede: Regen und Rauch (laufen zufällig), Wii-Tasten statt unserer Symbole und der schwarze Rand, den wir abschneiden (beides Absicht)
-  - Am 28.12.2026 dazu, nach Augenschein: im Tutorial 60 s lang jede Sekunde in die Luft geschlagen, die Kamera dreht sich dabei in beiden langsam gleich weit weg.
-    Dann vorwärts zum Autostapel gelaufen: Karte, Kamera hinter Jack und der Gegner, der folgt, passen. Offen: Treffer, Finisher, Bahnhof und Boss im Vergleich
+  - Kampf im Tutorial, nach Augenschein: Schläge, Treffer, Blut, "KRAASH", Schwung-Anzeige, der Gegner, der folgt, Karte und Kamera passen.
+    A gilt nur kurz gedrückt als Schlag (0,12 s trifft, 0,3 s nicht, in beiden gleich). Offen: Finisher, Bahnhof und Boss im Vergleich
   - Offen: In der Einstellung "Who's there? Show yourself!" hat die Schattenkante rechts in Dolphin zwei kleine Zacken, bei uns ist sie gerade. Auch mit dreifacher Auflösung und
     genauer Tiefe in Dolphin gleich. Ursache nicht gefunden, mit einer echten Wii nicht verglichen
-  - Kämpfe, Bahnhof und Boss sind nicht mit Dolphin verglichen
 - "Central Station" am Stück vom Startbildschirm über die Karte bis zu Little Eddie gespielt (28.12.2026, Testprogramm, vierfaches Tempo, ohne Raumsprung und ohne Versetzen).
   Kein Absturz und kein Spielfehler gesehen:
   - Tutorial, 200.000 Punkte, Bonusrunde "Turbinator", Fußweg in den Bahnhof, Sprung an der Treppe auf den Steg, "Rocket Reamer", Gong, Bosskampf mit vollen 1500 Leben.
     Durch echte Treffer auf 1 Leben gebracht, der Schlussangriff begann, dann war die Testzeit um
-  - Schlussangriff in einem eigenen kurzen Lauf geprüft (Sprung in den Bahnhof, Jack an den Gong gestellt, Boss auf 30 Leben gesetzt): Bewegungen, "WINNER", Ranking 178, zurück auf der Karte.
+  - Schlussangriff in einem eigenen kurzen Lauf geprüft (Sprung in den Bahnhof, Jack an den Gong gestellt, 1.600.000 Punkte gesetzt, Leben aufgefüllt, Boss auf 30 Leben gesetzt): Bewegungen, "WINNER", Ranking 178, zurück auf der Karte.
     Dass er im langen Lauf nicht fertig wurde, lag am Testprogramm: Es wollte weglaufen, statt zu schütteln
-  - Testhilfen in diesem Lauf: Leben und Versuche aufgefüllt, Punkte zweimal gesetzt (199.000 und 1.600.000), Testprogramm im Bahnhof einmal ausgetauscht (das Spiel lief weiter)
-  - Tutorial ganz ohne Testhilfen geschafft (zwei Läufe). Einer davon kam ohne Lebenshilfe zu Fuß in die Bahnhofshalle, nur die Punkte waren gesetzt; dort starb Jack zu oft
+  - Testhilfen im langen Lauf: Leben und Versuche aufgefüllt, Punkte zweimal gesetzt (199.000 und 1.600.000), Testprogramm im Bahnhof einmal ausgetauscht (das Spiel lief weiter)
+  - Berichtigt: Hier stand, das Tutorial sei zweimal ganz ohne Testhilfen geschafft worden. Das ist nicht belegt: In den erhaltenen langen Läufen war die Lebenshilfe
+    eingeschaltet (im Tutorial vermutlich wirkungslos), andere Protokolle sind überschrieben. Der Prüfer spielte 1400 Spielsekunden ohne Hilfen, ohne Absturz, aber nicht bis zum Ende
+  - Am Ende von `work/test_m4t2/lauf.log` steht ein Signal 11. Es kommt erst nach dem Verlust des Bildschirms beim Beenden des Tests, vermutlich kein Spielfehler
   - Fairer Durchgang ohne jede Hilfe: offen, den spielt der Nutzer selbst
 
 ### Nach der Abnahme von M3
