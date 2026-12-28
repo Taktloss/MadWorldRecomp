@@ -71,6 +71,12 @@ python3 tools/make_hd_textures.py AUSGABE/texture_dumps ZIEL   # Texturen vergr�
 WIICOMPILED_SKIP_STRAP=1 tools/run_game.sh foto 7       # ohne Wiimote-Hinweis (rund 20 s fr체her); foto zeigt ihn sonst, damit alte Tastenpl채ne passen
 WIICOMPILED_START_MENU=1 tools/run_game.sh foto 7       # mit Startmen체; foto 체berspringt es sonst, weil es auf eine Eingabe wartet
 tools/test_setup_menu.sh                             # Setup-Men체 mit Pfeiltasten, Gamepad und Maus bedienen, ohne Spiel
+tools/build_windows.sh                               # Windows-Programm unter Linux nach work/build-windows bauen (vorher build_game.sh)
+tools/run_windows_test.sh 6 14 60                    # Windows-Fassung unter Wine, stumm und ohne Fenster: work/test_win/bild_*.png
+tools/test_zwischenbilder.sh                         # Auroras Tests der Zwischenbilder
+BILDSCHIRM=240 tools/run_game.sh foto 60             # Testbildschirm mit 240 Hz
+tools/paket/linux.sh; tools/paket/windows.sh         # fertige Pakete nach work/paket, pr체ft selbst auf Spieldaten (Stand: letzter Commit)
+WIICOMPILED_MODS=<Ordner>                            # anderer Mod-Ordner, sonst mods/ neben der Config.toml
 tools/build_and_photo.sh 5 9                         # bauen, starten, Bilder und gefiltertes Protokoll
 tools/stack.sh [Sekunden]                            # Aufrufketten des laufenden Programms: work/run/stack.txt
 python3 tools/guest_threads.py <mem1.bin>            # Spiel-Threads mit Aufrufketten aus einem Speicherabbild

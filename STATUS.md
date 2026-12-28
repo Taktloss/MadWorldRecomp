@@ -59,6 +59,17 @@
   - Am Ende von `work/test_m4t2/lauf.log` steht ein Signal 11. Es kommt erst nach dem Verlust des Bildschirms beim Beenden des Tests, vermutlich kein Spielfehler
   - Fairer Durchgang ohne jede Hilfe: offen, den spielt der Nutzer selbst
 
+### Windows, Zwischenbilder, Mods (28.12.2026)
+- Windows (`tools/build_windows.sh`, unter Linux gebaut): gesamter Spielcode übersetzt, Programm gebunden. Geprüft unter Wine: Logos, Shader-Bildschirm, Levelsprung nach Asian Town,
+  Kampfbeginn mit Anzeige, 60 FPS, kein Absturz in 75 s. **Offen: echtes Windows**, Ton, Gamepad und Direct3D 12 dort
+- Zwischenbilder (`patches/aurora/0007`, `vi.cpp`, Grafik → "Bilder pro Sekunde", Standard wie der Bildschirm). Geprüft in Asian Town: 60 FPS bei weiter 300 Spielbildern in 10 s,
+  also gleiches Tempo. Neun Kampfbilder angesehen, ohne Bildfehler. Auroras Tests 22 von 22. Offen: 120 Hz und mehr am echten Bildschirm, VRR, übrige Level, Motorrad
+- Mods (`mod_files.cpp` Ordner und ZIP, `mods.cpp` Anbindung, Menüseite MODS). Geprüft im Spiel: Texturmod als ZIP (248 rote Texturen), Dateimod (Logo-Video getauscht), beschädigtes ZIP
+  gemeldet, Überschneidung angezeigt. Als Test mit bösartigen ZIPs: `tools/tests/test_mod_files.py`. Offen: Umschalten und Reihenfolge von Hand im laufenden Spiel, echte Riivolution-Pakete
+- Einrichtung (`tools/paket/einrichtung`): 23 von 23 Fällen des Disc-Lesers richtig (alle Formate, beschädigt, falsche Disc). Die Pakete enthalten den Leser für verschlüsselte
+  Dateien nicht, dort geht der entpackte Ordner oder NKit
+- Offen gegenüber der Vorgabe: macOS, Menüseite "Spieldateien", HD-Paket mit getrennter Behandlung von Schrift und Anzeige
+
 ### Nach der Abnahme von M3
 - Der Wiimote-Hinweis vor den Logos wird übersprungen (`strap_screen.cpp`, `[video] skip_strap_screen`, Vorgabe an; Schalter unter Grafik, "Start und Leistung"). Geprüft: Logos beginnen nach etwa 4 s
   statt 24 s, danach Titel und Speicherauswahl; Schalter umgelegt und in der `Config.toml` gespeichert. Aus: Die Schleife `8026F4F8` ist in C++ nachgebildet, weil ein Ersatz das Original aus dem

@@ -25,6 +25,9 @@ HID = re.compile(rb"(\x85.\x95.\x09\x01[\x81\x91]\x00)+", re.S)
 def erlaubt():
     """Inhalte, die auch im Datenteil von main.dol stehen, aber nicht daher stammen."""
     table = Path("engine/wiicompiled/runtime/src/wiimote/wiimote_ext_crypto.cpp").read_text()
+    sdp = Path("engine/wiicompiled/runtime/src/hle/bluetooth/bt_sdp.cpp").read_text().split("kHidDescriptor = {")[1].split("}")[0]
+    registers = Path("ref/aurora-wiicompiled/lib/dolphin/gx/GXTexture.cpp").read_text()
+    zigzag = Path("work/deps/sdl-src/src/video/stb_image.h").read_text().split("stbi__jpeg_dezigzag[64+15] =")[1].split("};")[0]
     return (
         # Verschluesselung der Wiimote-Erweiterungen, aus Dolphin (GPL)
         bytes(int(v, 16) for v in re.findall(r"0x([0-9a-f]{2})\b", table)),
@@ -40,8 +43,14 @@ def erlaubt():
         b"invalid code lengths set\0invalid bit length repeat\0invalid literal/lengths set\0invalid distances set\0"
         b"invalid code -- missing end-of-block\0incorrect data check\0incorrect length check\0",
         b"invalid bit length repeat" + bytes(7),
-        # Reihenfolge der Bildpunkte in Wii-Texturen (Aurora)
-        bytes.fromhex("80818283a0a1a2a384858687a4a5a6a788898a8ba8a9aaab8c8d8e8facadaeaf"),
+        # Nummern der Texturregister (Aurora, GXTexture.cpp)
+        b"".join(bytes(int(v, 16) for v in re.findall(r"0x([0-9A-F]{2})\b", ids)) for ids in re.findall(r"constexpr u8 GXTex\w+Ids\[8\] = \{([^}]*)\}", registers)),
+        # Beschreibung der Wiimote fuer Bluetooth (Wiicompiled, GPL), steht so in jeder Wiimote
+        bytes(int(v, 16) for v in re.findall(r"0x([0-9A-F]{2})\b", sdp)),
+        # Zickzackfolge von JPEG (stb_image in SDL)
+        bytes(int(v) for v in re.findall(r"\d+", re.sub(r"//.*", "", zigzag))),
+        # Zeichentabelle in libSystem.IO.Compression.Native.so, unveraendert von Microsoft
+        bytes(range(0x30, 0x40)) + bytes(16),
         # Zahlenpaare in System.Linq.Parallel.dll
         b"".join(struct.pack(">HH", v, v + 3) for v in range(0x89, 0xB0, 2)),
     )
