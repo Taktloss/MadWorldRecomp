@@ -1,0 +1,152 @@
+diff --git a/lib/gfx/texture.hpp b/lib/gfx/texture.hpp
+index a2ff5d8..718f131 100644
+--- a/lib/gfx/texture.hpp
++++ b/lib/gfx/texture.hpp
+@@ -58,6 +58,7 @@ struct TextureRef {
+   uint32_t upscaleFactor = 0;
+   uint64_t firstSampledFrame = UINT64_MAX;
+   std::shared_ptr<TextureRef> upscaled;
++  bool drawnFlat = false;    // seen in a drawing without perspective: letters, displays, menus
+   uint64_t patchHash = 0; // not 0: the application draws own pictures into the enlarged twin
+   uint32_t patchRevision = 0;
+ 
+diff --git a/lib/gx/texture.cpp b/lib/gx/texture.cpp
+index 431833a..5677ded 100644
+--- a/lib/gx/texture.cpp
++++ b/lib/gx/texture.cpp
+@@ -8,6 +8,7 @@
+ #include "../gfx/tex_upscale.hpp"
+ #include "../gfx/texture_convert.hpp"
+ #include "../gfx/texture_replacement.hpp"
++#include "../webgpu/gpu.hpp"
+ #include "shader_info.hpp"
+ 
+ #include <absl/container/flat_hash_map.h>
+@@ -386,35 +387,47 @@ std::atomic<uint32_t> s_upscaleFactor = 0;
+ std::vector<std::weak_ptr<gfx::TextureRef>> s_upscaledSources;
+ uint64_t s_upscaleTexelsThisFrame = 0;
+ uint64_t s_upscaleFullUntil = 0;
++uint64_t s_sheetsFullFrame = UINT64_MAX;
+ uint32_t s_upscaledSinceLog = 0;
+ uint64_t s_lastUpscaleFrame = 0;
+ 
+-uint64_t upscaled_bytes() {
++bool is_large_sheet(const gfx::TextureHandle& twin) {
++  return std::max(twin->size.width, twin->size.height) > texture::UpscaleMaxDim;
++}
++
++// Large sheets are counted on their own.
++uint64_t upscaled_bytes(bool sheets) {
+   uint64_t bytes = 0;
+   std::erase_if(s_upscaledSources, [&](const auto& weak) {
+     const auto source = weak.lock();
+     if (!source || !source->upscaled) {
+       return true;
+     }
+-    bytes += texture_handle_size(source->upscaled);
++    if (is_large_sheet(source->upscaled) == sheets) {
++      bytes += texture_handle_size(source->upscaled);
++    }
+     return false;
+   });
+   return bytes;
+ }
+ 
+ // Drops the twins unused for longest until `needed` more bytes fit.
+-bool make_upscale_room(uint64_t needed) {
+-  uint64_t bytes = upscaled_bytes();
+-  while (bytes + needed > texture::UpscaleBudgetBytes) {
++bool make_upscale_room(uint64_t needed, bool sheets) {
++  uint64_t bytes = upscaled_bytes(sheets);
++  while (bytes + needed > (sheets ? texture::UpscaleFlatBudgetBytes : texture::UpscaleBudgetBytes)) {
+     gfx::TextureHandle oldest;
+     for (const auto& weak : s_upscaledSources) {
+       const auto source = weak.lock();
+-      if (source && source->upscaled && s_frameCount - source->upscaled->lastSampledFrame > texture::UpscaleIdleFrames &&
++      if (source && source->upscaled && is_large_sheet(source->upscaled) == sheets &&
++          s_frameCount - source->upscaled->lastSampledFrame > texture::UpscaleIdleFrames &&
+           (!oldest || source->upscaled->lastSampledFrame < oldest->upscaled->lastSampledFrame)) {
+         oldest = source;
+       }
+     }
+     if (!oldest) {
++      if (sheets) {
++        s_sheetsFullFrame = s_frameCount; // no use in asking again before the next frame
++      }
+       return false;
+     }
+     bytes -= texture_handle_size(oldest->upscaled);
+@@ -432,8 +445,19 @@ gfx::TextureHandle upscaled_or_same(const gfx::TextureHandle& handle, const GXTe
+   const auto patchCallback = handle->patchHash != 0 ? s_patchCallback.load(std::memory_order_relaxed) : nullptr;
+   const uint32_t patchRevision = patchCallback != nullptr ? s_patchRevision.load(std::memory_order_relaxed) : 0;
+   std::array<AuroraTexturePatch, MaxTexturePatches> patches;
++  if (g_gxState.projType == GX_ORTHOGRAPHIC) {
++    handle->drawnFlat = true;
++  }
++  const uint32_t largest = std::max(handle->size.width, handle->size.height);
++  const uint64_t largeTexels = static_cast<uint64_t>(handle->size.width) * handle->size.height * factor * factor;
++  const bool wantsLarge = handle->drawnFlat && s_sheetsFullFrame != s_frameCount && largest * factor > texture::UpscaleMaxDim &&
++                          largest * factor <= texture::UpscaleMaxDimFlat &&
++                          webgpu::g_graphicsConfig.surfaceConfiguration.height >= texture::UpscaleFlatMinHeight;
+   if (handle->upscaled) {
+-    if (handle->upscaleFactor == factor && handle->patchRevision == patchRevision) {
++    if (handle->upscaleFactor == factor && handle->patchRevision == patchRevision &&
++        // Made small before it was known to be a sheet, or while there was no room.
++        (!wantsLarge || is_large_sheet(handle->upscaled) || s_upscaleTexelsThisFrame != 0 || s_frameCount < s_upscaleFullUntil ||
++         !make_upscale_room(largeTexels * 4 * 4 / 3, true))) {
+       return handle->upscaled;
+     }
+     handle->upscaled.reset();
+@@ -452,8 +476,8 @@ gfx::TextureHandle upscaled_or_same(const gfx::TextureHandle& handle, const GXTe
+   }
+   const uint32_t wanted = factor;
+   factor = std::max(factor, 1u);
+-  const uint32_t largest = std::max(handle->size.width, handle->size.height);
+-  while (factor > 1 && largest * factor > texture::UpscaleMaxDim) {
++  const bool large = wantsLarge && make_upscale_room(largeTexels * 4 * 4 / 3, true);
++  while (factor > 1 && !large && largest * factor > texture::UpscaleMaxDim) {
+     factor /= 2;
+   }
+   const uint64_t texels = static_cast<uint64_t>(handle->size.width) * handle->size.height * factor * factor;
+@@ -461,7 +485,7 @@ gfx::TextureHandle upscaled_or_same(const gfx::TextureHandle& handle, const GXTe
+       (!patched && s_upscaleTexelsThisFrame != 0 && s_upscaleTexelsThisFrame + texels > texture::UpscaleTexelsPerFrame)) {
+     return handle;
+   }
+-  if (!make_upscale_room(texels * 4 * 4 / 3) && !patched) {
++  if (!large && !make_upscale_room(texels * 4 * 4 / 3, false) && !patched) {
+     s_upscaleFullUntil = s_frameCount + texture::UpscaleIdleFrames;
+     Log.warn("texture upscale: budget of {} MiB is in use, new textures stay small for now",
+              texture::UpscaleBudgetBytes >> 20);
+@@ -503,7 +527,7 @@ gfx::TextureHandle upscaled_or_same(const gfx::TextureHandle& handle, const GXTe
+ void end_upscale_frame() {
+   s_upscaleTexelsThisFrame = 0;
+   if (s_upscaledSinceLog != 0 && s_frameCount - s_lastUpscaleFrame > texture::UpscaleIdleFrames) {
+-    const uint64_t bytes = upscaled_bytes();
++    const uint64_t bytes = upscaled_bytes(false) + upscaled_bytes(true);
+     Log.info("texture upscale: {} new, {} in use, {} MiB", s_upscaledSinceLog, s_upscaledSources.size(), bytes >> 20);
+     s_upscaledSinceLog = 0;
+   }
+@@ -1177,6 +1201,7 @@ void shutdown() noexcept {
+   s_sourceKeyCache.clear();
+   s_upscaledSources.clear();
+   s_upscaleFullUntil = 0;
++  s_sheetsFullFrame = UINT64_MAX;
+   s_contentCache.set_budget(ContentCacheBudgetBytes);
+   s_frameCount = 0;
+   s_bindGeneration = 1;
+diff --git a/lib/gx/texture.hpp b/lib/gx/texture.hpp
+index 70bcafa..5ac1df2 100644
+--- a/lib/gx/texture.hpp
++++ b/lib/gx/texture.hpp
+@@ -44,6 +44,11 @@ constexpr uint64_t UpscaleIdleFrames = 60;
+ constexpr uint64_t UpscaleTexelsPerFrame = 8ull * 1024ull * 1024ull;
+ constexpr uint64_t UpscaleBudgetBytes = 1024ull * 1024ull * 1024ull;
+ constexpr uint32_t UpscaleMaxDim = 2048;
++// Sheets of letters and displays pack many small pictures, each shown large. On a high screen they may get larger, with
++// a budget of their own, so that they never push out the textures of the world. Without room they stay at the size above.
++constexpr uint32_t UpscaleMaxDimFlat = 4096;
++constexpr uint32_t UpscaleFlatMinHeight = 1300;
++constexpr uint64_t UpscaleFlatBudgetBytes = 512ull * 1024ull * 1024ull;
+ constexpr bool AsyncTextureReplacements = true;
+ constexpr uint32_t ReplacementThumbnailDim = 64;
+ constexpr uint64_t ReplacementPublishBudgetBytes = 12ull * 1024ull * 1024ull;

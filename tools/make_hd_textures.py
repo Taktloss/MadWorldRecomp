@@ -5,7 +5,7 @@ MadWorlds Texturen sind fast alle Strichzeichnungen in Schwarz und Weiß. Darum 
 den Übergang an harten Kanten schmal zu machen; weiche Verläufe (Lichtscheine, Schatten) bleiben unverändert.
 Die Ausgabe enthält Spielmaterial und gehört nie ins Repo.
 
-make_hd_textures.py texture_dumps texture_replacements [Faktor=4] [größte Seite=2048]
+make_hd_textures.py texture_dumps texture_replacements [Faktor=4] [größte Seite=2048; Bögen mit Schrift und Anzeigen das Doppelte]
 """
 import os
 import struct
@@ -101,10 +101,17 @@ def mip_chain(image):
     return levels
 
 
+def is_sheet(image):
+    """Bogen mit Schrift und Anzeigen: groß und viel Durchsichtiges zwischen vielen kleinen Bildern. Das Spiel selbst erkennt sie daran, wie sie gezeichnet werden."""
+    return min(image.shape[:2]) >= 512 and (image[:, :, 3] < 20).mean() > 0.25
+
+
 def convert(job):
     source, target, factor, limit = job
     image = read_dds(source)
     height, width = image.shape[:2]
+    if is_sheet(image):
+        limit *= 2
     while factor > 1 and max(width, height) * factor > limit:
         factor //= 2
     if factor < 2 or (width, height) in VIDEO:

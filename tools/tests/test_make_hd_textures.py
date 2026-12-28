@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
-from make_hd_textures import convert, enlarge, mip_chain, read_dds, write_dds
+from make_hd_textures import convert, enlarge, is_sheet, mip_chain, read_dds, write_dds
 
 
 def edge():
@@ -39,6 +39,18 @@ class HdTextures(unittest.TestCase):
             self.assertTrue(np.array_equal(read_dds(a), edge()))
             self.assertEqual(convert((a, b, 4, 2048)), 128 + sum(4 * n * n for n in (64, 32, 16, 8, 4, 2, 1)))
             self.assertEqual([m.shape[0] for m in mip_chain(edge())], [16, 8, 4, 2, 1])
+
+    def test_sheets_get_the_full_factor(self):
+        sheet = np.zeros((1024, 1024, 4), np.uint8)
+        sheet[:, :512] = 255
+        self.assertTrue(is_sheet(sheet))
+        self.assertFalse(is_sheet(np.full((1024, 1024, 4), 255, np.uint8)))
+        with tempfile.TemporaryDirectory() as folder:
+            for image, size in ((sheet, 4096), (np.full((1024, 1024, 4), 255, np.uint8), 2048)):
+                write_dds(folder + "/a.dds", [image])
+                convert((folder + "/a.dds", folder + "/b.dds", 4, 2048))
+                with open(folder + "/b.dds", "rb") as file:
+                    self.assertEqual(int.from_bytes(file.read(16)[12:], "little"), size)
 
 
 if __name__ == "__main__":
