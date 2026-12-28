@@ -33,7 +33,7 @@ Not an emulator: the code of the Wii game is translated into a real PC program.
 | **Sharp picture** | Higher resolution, anti-aliasing (SMAA), FSR 1, real widescreen including 21:9 |
 | **HD textures** | Enlarged 2x or 4x while the game loads them |
 | **Mods** | Folders or ZIP files, switched on and off and sorted in the menu |
-| **Cheats** | Full health, endless tries and chainsaw fuel, weak enemies, points, straight to the boss (on the Game aids page, newer than release 0.1.2) |
+| **Cheats** | Full health, endless tries and chainsaw fuel, weak enemies, points, straight to the boss (on the Game aids page) |
 | **Languages** | Menu in English, German, French, Italian and Spanish; the game itself has no German |
 
 | | |
