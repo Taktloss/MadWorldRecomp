@@ -7,11 +7,13 @@
 **MadWorld (Wii, 2009) running natively on PC.**<br>
 Not an emulator: the code of the Wii game is translated into a real PC program.
 
-![Linux](https://img.shields.io/badge/Linux-Vulkan-111111)
-![Windows](https://img.shields.io/badge/Windows-in_progress-111111)
+![Linux](https://img.shields.io/badge/Linux-AppImage-111111)
+![Windows](https://img.shields.io/badge/Windows-10_|_11_untested-111111)
 ![License](https://img.shields.io/badge/License-GPL--3.0-b00808)
 
-[Releases](https://github.com/Taktloss/MadWorldRecomp/releases) · [Status](#status) · [Controls](#controls) · [Mods](#mods-and-hd-textures) · [Build it yourself](#build-it-yourself)
+### [Windows (ZIP)](https://github.com/Taktloss/MadWorldRecomp/releases/latest/download/MadWorld-Windows.zip) · [Linux (AppImage)](https://github.com/Taktloss/MadWorldRecomp/releases/latest/download/MadWorld-x86_64.AppImage)
+
+[All releases](https://github.com/Taktloss/MadWorldRecomp/releases) · [Get started](#get-started) · [Status](#status) · [Controls](#controls) · [Mods](#mods-and-hd-textures) · [Build it yourself](#build-it-yourself)
 
 ![Fight against Little Eddie](docs/bilder/little_eddie.jpg)
 
@@ -41,6 +43,15 @@ Not an emulator: the code of the Wii game is translated into a real PC program.
 
 *All pictures come from our own test runs of the PC version on Linux.*
 
+## Get started
+
+1. **Extract your disc** to a folder with the [Dolphin emulator](https://dolphin-emu.org): right click the game, Properties, Filesystem, right click the disc, Extract Entire Disc.
+   Normal disc files (ISO, WBFS, RVZ) are encrypted, and the download contains no Wii keys. NKit files work without extracting.
+2. **Download** the [latest release](https://github.com/Taktloss/MadWorldRecomp/releases/latest). Windows: extract the whole ZIP and start `MadWorld.exe`. Linux: make the AppImage executable and start it.
+3. **Choose the folder** or drop it onto the window. The game is then built on your computer, without internet. This takes about one to ten minutes and 6 GB of space. After that it starts right away.
+
+More in the [player guide](tools/paket/anleitung/README.txt), also in German, French, Italian and Spanish.
+
 ## Status
 
 **Work in progress.** What has been checked and what has not:
@@ -51,7 +62,8 @@ Not an emulator: the code of the Wii game is translated into a real PC program.
 | All 15 levels of the five areas, ending and credits | reached the end in tests, **with test aids** (jumps, refilled health, weakened bosses) |
 | First level up to the boss | played in one go by a test program; a fair playthrough by a person is still open |
 | Speed | 30 game steps per second like the original, in-between frames on top |
-| Windows | in progress, not tested on a real Windows PC |
+| Linux package | sets itself up and plays into a level, tested on one computer |
+| Windows package | sets itself up under Wine; **not tested on a real Windows PC** |
 | Real Wii Remote, Steam Deck | not tested |
 | macOS | not available |
 
@@ -92,7 +104,7 @@ Textures change at once, files with the next start of the game. If two mods chan
 
 ## Build it yourself
 
-Linux, with Clang, CMake, Ninja, the .NET 8 SDK and Python 3. You also need your own disc unpacked in `work/disc` and the Aurora
+You only need this if you want to change something. Linux, with Clang, CMake, Ninja, the .NET 8 SDK and Python 3. You also need your own disc unpacked in `work/disc` and the Aurora
 version from [THIRD_PARTY.md](THIRD_PARTY.md) in `ref/aurora-wiicompiled`. The preparation is described in [CLAUDE.md](CLAUDE.md) (German). Then:
 
 ```bash
