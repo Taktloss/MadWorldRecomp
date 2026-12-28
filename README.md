@@ -49,7 +49,8 @@ Not an emulator: the code of the Wii game is translated into a real PC program.
    - convert the file to RVZ with the [Dolphin emulator](https://dolphin-emu.org) (right click the game, Convert File), **or**
    - put the key file of your own Wii (`keys.bin` or `common-key.bin`) next to the disc file or next to the program.
 2. **Download** the [latest release](https://github.com/Taktloss/MadWorldRecomp/releases/latest). Windows: extract the whole ZIP and start `MadWorld.exe`. Linux: make the AppImage executable and start it.
-3. **Choose the disc file or folder**, or drop it onto the window. The game is then built on your computer, without internet. This takes about one to ten minutes and 6 GB of space. After that it starts right away.
+3. **Choose where the game goes.** The usual folder is preselected, an SD card or another drive works too. If you move the folder later, the program asks for the new place.
+4. **Choose the disc file or folder**, or drop it onto the window. The game is then built on your computer, without internet. This takes about one to ten minutes and 6 GB of space. After that it starts right away.
 
 More in the [player guide](tools/paket/anleitung/README.txt), also in German, French, Italian and Spanish.
 
