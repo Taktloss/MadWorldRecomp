@@ -1,81 +1,117 @@
+<div align="center">
+
+<img src="tools/paket/symbol.svg" width="140" alt="Saw blade with a red M">
+
 # MadWorld Recomp
 
-Native PC-Version von **MadWorld** (Wii, 2009) per statischer Rekompilierung: Der PowerPC-Code der europäischen Disc
-(`RZZP8P`, Rev 0) wird nach C++ übersetzt und läuft mit einer eigenen Laufzeit direkt auf dem PC, ohne Emulator.
+**MadWorld (Wii, 2009) running natively on PC.**<br>
+Not an emulator: the code of the Wii game is translated into a real PC program.
 
-> **In Arbeit.** Das Spiel startet und ist in Tests bis vor das letzte Gebiet gespielt, aber noch nicht zum normalen Spielen fertig.
-> Dieses Repo enthält **keine Spieldaten**. Wer es bauen will, braucht die eigene Disc.
+![Linux](https://img.shields.io/badge/Linux-Vulkan-111111)
+![Windows](https://img.shields.io/badge/Windows-in_progress-111111)
+![License](https://img.shields.io/badge/License-GPL--3.0-b00808)
+
+[Releases](https://github.com/Taktloss/MadWorldRecomp/releases) · [Status](#status) · [Controls](#controls) · [Mods](#mods-and-hd-textures) · [Build it yourself](#build-it-yourself)
+
+![Fight against Little Eddie](docs/bilder/little_eddie.jpg)
+
+</div>
+
+> [!IMPORTANT]
+> **Nothing from the game is included**, neither game data nor translated game code. You need your own disc of
+> *MadWorld* for the Wii, **European version** (`RZZP8P`, revision 0). Other versions are not supported.
+
+## Features
+
+| Feature | What you get |
+|---|---|
+| **Play it your way** | Gamepad (two layouts) or mouse and keyboard, every key can be changed |
+| **Matching button hints** | The game shows your own keys instead of the Wii Remote, in the tutorial texts too |
+| **Smooth** | In-between frames up to your screen's refresh rate, at the original game speed |
+| **Sharp picture** | Higher resolution, anti-aliasing (SMAA), FSR 1, real widescreen including 21:9 |
+| **HD textures** | Enlarged 2x or 4x while the game loads them |
+| **Mods** | Folders or ZIP files, switched on and off and sorted in the menu |
+| **Languages** | Menu in English, German, French, Italian and Spanish; the game itself has no German |
 
 | | |
 |---|---|
-| ![Kampf gegen Little Eddie](docs/bilder/little_eddie.jpg) Little Eddie, der erste Boss | ![Gebietskarte](docs/bilder/karte.jpg) Gebietsauswahl auf der Karte |
-| ![Samurai-Halle](docs/bilder/samurai_halle.jpg) Samurai-Halle im Bistro | ![Shogun auf dem Dach](docs/bilder/shogun.jpg) Der Shogun auf dem Dach |
-| ![Schlusskampf gegen die Shamans](docs/bilder/shamans.jpg) Schluss mit den Shamans | ![Schlusskampf gegen Frank](docs/bilder/frank.jpg) Frank: Fernbedienung im Kreis drehen |
-| ![Elise in der Kirche](docs/bilder/elise.jpg) Elise in der Kirche | ![WINNER-Tafel nach dem Champion](docs/bilder/champion.jpg) Champion besiegt, Platz 1 |
-| ![Setup-Menü](docs/bilder/setup_menue.jpg) Setup-Menü (F10) | ![Ladebildschirm](docs/bilder/ladebildschirm.jpg) Shader werden vor dem Start gebaut |
+| ![Area map](docs/bilder/karte.jpg) Area selection | ![Samurai hall](docs/bilder/samurai_halle.jpg) Samurai hall |
+| ![Shogun on the roof](docs/bilder/shogun.jpg) The Shogun on the roof | ![Elise in the church](docs/bilder/elise.jpg) Elise in the church |
+| ![Start menu](docs/bilder/startmenue.jpg) Start menu | ![Settings](docs/bilder/setup_menue.jpg) Settings (F10) |
 
-*Alle Bilder stammen aus eigenen Testläufen der PC-Version unter Linux.*
+*All pictures come from our own test runs of the PC version on Linux.*
 
-## Stand
+## Status
 
-| Bereich | Stand |
+**Work in progress.** What has been checked and what has not:
+
+| Area | Status |
 |---|---|
-| Start, Logo-Videos, Menü, Speichern und Laden | läuft |
-| Alle 15 Level der fünf Gebiete, vom Highway bis zum Champion | in Tests bis zum Ende gespielt, **mit Testhilfen** |
-| Schlussszenen und Abspann | laufen bis zurück zum Titelbild |
-| Tempo | 30 Bilder pro Sekunde wie im Original, an einzelnen Stellen gemessen |
-| Bild | bis 4x Auflösung, SMAA, FSR 1, Flimmerfilter der Wii abschaltbar; HD-Texturen (2x oder 4x beim Laden berechnet, eigene Dateien möglich) |
-| Steuerung | Gamepad (zwei Belegungen), Tastatur mit Maus, frei belegbar; echtes Gamepad und echte Wiimote noch ungeprüft |
-| Ton | noch nicht geprüft |
-| Windows und macOS | noch ungetestet |
+| Start, videos, menus, saving and loading | works |
+| All 15 levels of the five areas, ending and credits | reached the end in tests, **with test aids** (jumps, refilled health, weakened bosses) |
+| First level up to the boss | played in one go by a test program; a fair playthrough by a person is still open |
+| Speed | 30 game steps per second like the original, in-between frames on top |
+| Windows | in progress, not tested on a real Windows PC |
+| Real Wii Remote, Steam Deck | not tested |
+| macOS | not available |
 
-Testhilfen heißt: Punkte gesetzt, Leben aufgefüllt, Bosse geschwächt oder Jack im Level versetzt. Mit vollem Boss-Leben, aber
-aufgefülltem eigenen Leben, ist bisher unter anderem Yokozuna besiegt. Einzelheiten stehen in [STATUS.md](STATUS.md).
+Details (in German) are in [STATUS.md](STATUS.md).
 
-## Bauen und starten (Linux)
+## Controls
 
-Eine fertige Einrichtung gibt es noch nicht. Nötig sind Clang, CMake, Ninja, das .NET-8-SDK, Python 3, die entpackte eigene Disc
-in `work/disc` und der Aurora-Stand aus [THIRD_PARTY.md](THIRD_PARTY.md) in `ref/aurora-wiicompiled`.
-Die Vorbereitung (Übersetzer bauen, Funktionsliste erzeugen) steht in [CLAUDE.md](CLAUDE.md). Danach:
+| Action | Gamepad “As shown” | Gamepad “Modern” | Keyboard and mouse |
+| --- | --- | --- | --- |
+| Move | left stick | left stick | WASD |
+| Swings | right stick | right stick | swipe the mouse or arrow keys |
+| Punch, OK | A | X (A in menus) | left mouse button, Enter |
+| Chainsaw, back | RT, B | RT (B in menus too) | right mouse button |
+| Grab | Y | Y | E |
+| Jump | X | A | Space |
+| Backflip | LB | B | Ctrl |
+| Lock on (hold), camera | LT | LT | Shift |
+| Forward thrust | RB | RB | V |
+| Shake both hands (hold) | press left stick | press left stick | C |
+| Pick up, taunt, switch weapon | D-pad | D-pad | F, T, Q and R |
+| Pause, map | Start | Start | Esc |
 
-```bash
-tools/build_game.sh      # übersetzt das Spiel und baut es, nutzt 4 Kerne
-tools/run_game.sh        # startet das Spiel
+**F10** or pressing both sticks opens the settings, the game pauses meanwhile. A click into the game catches the mouse, F10 releases it.
+
+## Mods and HD textures
+
+A mod is a folder or a ZIP file in the `mods` folder next to `Config.toml`:
+
+```text
+mods/My mod/
+  mod.json      optional: {"name": "...", "version": "...", "author": "...", "description": "..."}
+  textures/     replacement textures, named as in Dolphin (tex1_...), DDS or PNG
+  files/        replacement files, at the same place as on the disc
+  riivolution/  a Riivolution pack
 ```
 
-| Aktion | Gamepad „Wie angezeigt“ | Gamepad „Modern“ | Tastatur und Maus |
-| --- | --- | --- | --- |
-| Laufen | linker Stick | linker Stick | WASD |
-| Schwünge | rechter Stick | rechter Stick | Maus wischen oder Pfeiltasten |
-| Schlag, OK | A | X (im Menü A) | linke Maustaste, Enter |
-| Kettensäge, Zurück | RT, B | RT (im Menü auch B) | rechte Maustaste |
-| Packen | Y | Y | E |
-| Springen | X | A | Leertaste |
-| Rückwärtssalto | LB | B | Strg |
-| Anvisieren (halten), Kamera | LT | LT | Umschalt |
-| Stoß nach vorn | RB | RB | V |
-| Beide Hände schütteln (halten) | linken Stick drücken | linken Stick drücken | C |
-| Aufheben, Verspotten, Waffe wechseln | Steuerkreuz | Steuerkreuz | F, T, Q und R |
-| Pause, Karte | Start | Start | Esc |
+Textures change at once, files with the next start of the game. If two mods change the same thing, the upper one wins and the menu says so.
 
-![Steuerungsseite im Setup-Menü](docs/bilder/steuerung.jpg)
+## Build it yourself
 
-Ein Klick ins Spiel fängt die Maus, F10 gibt sie frei. Alles lässt sich unter STEUERUNG ändern.
+Linux, with Clang, CMake, Ninja, the .NET 8 SDK and Python 3. You also need your own disc unpacked in `work/disc` and the Aurora
+version from [THIRD_PARTY.md](THIRD_PARTY.md) in `ref/aurora-wiicompiled`. The preparation is described in [CLAUDE.md](CLAUDE.md) (German). Then:
 
-![Startmenü](docs/bilder/startmenue.jpg)
+```bash
+tools/build_game.sh      # translates and builds the game, uses 4 cores
+tools/run_game.sh        # starts the game
+```
 
-Vor dem Spiel erscheint ein Startmenü (Spielen, Einstellungen, Beenden). F10 oder beide Sticks gedrückt öffnen das Setup-Menü (Grafik, Ton, Steuerung, Debug), auf Deutsch, Englisch, Französisch, Italienisch oder Spanisch. Texte und Kommentatoren im Spiel gibt es in denselben Sprachen außer Deutsch. Das Spiel hält solange an. Unter „Debug“ kann man zum Testen direkt in ein Level oder zum Boss springen.
+> [!WARNING]
+> The finished game contains parts of your disc. Please do not share it.
 
-## Wie es funktioniert
+## How it works
 
-- **Übersetzer** (C#): wandelt die Funktionen aus `main.dol` und `enemyRSO.rso` in C++ um
-- **Laufzeit** (C++20): ersetzt die Wii-Systemteile wie Threads, Speicher, Disc, Eingabe und Ton
-- **Grafik**: Aurora mit Dawn, unter Linux über Vulkan
+- **Translator** (C#): turns the PowerPC functions of `main.dol` and `enemyRSO.rso` into C++
+- **Runtime** (C++20): replaces the parts of the Wii system such as threads, memory, disc, input and sound
+- **Graphics**: Aurora with Dawn, Vulkan on Linux
 
-Grundlage ist [Wiicompiled](https://github.com/patchzyy/Wiicompiled) mit eigenen Änderungen.
+Based on [Wiicompiled](https://github.com/patchzyy/Wiicompiled) with our own changes.
 
-## Rechtliches
+## Legal
 
-Lizenz: GPL-3.0, siehe [LICENSE](LICENSE). Fremde Quellen stehen in [THIRD_PARTY.md](THIRD_PARTY.md).
-MadWorld gehört SEGA und PlatinumGames. Dieses Projekt ist inoffiziell und steht in keiner Verbindung zu ihnen.
-Disc, extrahierte Dateien und übersetzter Spielcode gehören nicht ins Repo und dürfen nicht weitergegeben werden.
+License: GPL-3.0, see [LICENSE](LICENSE). Third-party parts are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+MadWorld belongs to SEGA and PlatinumGames. This project is unofficial and not affiliated with them or with Nintendo.
