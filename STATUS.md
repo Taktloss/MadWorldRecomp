@@ -36,6 +36,8 @@
 - Bildvergleich mit dem Original in Dolphin (28.12.2026, gleicher Spielstand, gleiche Tasten, beide 854x480, mit dem Auge und mit Differenzbild):
   Menüs, Karte, Eröffnungsszene von "Central Station" (14 Bildpaare im Abstand von 13 s) und der Tutorialbeginn mit Anzeige stimmen überein in Figuren, Schatten, Farben, Text und Lage.
   Unterschiede: Regen und Rauch (laufen zufällig), Wii-Tasten statt unserer Symbole und der schwarze Rand, den wir abschneiden (beides Absicht)
+  - Am 28.12.2026 dazu, nach Augenschein: im Tutorial 60 s lang jede Sekunde in die Luft geschlagen, die Kamera dreht sich dabei in beiden langsam gleich weit weg.
+    Dann vorwärts zum Autostapel gelaufen: Karte, Kamera hinter Jack und der Gegner, der folgt, passen. Offen: Treffer, Finisher, Bahnhof und Boss im Vergleich
   - Offen: In der Einstellung "Who's there? Show yourself!" hat die Schattenkante rechts in Dolphin zwei kleine Zacken, bei uns ist sie gerade. Auch mit dreifacher Auflösung und
     genauer Tiefe in Dolphin gleich. Ursache nicht gefunden, mit einer echten Wii nicht verglichen
   - Kämpfe, Bahnhof und Boss sind nicht mit Dolphin verglichen
@@ -423,8 +425,8 @@ winzige (subnormale) Eingaben bei gesetztem FPSCR[NI] (jeder Wert muss dem von D
   - Im Bild gesehen: Titel, Menüs, OPTIONS → CONTROLS (Tastatur, "Modern"), "PICK UP" im Level, Schwung-Anzeige im Tutorial von selbst. Alle Schwungrichtungen,
     Nunchuk und Kreisen nur per Testhilfe eingeblendet (Speicher des Testlaufs beschrieben), dabei überlagerten sich mehrere Anzeigen durch die Testhilfe
   - Wechsel im laufenden Spiel: simuliertes Gamepad → echte Taste (XTest) → Gamepad, Titelbild wechselt jedes Mal mit
-  - Offen: echtes Gamepad, PlayStation- und Nintendo-Beschriftung am Gerät, echte Wiimote (soll die Wii-Symbole behalten), Anzeigen auf dem Motorrad und in Duellen
-    im echten Ablauf, diese Bildanzeigen in anderen Sprachen als Englisch (nur Tabelle geprüft).
+  - Offen: echtes Gamepad, PlayStation- und Nintendo-Beschriftung am Gerät, echte Wiimote (soll die Wii-Symbole behalten), Anzeigen auf dem Motorrad
+    im echten Ablauf (Duell und Schlussangriff bei Little Eddie am 28.12.2026 im Bild gesehen, mit Tastatur und Maus: Strg und Maus), diese Bildanzeigen in anderen Sprachen als Englisch (nur Tabelle geprüft).
     "1" und "2" haben keine Belegung und behalten ihr Wii-Symbol
 - Texte passend zum Gerät, geprüft am 27.12.2026: Wo Tutorial und Hinweise "A Button", "Wii Remote" usw. sagen, steht jetzt das Symbol der belegten Taste
   - `tools/make_text_prompts.py` erkennt die Zeichen jeder Schrift am Bild und findet so 293 Stellen in den Textpaketen `case*/idpac_*.dat` (vier Sprachen).

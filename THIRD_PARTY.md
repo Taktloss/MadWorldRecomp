@@ -12,7 +12,12 @@ neu in WGSL geschrieben, Lizenztext in `engine/wiicompiled/licenses/FSR1.txt`.
 
 Schrift im Setup-Menü: Roboto 3.009 (The Roboto Project Authors, OFL-1.1), auf lateinische Zeichen verkleinert in
 `runtime/src/setup_menu_fonts.inc`, Lizenztext in `engine/wiicompiled/licenses/Roboto-OFL.txt`.
-Deren Lizenztexte müssen vor der ersten Veröffentlichung ergänzt werden.
+
+Lizenztexte der eingebauten Bibliotheken: `engine/wiicompiled/licenses/`, unverändert aus den Quellpaketen kopiert (Dawn: aus dem Kopf von `DawnNative.h`,
+das Binärpaket enthält keine eigene Datei). libco, pugixml, toml11 und Crypto++ haben ihre bei sich in `runtime/third_party/`. SQLite ist gemeinfrei.
+Bei doppelter Lizenz gilt: FreeType nach FTL, Zstandard nach BSD-3-Clause, Mbed TLS nach Apache-2.0, hidapi in SDL nach BSD.
+Offen vor der ersten Veröffentlichung: Das Dawn-Paket enthält weitere Teile (sicher SPIRV-Tools und Abseil, beide Apache-2.0); die vollständige Liste fehlt.
+Außerdem müssen die fertigen Pakete diesen Ordner mitliefern.
 `ref/` liegt nur lokal und ist in `.gitignore`.
 
 | Projekt | Commit | Lizenz | Nutzung |
