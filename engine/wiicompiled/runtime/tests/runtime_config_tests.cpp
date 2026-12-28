@@ -67,15 +67,14 @@ int main() {
         if (!Require(config.pictureFps == std::optional<uint32_t>{240u},
                      "240 FPS frame interpolation setting was not loaded")) return 1;
     }
-    for (const uint32_t fps : {300u, 360u}) {
+    for (const uint32_t fps : {144u, 270u, 300u, 360u}) {
         std::istringstream input("[video]\npicture_fps = " + std::to_string(fps) + "\n");
         const RuntimeUserConfig config = RuntimeConfigFile::ParseConfig(input, "interp_high.toml");
         if (!Require(config.pictureFps == std::optional<uint32_t>{fps},
-                     "300/360 FPS frame interpolation setting was not loaded")) return 1;
+                     "frame interpolation setting was not loaded")) return 1;
     }
-    {
-        // Only the listed targets are valid; anything between them is dropped.
-        std::istringstream input("[video]\npicture_fps = 270\n");
+    for (const uint32_t fps : {30u, 59u, 361u}) {
+        std::istringstream input("[video]\npicture_fps = " + std::to_string(fps) + "\n");
         const RuntimeUserConfig config = RuntimeConfigFile::ParseConfig(input, "interp_bad.toml");
         if (!Require(!config.pictureFps, "unsupported frame interpolation rate was accepted")) return 1;
     }

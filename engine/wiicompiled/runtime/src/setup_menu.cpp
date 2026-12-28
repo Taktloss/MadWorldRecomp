@@ -281,7 +281,10 @@ bool Button(const char* label, const char* caption) {
     const std::string name = std::string(caption) + "##" + label;
     const Row row = BeginRow(label, ImGui::GetID(name.c_str()), 0.44f);
     ImGui::SetCursorScreenPos({row.control, row.at.y});
-    return ImGui::Button(name.c_str(), {row.at.x + row.width - row.control, row.height});
+    ImGui::PushStyleColor(ImGuiCol_NavCursor, IM_COL32_BLACK_TRANS); // the line is marked already
+    const bool pressed = ImGui::Button(name.c_str(), {row.at.x + row.width - row.control, row.height});
+    ImGui::PopStyleColor();
+    return pressed;
 }
 
 void LoadFonts() {
@@ -452,7 +455,8 @@ Action Draw(std::span<const Page> pages, int& page, bool justOpened, bool inGame
 StartAction DrawStartMenu(bool justOpened, unsigned waiting) {
     struct Choice { const char* title; StartAction action; };
     static int s_choice = 0;
-    const Choice choices[]{{Tr("PLAY"), StartAction::Play}, {Tr("SETTINGS"), StartAction::Settings}, {Tr("QUIT"), StartAction::Quit}};
+    const Choice choices[]{{Tr("PLAY"), StartAction::Play}, {Tr("SETTINGS"), StartAction::Settings},
+                           {Tr("GAME FILES"), StartAction::Files}, {Tr("QUIT"), StartAction::Quit}};
     StartAction action = StartAction::None;
     UpdateLastDevice();
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -469,7 +473,7 @@ StartAction DrawStartMenu(bool justOpened, unsigned waiting) {
     const ImVec2 entry{ContentWidth(size) * 0.3f, size.y * 0.088f};
     const int before = s_choice;
     for (int i = 0; i < static_cast<int>(std::size(choices)); ++i) {
-        ImGui::SetCursorPos({(size.x - entry.x) * 0.5f, size.y * 0.58f + entry.y * 1.12f * static_cast<float>(i)});
+        ImGui::SetCursorPos({(size.x - entry.x) * 0.5f, size.y * 0.53f + entry.y * 1.1f * static_cast<float>(i)});
         bool focused = false;
         if (Entry(choices[i].title, i == before, entry, focused)) action = choices[i].action;
         if (s_mouseLastUsed && ImGui::IsItemHovered()) {

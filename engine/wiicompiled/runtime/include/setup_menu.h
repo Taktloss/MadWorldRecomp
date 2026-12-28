@@ -34,7 +34,7 @@ bool GamepadLastUsed();
 // "inGame" is false for the settings opened from the start menu: there is no game to resume or quit yet.
 Action Draw(std::span<const Page> pages, int& page, bool justOpened, bool inGame = true);
 
-enum class StartAction { None, Play, Settings, Quit };
+enum class StartAction { None, Play, Settings, Files, Quit };
 // The menu before the game starts. "waiting" shaders are still being built in the background.
 StartAction DrawStartMenu(bool justOpened, unsigned waiting);
 

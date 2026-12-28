@@ -148,7 +148,7 @@ int main() {
     Check(g_scroll > before, "the wheel scrolls the page");
     MoveMouse(-1, -1);
 
-    // The start menu: arrows, gamepad and mouse reach all three entries.
+    // The start menu: arrows, gamepad and mouse reach all four entries.
     using setup_menu::StartAction;
     StartAction started{};
     const auto startFrames = [&](bool opened, int frames = 4) {
@@ -179,7 +179,11 @@ int main() {
         Check(started == StartAction::Settings, "below it are the settings");
         startPress(down);
         startPress(use);
+        Check(started == StartAction::Files, "then the game files");
+        startPress(down);
+        startPress(use);
         Check(started == StartAction::Quit, "and last quit");
+        startPress(up);
         startPress(up);
         startPress(up);
     }
@@ -191,7 +195,7 @@ int main() {
         io.AddMouseButtonEvent(0, false); startFrames(false);
         clicked |= 1 << static_cast<int>(started);
     }
-    Check((clicked & 0b1110) == 0b1110, "the mouse reaches all three");
+    Check((clicked & 0b11110) == 0b11110, "the mouse reaches all four");
     MoveMouse(-1, -1);
 
     // One marked entry at a time, whatever was used before (the yellow frame is counted by its corners).
@@ -202,6 +206,7 @@ int main() {
             for (const ImDrawVert& v : list->VtxBuffer) corners += v.col == IM_COL32(247, 190, 22, 255);
         return corners;
     };
+    startPress(ImGuiKey_UpArrow);
     startPress(ImGuiKey_UpArrow);
     startPress(ImGuiKey_UpArrow);
     const int one = yellow();
@@ -221,7 +226,7 @@ int main() {
     startPress(ImGuiKey_DownArrow);
     Check(yellow() == one, "keys take the mark away from the mouse");
     startPress(ImGuiKey_Enter);
-    Check(started == StartAction::Quit, "and go on from there");
+    Check(started == StartAction::Files, "and go on from there");
     Open(0);
     Press(ImGuiKey_DownArrow);
     const int single = yellow();

@@ -40,7 +40,7 @@ Wo liegt was? (üblicher Ordner, beim ersten Start kannst du einen anderen wähl
   Zum Umziehen den ganzen Ordner verschieben, das Programm starten und den neuen Platz auswählen.
 
 Sprachen: Startfenster und Spiel richten sich nach der Sprache des Rechners (Deutsch, Englisch, Französisch, Italienisch, Spanisch).
-Deutsch gibt es im Spiel selbst nicht, dann ist es Englisch. Die Spielsprache lässt sich im Menü (F10) unter GRAFIK ändern.
+Deutsch gibt es im Spiel selbst nicht, dann ist es Englisch. Die Spielsprache lässt sich im Menü (F10) unter SYSTEM ändern.
 
 Das gebaute Spiel enthält Teile deiner Disc. Gib es nicht weiter.
 

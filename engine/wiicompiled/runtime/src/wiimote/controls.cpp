@@ -345,7 +345,8 @@ void HandleEvent(const SDL_Event& event, bool menuOpen) {
             event.gaxis.axis != SDL_GAMEPAD_AXIS_LEFTX && event.gaxis.axis != SDL_GAMEPAD_AXIS_LEFTY) {
             FinishCapture({Input::Axis, event.gaxis.axis, event.gaxis.value < 0 ? -1 : 1});
         }
-        if (!pad && event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.scancode != SDL_SCANCODE_F10) FinishCapture({Input::Key, event.key.scancode});
+        if (!pad && event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.scancode != SDL_SCANCODE_F10 &&
+            event.key.scancode != SDL_SCANCODE_F1) FinishCapture({Input::Key, event.key.scancode});
         if (!pad && event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button <= 5) FinishCapture({Input::Mouse, event.button.button});
         return;
     }

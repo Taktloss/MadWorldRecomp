@@ -13,11 +13,13 @@
 #include "controller_mapping_wizard.h"
 #include "cheats.h"
 #include "debug_rooms.h"
+#include "game_files.h"
 #include "input_bindings.h"
 #include "menu_text.h"
 #include "motion_trick.h"
 #include "hle_stubs.h"
 #include "music_attenuation.h"
+#include "nand_path.h"
 #include "perf_stats.h"
 #include "pacing_warning.h"
 #include "runtime_config.h"
@@ -30,6 +32,7 @@
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_locale.h>
 #include <SDL3/SDL_stdinc.h>
+#include <SDL3/SDL_misc.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>
 #include <SDL3/SDL_timer.h>
@@ -44,6 +47,9 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <optional>
 #include <initializer_list>
 #include <limits>
 #include <iostream>
@@ -113,7 +119,9 @@ bool g_audioMuted = RuntimeConfigFile::AudioMuted(false);
 int32_t g_muteHotkey = RuntimeConfigFile::MuteHotkey(SDL_SCANCODE_BACKSLASH);
 bool g_audioMixWorker = RuntimeConfigFile::AudioMixWorkerEnabled(true);
 bool g_attenuateMusicWhenMediaPlays = RuntimeConfigFile::AttenuateMusicWhenMediaPlays(false);
-int g_pictureFpsChoice = 0; // position in kPictureFps, read in Initialize
+uint32_t g_pictureFps = RuntimeConfigFile::PictureFps();
+bool g_ownPictureFps = false, g_ownResolution = false; // the slider instead of a value from the list
+bool g_filesOpen = false; // the start menu's page "GAME FILES"
 int g_displayMode = [] {
     const std::string mode = RuntimeConfigFile::DisplayMode("windowed");
     if (mode == "borderless") {
@@ -213,12 +221,12 @@ constexpr std::array<ResolutionItem, 8> kResolutions = {{
     {"3x", 3.0f}, {"4x", 4.0f}, {"6x", 6.0f}, {"8x", 8.0f},
 }};
 
-constexpr std::array<uint32_t, 8> kPictureFps{RuntimeConfigFile::kPictureFpsLikeScreen, 0, 60, 120, 180, 240, 300, 360};
+constexpr uint32_t kMostPictureFps = 360; // more is not possible, see set_frame_interpolation_fps in Aurora
+constexpr std::array<uint32_t, 11> kPictureFps{RuntimeConfigFile::kPictureFpsLikeScreen, 0, 60, 90, 120, 144, 165, 180, 240, 300, kMostPictureFps};
 
 // Pictures per second, 0 for only those the game draws itself.
 uint32_t PictureFps() {
-    const uint32_t fps = kPictureFps[static_cast<size_t>(g_pictureFpsChoice)];
-    if (fps != RuntimeConfigFile::kPictureFpsLikeScreen) return fps;
+    if (g_pictureFps != RuntimeConfigFile::kPictureFpsLikeScreen) return g_pictureFps;
     const double screen = aurora_get_display_refresh_rate(); // 0 while unknown
     return static_cast<uint32_t>(std::clamp(std::round(screen), 60.0, 360.0));
 }
@@ -231,12 +239,14 @@ void ApplyPictureFps() {
     aurora_set_frame_interpolation_fps(fps);
 }
 
+constexpr float kMostScaleAtHighRates = 4.0f;
+
 bool IsHighResolutionScale(float scale) {
-    return std::fabs(scale - 6.0f) < 0.001f || std::fabs(scale - 8.0f) < 0.001f;
+    return scale > kMostScaleAtHighRates;
 }
 
 bool IsHighFrameRateMode() {
-    return kPictureFps[static_cast<size_t>(g_pictureFpsChoice)] > 60;
+    return g_pictureFps > 60;
 }
 
 void SetResolutionScale(float scale) {
@@ -248,7 +258,7 @@ void SetResolutionScale(float scale) {
 
 void LimitResolutionForFrameRate() {
     if (IsHighFrameRateMode() && IsHighResolutionScale(g_resolutionScale)) {
-        SetResolutionScale(4.0f);
+        SetResolutionScale(kMostScaleAtHighRates);
     }
 }
 
@@ -624,7 +634,7 @@ void DrawRebindPrompt() {
             int count = 0;
             const bool* keys = SDL_GetKeyboardState(&count);
             for (int i = 1; i < std::min(count, static_cast<int>(SDL_SCANCODE_COUNT)) && g_rebind.active; ++i) {
-                if (keys[i] && !g_rebind.keys[i] && i != SDL_SCANCODE_F10) CompleteRebind(i);
+                if (keys[i] && !g_rebind.keys[i] && i != SDL_SCANCODE_F10 && i != SDL_SCANCODE_F1) CompleteRebind(i);
                 g_rebind.keys[i] = keys[i];
             }
             const uint32_t mouse = SDL_GetMouseState(nullptr, nullptr);
@@ -1251,31 +1261,6 @@ void DrawGraphicsSettings() {
             Tr("Requests the closest native-resolution display mode to the output frame "
             "rate (60 Hz, or the frame interpolation target)."));
     }
-    constexpr std::array<const char*, kPictureFps.size()> kPictureFpsNames{
-        "Like the screen", "Original (30)", "60 FPS", "120 FPS", "180 FPS", "240 FPS", "300 FPS", "360 FPS",
-    };
-    bool pictureFpsChanged = false;
-    if (setup_menu::BeginChoice(Tr("Pictures per second"), Tr(kPictureFpsNames[static_cast<size_t>(g_pictureFpsChoice)]))) {
-        for (int choice = 0; choice < static_cast<int>(kPictureFpsNames.size()); ++choice) {
-            const bool selected = g_pictureFpsChoice == choice;
-            if (ImGui::Selectable(Tr(kPictureFpsNames[static_cast<size_t>(choice)]), selected)) {
-                g_pictureFpsChoice = choice;
-                pictureFpsChanged = true;
-            }
-            if (selected) ImGui::SetItemDefaultFocus();
-        }
-        ImGui::EndCombo();
-    }
-    if (pictureFpsChanged) {
-        ApplyPictureFps();
-        RuntimeConfigFile::SetPictureFps(kPictureFps[static_cast<size_t>(g_pictureFpsChoice)]);
-        LimitResolutionForFrameRate();
-        if (aurora_get_display_mode() == AURORA_DISPLAY_MODE_EXCLUSIVE) {
-            // Re-apply exclusive mode so the display refresh tracks the new target.
-            aurora_set_display_mode(AURORA_DISPLAY_MODE_EXCLUSIVE);
-        }
-    }
-    ImGui::TextDisabled(Tr("The game always calculates 30 pictures per second. The pictures in between are added, the speed stays the same."));
 #if defined(__APPLE__)
     const bool metalFxSupported = aurora_is_metalfx_spatial_supported();
     ImGui::BeginDisabled(!metalFxSupported);
@@ -1306,61 +1291,6 @@ void DrawGraphicsSettings() {
         break;
     }
 #endif
-    setup_menu::Section(Tr("Start and performance"));
-    if (setup_menu::Toggle(Tr("Skip draws while shaders compile"), &g_skipUnreadyPipelines)) {
-        GX_SYNC_INLINE();
-        aurora_set_skip_unready_pipelines(g_skipUnreadyPipelines);
-        RuntimeConfigFile::SetSkipUnreadyPipelines(g_skipUnreadyPipelines);
-    }
-    if (setup_menu::Toggle(Tr("Build shaders before the game starts"), &g_precompileShaders)) {
-        RuntimeConfigFile::SetPrecompileShaders(g_precompileShaders);
-    }
-    if (setup_menu::Toggle(Tr("Show the start menu"), &g_showStartMenu)) RuntimeConfigFile::SetStartMenu(g_showStartMenu);
-    if (setup_menu::Toggle(Tr("Skip the Wii Remote notice at startup"), &g_skipStrapScreen)) {
-        RuntimeConfigFile::SetSkipStrapScreen(g_skipStrapScreen);
-    }
-    if (setup_menu::Toggle(Tr("VSync"), &g_vsync)) {
-        aurora_enable_vsync(g_vsync);
-        RuntimeConfigFile::SetVsync(g_vsync);
-    }
-    // The debug overlay builds on the FPS readout, so it holds the checkbox on without
-    // touching the saved show_fps value.
-    bool showFps = g_showFps || g_debugOverlay;
-    ImGui::BeginDisabled(g_debugOverlay);
-    if (setup_menu::Toggle(Tr("Show FPS"), &showFps)) {
-        g_showFps = showFps;
-        RuntimeConfigFile::SetShowFps(g_showFps);
-    }
-    ImGui::EndDisabled();
-    if (setup_menu::Toggle(Tr("Low-latency input (may stutter on slower PCs)"), &g_lateTickStart)) {
-        VI_HLE_SetLateTickStart(g_lateTickStart);
-        RuntimeConfigFile::SetLateTickStart(g_lateTickStart);
-    }
-    ImGui::TextDisabled(Tr("Reads your input just before each frame instead of right after the last one, cutting "
-                        "input lag by about 10 ms. A frame that does not finish in time is shown one frame "
-                        "late, so turn this off if you see stutter."));
-    if (g_debugOptions) {
-        ImGui::Separator();
-        ImGui::TextUnformatted(Tr("Advanced"));
-        if (setup_menu::Toggle(Tr("Advanced debug overlay"), &g_debugOverlay)) {
-            PerfStats::SetOverlayEnabled(g_debugOverlay);
-            RuntimeConfigFile::SetDebugOverlay(g_debugOverlay);
-        }
-        ImGui::TextDisabled(
-            Tr("Frame time graphs for game frames and for every presented frame (interpolated included), "
-            "interpolation health and renderer stats. Forces Show FPS on."));
-#if defined(_WIN32)
-        // The display vblank grid comes from DWM; elsewhere the option would do nothing.
-        if (setup_menu::Toggle(Tr("Pace presents on display vblanks"), &g_vblankPacedPresents)) {
-            aurora_set_vblank_paced_presents(g_vblankPacedPresents);
-            RuntimeConfigFile::SetVblankPacedPresents(g_vblankPacedPresents);
-        }
-        ImGui::TextDisabled(Tr("With VSync and frame interpolation on Windows, times each present against the display's "
-                            "refresh instead of the game's frame grid: short system stalls drop fewer frames."));
-#endif
-    }
-    ImGui::Separator();
-    ImGui::Text(Tr("Graphics API: %s"), GraphicsApiDisplayName());
 }
 
 namespace debug_overlay {
@@ -2020,15 +1950,143 @@ void DrawResolutionSetting() {
     const auto current = std::find_if(kResolutions.begin(), kResolutions.end(), [](const ResolutionItem& item) {
         return std::fabs(item.scale - g_resolutionScale) < 0.001f;
     });
-    if (!setup_menu::BeginChoice(Tr("Resolution"), current != kResolutions.end() ? Tr(current->label) : Tr("Custom"))) return;
-    for (const auto& resolution : kResolutions) {
-        ImGui::BeginDisabled(IsHighFrameRateMode() && IsHighResolutionScale(resolution.scale));
-        if (ImGui::Selectable(Tr(resolution.label), current != kResolutions.end() && &resolution == &*current)) {
-            SetResolutionScale(resolution.scale);
+    const bool own = g_ownResolution || current == kResolutions.end();
+    if (setup_menu::BeginChoice(Tr("Resolution"), own ? Tr("Own value") : Tr(current->label))) {
+        for (const auto& resolution : kResolutions) {
+            ImGui::BeginDisabled(IsHighFrameRateMode() && IsHighResolutionScale(resolution.scale));
+            if (ImGui::Selectable(Tr(resolution.label), !own && &resolution == &*current)) {
+                g_ownResolution = false;
+                SetResolutionScale(resolution.scale);
+            }
+            if (!own && &resolution == &*current) ImGui::SetItemDefaultFocus();
+            ImGui::EndDisabled();
         }
-        ImGui::EndDisabled();
+        if (ImGui::Selectable(Tr("Own value"), own) && !own) {
+            g_ownResolution = true;
+            if (g_resolutionScale < 1.0f) SetResolutionScale(1.0f);
+        }
+        if (own) ImGui::SetItemDefaultFocus();
+        ImGui::EndCombo();
     }
-    ImGui::EndCombo();
+    if (!g_ownResolution && current != kResolutions.end()) return;
+    static float s_scale = 1.0f; // while the slider is held
+    static bool s_held = false;
+    if (!s_held) s_scale = g_resolutionScale;
+    setup_menu::Slider(Tr("Own value"), &s_scale, 1.0f, IsHighFrameRateMode() ? kMostScaleAtHighRates : 8.0f, "%.1fx", ImGuiSliderFlags_AlwaysClamp);
+    s_held = ImGui::IsItemActive();
+    if (ImGui::IsItemDeactivatedAfterEdit()) {
+        g_ownResolution = true; // also when the value is one from the list
+        SetResolutionScale(std::round(s_scale * 10.0f) / 10.0f);
+    }
+}
+
+std::string FpsText(uint32_t fps) { return std::to_string(fps) + " FPS"; }
+
+std::string PictureFpsName(uint32_t fps) {
+    if (fps == RuntimeConfigFile::kPictureFpsLikeScreen) return Tr("Like the screen");
+    if (fps == 0) return Tr("Original (30)");
+    return fps == kMostPictureFps ? FpsText(fps) + " (" + Tr("the most possible") + ")" : FpsText(fps);
+}
+
+void SetPictureFps(uint32_t fps) {
+    g_pictureFps = fps;
+    ApplyPictureFps();
+    RuntimeConfigFile::SetPictureFps(fps);
+    LimitResolutionForFrameRate();
+    // Re-apply exclusive mode so the display refresh tracks the new target.
+    if (aurora_get_display_mode() == AURORA_DISPLAY_MODE_EXCLUSIVE) aurora_set_display_mode(AURORA_DISPLAY_MODE_EXCLUSIVE);
+}
+
+void DrawFrameRateSettings() {
+    static int s_ownFps = 60; // while the slider is held
+    const bool listed = std::find(kPictureFps.begin(), kPictureFps.end(), g_pictureFps) != kPictureFps.end();
+    const bool own = g_ownPictureFps || !listed;
+    if (setup_menu::BeginChoice(Tr("Pictures per second"), own ? Tr("Own value") : PictureFpsName(g_pictureFps).c_str())) {
+        for (const uint32_t fps : kPictureFps) {
+            const bool selected = !own && g_pictureFps == fps;
+            if (ImGui::Selectable(PictureFpsName(fps).c_str(), selected)) {
+                g_ownPictureFps = false;
+                SetPictureFps(fps);
+            }
+            if (selected) ImGui::SetItemDefaultFocus();
+        }
+        if (ImGui::Selectable(Tr("Own value"), own) && !own) {
+            g_ownPictureFps = true;
+            SetPictureFps(std::clamp(PictureFps(), 60u, kMostPictureFps));
+        }
+        if (own) ImGui::SetItemDefaultFocus();
+        ImGui::EndCombo();
+    }
+    if (g_ownPictureFps || !listed) {
+        static bool s_held = false;
+        if (!s_held) s_ownFps = static_cast<int>(g_pictureFps);
+        setup_menu::Slider(Tr("Own value"), &s_ownFps, 60, static_cast<int>(kMostPictureFps), "%d", ImGuiSliderFlags_AlwaysClamp);
+        s_held = ImGui::IsItemActive();
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            g_ownPictureFps = true; // also when the value is one from the list
+            SetPictureFps(static_cast<uint32_t>(s_ownFps));
+        }
+    }
+    ImGui::TextDisabled("%s", Tr("The game always calculates 30 pictures per second. The pictures in between are added, the speed stays the same."));
+    if (setup_menu::Toggle(Tr("VSync"), &g_vsync)) {
+        aurora_enable_vsync(g_vsync);
+        RuntimeConfigFile::SetVsync(g_vsync);
+    }
+    // The debug overlay builds on the FPS readout, so it holds the checkbox on without
+    // touching the saved show_fps value.
+    bool showFps = g_showFps || g_debugOverlay;
+    ImGui::BeginDisabled(g_debugOverlay);
+    if (setup_menu::Toggle(Tr("Show FPS"), &showFps)) {
+        g_showFps = showFps;
+        RuntimeConfigFile::SetShowFps(g_showFps);
+    }
+    ImGui::EndDisabled();
+    if (setup_menu::Toggle(Tr("Low-latency input (may stutter on slower PCs)"), &g_lateTickStart)) {
+        VI_HLE_SetLateTickStart(g_lateTickStart);
+        RuntimeConfigFile::SetLateTickStart(g_lateTickStart);
+    }
+    ImGui::TextDisabled(Tr("Reads your input just before each frame instead of right after the last one, cutting "
+                        "input lag by about 10 ms. A frame that does not finish in time is shown one frame "
+                        "late, so turn this off if you see stutter."));
+}
+
+void DrawSystemSettings() {
+    DrawLanguageSetting();
+    setup_menu::Section(Tr("Start and performance"));
+    if (setup_menu::Toggle(Tr("Skip draws while shaders compile"), &g_skipUnreadyPipelines)) {
+        GX_SYNC_INLINE();
+        aurora_set_skip_unready_pipelines(g_skipUnreadyPipelines);
+        RuntimeConfigFile::SetSkipUnreadyPipelines(g_skipUnreadyPipelines);
+    }
+    if (setup_menu::Toggle(Tr("Build shaders before the game starts"), &g_precompileShaders)) {
+        RuntimeConfigFile::SetPrecompileShaders(g_precompileShaders);
+    }
+    if (setup_menu::Toggle(Tr("Show the start menu"), &g_showStartMenu)) RuntimeConfigFile::SetStartMenu(g_showStartMenu);
+    if (setup_menu::Toggle(Tr("Skip the Wii Remote notice at startup"), &g_skipStrapScreen)) {
+        RuntimeConfigFile::SetSkipStrapScreen(g_skipStrapScreen);
+    }
+    if (g_debugOptions) {
+        ImGui::Separator();
+        ImGui::TextUnformatted(Tr("Advanced"));
+        if (setup_menu::Toggle(Tr("Advanced debug overlay"), &g_debugOverlay)) {
+            PerfStats::SetOverlayEnabled(g_debugOverlay);
+            RuntimeConfigFile::SetDebugOverlay(g_debugOverlay);
+        }
+        ImGui::TextDisabled(
+            Tr("Frame time graphs for game frames and for every presented frame (interpolated included), "
+            "interpolation health and renderer stats. Forces Show FPS on."));
+#if defined(_WIN32)
+        // The display vblank grid comes from DWM; elsewhere the option would do nothing.
+        if (setup_menu::Toggle(Tr("Pace presents on display vblanks"), &g_vblankPacedPresents)) {
+            aurora_set_vblank_paced_presents(g_vblankPacedPresents);
+            RuntimeConfigFile::SetVblankPacedPresents(g_vblankPacedPresents);
+        }
+        ImGui::TextDisabled(Tr("With VSync and frame interpolation on Windows, times each present against the display's "
+                            "refresh instead of the game's frame grid: short system stalls drop fewer frames."));
+#endif
+    }
+    ImGui::Separator();
+    ImGui::Text(Tr("Graphics API: %s"), GraphicsApiDisplayName());
 }
 
 void DrawDebugSettings() {
@@ -2121,20 +2179,75 @@ void DrawModSettings() {
     ImGui::TextDisabled("%s", folder.c_str());
 }
 
-constexpr std::array<setup_menu::Page, 5> kSetupPages{{
-    {"GRAPHICS", [] { DrawLanguageSetting(); setup_menu::Section(Tr("Picture")); DrawResolutionSetting(); DrawPictureSettings(); DrawGraphicsSettings(); }},
+// Empty again as soon as a folder could be opened.
+const char* g_folderProblem = "";
+
+void FolderRow(const char* label, const std::filesystem::path& folder) {
+    if (setup_menu::Button(label, Tr("Open"))) {
+        std::error_code error;
+        std::filesystem::create_directories(folder, error); // the mods folder may not exist yet
+        std::string url = "file://";
+        const std::u8string text = folder.generic_u8string();
+        if (!text.empty() && text.front() != u8'/') url += '/'; // C:/...
+        for (const char8_t c : text) {
+            const auto byte = static_cast<unsigned char>(c);
+            char escaped[4];
+            if (std::isalnum(byte) != 0 || std::strchr("/:-_.~", byte) != nullptr) url += static_cast<char>(byte);
+            else url += (std::snprintf(escaped, sizeof(escaped), "%%%02X", byte), escaped);
+        }
+        g_folderProblem = SDL_OpenURL(url.c_str()) ? "" : "The folder could not be opened.";
+    }
+    ImGui::TextDisabled("%s", RuntimeConfigFile::PathToUtf8(folder).c_str());
+}
+
+void DrawGameFiles() {
+    static const std::filesystem::path root = RuntimeConfigFile::ResolvedDvdRoot();
+    static const GameFiles::Disc disc = GameFiles::ReadDisc(root);
+    static std::optional<GameFiles::Report> report;
+    setup_menu::Section(Tr("Disc"));
+    if (disc.id == "RZZP8P" && disc.revision == 0) ImGui::TextUnformatted(Tr("MadWorld for Europe (RZZP8P), the supported version"));
+    else ImGui::TextUnformatted(Tr("This is not MadWorld for Europe (RZZP8P, revision 0)."));
+    if (setup_menu::Button(Tr("Are all files there?"), Tr("Check"))) report = GameFiles::Check(root);
+    if (!report) {
+        ImGui::TextDisabled("%s", Tr("Compares names and sizes with the list on the disc."));
+    } else if (!report->readable) {
+        ImGui::TextUnformatted(Tr("The list of files on the disc (sys/fst.bin) cannot be read."));
+    } else if (report->missing + report->wrongSize == 0) {
+        ImGui::Text(Tr("All %zu files are there with the right size."), report->files);
+    } else {
+        ImGui::Text(Tr("%zu files are missing, %zu have the wrong size. The first one: %s"), report->missing, report->wrongSize, report->first.c_str());
+    }
+    FolderRow(Tr("Files of the disc"), root);
+    setup_menu::Section(Tr("Your files"));
+    static const std::filesystem::path saves = RuntimeConfigFile::NandRoot().empty() ? RuntimeNandPath::ManagedNandRootPath() : RuntimeNandPath::ResolveConfiguredPath(RuntimeConfigFile::NandRoot());
+    static const std::filesystem::path settings = RuntimeConfigFile::ResolveConfigPath().parent_path(), mods = Mods::Root();
+    FolderRow(Tr("Saved games"), saves);
+    FolderRow(Tr("Settings"), settings);
+    FolderRow(Tr("Mods"), mods);
+    if (*g_folderProblem != 0) ImGui::TextUnformatted(Tr(g_folderProblem));
+}
+
+constexpr std::array<setup_menu::Page, 8> kSetupPages{{
+    {"GRAPHICS", [] { setup_menu::Section(Tr("Picture")); DrawResolutionSetting(); DrawPictureSettings(); DrawGraphicsSettings(); }},
+    {"FRAME RATE", DrawFrameRateSettings},
+    {"CONTROLS", DrawControlSettings},
     // The rebind prompt belongs to the page that opens it, so the page stays behind it.
     {"SOUND", [] { DrawAudioSettings(); DrawRebindPrompt(); }},
-    {"CONTROLS", DrawControlSettings},
-    {"MODS", [] { DrawCheats(); DrawModSettings(); }},
+    {"GAME AIDS", DrawCheats},
+    {"MODS", DrawModSettings},
+    {"SYSTEM", DrawSystemSettings},
     {"DEBUG", DrawDebugSettings},
 }};
+constexpr std::array<setup_menu::Page, 1> kFilesPage{{{"GAME FILES", DrawGameFiles}}};
 
 void DrawSetupMenu() {
     if (!g_topBarVisible) return;
     // The last page jumps around in the running game, so the start menu leaves it out.
-    const std::span<const setup_menu::Page> pages(kSetupPages.data(), kSetupPages.size() - (g_startMenu ? 1 : 0));
-    switch (setup_menu::Draw(pages, g_setupPage, std::exchange(g_setupOpened, false), !g_startMenu)) {
+    std::span<const setup_menu::Page> pages(kSetupPages.data(), kSetupPages.size() - (g_startMenu ? 1 : 0));
+    static int s_filesPage = 0;
+    const bool files = g_startMenu && g_filesOpen;
+    if (files) pages = kFilesPage;
+    switch (setup_menu::Draw(pages, files ? s_filesPage : g_setupPage, std::exchange(g_setupOpened, false), !g_startMenu)) {
     case setup_menu::Action::Close: SetTopBarVisible(false); break;
     case setup_menu::Action::Quit: g_exitPromptOpen = true; break;
     case setup_menu::Action::None: break;
@@ -2150,11 +2263,15 @@ bool IsToggleKey(const SDL_Event& event, SDL_Scancode code) {
     return event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.scancode == code;
 }
 
-// Both sticks pressed in: no single button is free on a gamepad.
+bool IsMenuKey(const SDL_Event& event) { return IsToggleKey(event, SDL_SCANCODE_F10) || IsToggleKey(event, SDL_SCANCODE_F1); }
+
+// Both sticks pressed in, or Back and Start: no single button is free on a gamepad.
 bool IsGamepadToggle(const SDL_Event& event) {
     if (event.type != SDL_EVENT_GAMEPAD_BUTTON_DOWN) return false;
     const auto other = event.gbutton.button == SDL_GAMEPAD_BUTTON_LEFT_STICK    ? SDL_GAMEPAD_BUTTON_RIGHT_STICK
                        : event.gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_STICK ? SDL_GAMEPAD_BUTTON_LEFT_STICK
+                       : event.gbutton.button == SDL_GAMEPAD_BUTTON_BACK        ? SDL_GAMEPAD_BUTTON_START
+                       : event.gbutton.button == SDL_GAMEPAD_BUTTON_START       ? SDL_GAMEPAD_BUTTON_BACK
                                                                                 : SDL_GAMEPAD_BUTTON_INVALID;
     SDL_Gamepad* pad = other != SDL_GAMEPAD_BUTTON_INVALID ? SDL_GetGamepadFromID(event.gbutton.which) : nullptr;
     return pad != nullptr && SDL_GetGamepadButton(pad, other);
@@ -2265,7 +2382,10 @@ void ShowStartMenu() noexcept {
             }
             aurora_end_frame();
         }
-        if (action == setup_menu::StartAction::Settings) SetTopBarVisible(true);
+        if (action == setup_menu::StartAction::Settings || action == setup_menu::StartAction::Files) {
+            g_filesOpen = action == setup_menu::StartAction::Files;
+            SetTopBarVisible(true);
+        }
         if (action == setup_menu::StartAction::Quit) ExitForAuroraWindowClose();
         SDL_Delay(4);
     }
@@ -2319,8 +2439,6 @@ void InitializeRuntimeSettings() noexcept {
 #if defined(__APPLE__)
     aurora_set_metalfx_spatial(g_metalFxSpatialUpscaling);
 #endif
-    const auto fps = std::find(kPictureFps.begin(), kPictureFps.end(), RuntimeConfigFile::PictureFps());
-    g_pictureFpsChoice = fps == kPictureFps.end() ? 0 : static_cast<int>(fps - kPictureFps.begin());
     LimitResolutionForFrameRate();
     ApplyPictureFps();
     aurora_set_display_mode(static_cast<AuroraDisplayMode>(g_displayMode));
@@ -2361,7 +2479,7 @@ void HandleEvents(const AuroraEvent* events) noexcept {
         const bool capturing = Controls::Capturing();
         Controls::HandleEvent(ev->sdl, OverlayOpen());
         if (capturing) {
-            if (IsToggleKey(ev->sdl, SDL_SCANCODE_F10)) Controls::CancelCapture();
+            if (IsMenuKey(ev->sdl)) Controls::CancelCapture();
             continue;
         }
         if (g_rebind.active && (IsToggleKey(ev->sdl, SDL_SCANCODE_BACKSPACE) ||
@@ -2371,7 +2489,7 @@ void HandleEvents(const AuroraEvent* events) noexcept {
         }
         const bool sticks = !sticksUsed && IsGamepadToggle(ev->sdl);
         sticksUsed |= sticks;
-        if (!g_rebind.active && (IsToggleKey(ev->sdl, SDL_SCANCODE_F10) || sticks)) {
+        if (!g_rebind.active && (IsMenuKey(ev->sdl) || sticks)) {
             SetTopBarVisible(!g_topBarVisible);
             ApplyInputBlockState();
         }

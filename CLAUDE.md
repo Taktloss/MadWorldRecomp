@@ -52,7 +52,7 @@ WIICOMPILED_INPUT_SCRIPT="… 128:ENDTUTORIAL"           # beendet das Tutorial 
 WIICOMPILED_TUTORIAL_LESSON=805A52FC                  # ENDTUTORIAL hält vor dieser Lektion an. Reihenfolge: 805A549C 545C 541C 53DC 539C 535C 52FC (Punkte) 52BC (Kiste)
 WIICOMPILED_TEXT_TRACE=1                             # protokolliert die Nummer jedes neuen Textes im Raum (idpac_cXXX_us.dat)
 WIICOMPILED_INPUT_SCRIPT="… 110:BOSS"                  # im Level: Punkte für den Boss setzen, aufs offene Boss-Tor warten, Jack davorstellen (auch F10 → Debug)
-WIICOMPILED_INPUT_SCRIPT="4:A 24:SETUP=2 30:KEY=F10"   # Setup-Menü auf Seite 0 bis 3 öffnen, Tasten im Setup-Menü drücken; im Spiel selbst kommt KEY= nicht an (läuft gut 2 s hinter den Bildern her)
+WIICOMPILED_INPUT_SCRIPT="4:A 24:SETUP=2 30:KEY=F10"   # Setup-Menü auf Seite 0 bis 7 öffnen (GRAFIK, BILDRATE, STEUERUNG, TON, SPIELHILFEN, MODS, SYSTEM, DEBUG), Tasten im Setup-Menü drücken; im Spiel selbst kommt KEY= nicht an (läuft gut 2 s hinter den Bildern her)
 WIICOMPILED_INPUT_LIVE=<Datei>                        # Tasten aus einer Datei; "MOVE=x/y/z/Nr" darin setzt Jack im Level um (neue Nr = neuer Befehl)
 SPIELSTAND=nand_boss1 tools/run_game.sh foto 60      # anderer Speicherstand als Vorlage (Ordner in work/run), sonst nand_grund
 BREITE=1720 HOEHE=720 tools/run_game.sh foto 60       # andere Bildschirmgröße; [video] window_width/window_height und force_aspect = false dazu in der Config.toml des Testordners
@@ -61,7 +61,7 @@ python3 tools/make_shader_seed.py ZIEL.db QUELLE.db …   # Shader-Startliste au
 WIICOMPILED_INPUT_SCRIPT="… 107:BIND=0 109:KEY=K"      # Taste umlegen wie im Menü: Aktion Nr. 0 (`kActions` in control_logic.h) bekommt die nächste Taste
 WIICOMPILED_INPUT_SCRIPT="26:PAD=a 98:PAD=-righty/0.1"   # Gamepad, das es nur im Spiel gibt (SDL-Namen, Dauer)
 WIICOMPILED_INPUT_TRACE=1                            # protokolliert, welche Tasten beim Spiel ankommen, und ob Menü oder Kampf
-WIICOMPILED_CHEATS="life lives saw weak"              # Cheats der Seite MODS beim Start einschalten
+WIICOMPILED_CHEATS="life lives saw weak"              # Cheats der Seite SPIELHILFEN beim Start einschalten
 WIICOMPILED_FRAME_TRACE=1                            # meldet jedes Bild über 50 ms und alle 10 s Mittel und schlechtestes Bild
 WIICOMPILED_AUDIO_TRACE=1                            # meldet jede leere Ton-Warteschlange; Aufnahme auswerten: tools/check_audio.py
 WIICOMPILED_DISPLAY_TRACE=1                          # welche Anzeige (Nummer in core_*.idd) wo gezeichnet wird

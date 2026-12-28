@@ -33,7 +33,7 @@ Not an emulator: the code of the Wii game is translated into a real PC program.
 | **Sharp picture** | Higher resolution, anti-aliasing (SMAA), FSR 1, real widescreen including 21:9 |
 | **HD textures** | Enlarged 2x or 4x while the game loads them |
 | **Mods** | Folders or ZIP files, switched on and off and sorted in the menu |
-| **Cheats** | Full health, endless tries and chainsaw fuel, weak enemies, points, straight to the boss (on the Mods page, newer than release 0.1.2) |
+| **Cheats** | Full health, endless tries and chainsaw fuel, weak enemies, points, straight to the boss (on the Game aids page, newer than release 0.1.2) |
 | **Languages** | Menu in English, German, French, Italian and Spanish; the game itself has no German |
 
 | | |
@@ -89,7 +89,7 @@ Details (in German) are in [STATUS.md](STATUS.md).
 | Pick up, taunt, switch weapon | D-pad | D-pad | F, T, Q and R |
 | Pause, map | Start | Start | Esc |
 
-**F10** or pressing both sticks opens the settings, the game pauses meanwhile. A click into the game catches the mouse, F10 releases it.
+**F10** (or F1), pressing both sticks, or Back + Start opens the settings, the game pauses meanwhile. A click into the game catches the mouse, F10 releases it.
 
 ## Mods and HD textures
 

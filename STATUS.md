@@ -9,8 +9,8 @@
 
 **M5 bis M9:** Vom unabhängigen Prüfer am 28.12.2026 geprüft (Stand `b5e051c`, Pakete 0.1.2). Einen Spielfehler, der das Durchspielen verhindert, hat er nicht gefunden.
 - **M5 abgelehnt**, weil Belege fehlen: kein Durchgang am Stück, die meisten Bosse nur geschwächt besiegt, Finisher und Quick-Time-Events je Typ mit Gamepad offen, echtes Windows offen
-- **M6 mit Auflagen angenommen:** Seite "Spieldateien" und die Reiter Bildrate, Spielhilfen und System fehlen, F10 statt F1. Nachrüsten oder vom Nutzer streichen lassen
-- **M7 mit Auflagen angenommen:** in der Auswahl fehlen 144 FPS, freier Wert und unbegrenzt, eigene Auflösung, anisotrope Filterung, Bicubic und der experimentelle Weg über die Spiellogik
+- **M6 mit Auflagen angenommen:** Seite "Spieldateien" und die Reiter Bildrate, Spielhilfen und System fehlten, F10 statt F1. Nachgerüstet, siehe unten, noch nicht vom Prüfer nachgeprüft
+- **M7 mit Auflagen angenommen:** in der Auswahl fehlten 144 FPS, freier Wert und unbegrenzt, eigene Auflösung (nachgerüstet, siehe unten). Weiter ohne anisotrope Filterung, Bicubic und experimentelle Spiellogik, Gründe in DECISIONS.md
 - **M8 abgelehnt:** zwei Mod-Fehler beim Start (behoben, siehe unten, noch nicht vom Prüfer nachgeprüft), Schrift und Anzeige im HD-Paket nicht getrennt behandelt
 - **M9 abgelehnt:** macOS fehlt, echtes Windows ungeprüft, abgebrochene Einrichtung kompiliert von vorn. Pakete, Anleitung und Fehlerfälle sind in Ordnung
 - M6 und M7 zählen erst, wenn M5 abgenommen ist
@@ -73,6 +73,12 @@
   - Fairer Durchgang ohne jede Hilfe: offen, den spielt der Nutzer selbst
 
 ### Windows, Zwischenbilder, Mods (28.12.2026)
+- Menüteile nachgerüstet (28.12.2026), geprüft unter Linux mit Bildern jeder Seite in fünf Sprachen, Deutsch auch in 21:9:
+  - Reiter GRAFIK, BILDRATE, STEUERUNG, TON, SPIELHILFEN (Cheats), MODS, SYSTEM (Sprache, Start), im Spiel dazu DEBUG. Sprache stand vorher unter GRAFIK, Cheats unter MODS
+  - Startmenü: SPIELDATEIEN zeigt Fassung und Ordner, "Prüfen" vergleicht Namen und Größen mit der Dateiliste der Disc (`src/game_files.cpp`, 2028 Dateien, Inhalte nicht),
+    "Öffnen" ruft den Dateiverwalter (geprüft mit einem Platzhalter für `xdg-open`, nicht mit echtem Dateiverwalter und nicht unter Windows). Seite und "Prüfen" auch im Windows-Programm unter Wine geprüft
+  - Bildrate 90, 144, 165 und eigener Wert von 60 bis 360, im Bahnhof mit 144 gemessen (Anzeige 144, Spiellogik weiter 30). Eigene Auflösung 1,0x bis 8,0x (über 60 FPS bis 4x), 2,7x im Bahnhof angesehen
+  - F1 wie F10, Select+Start wie beide Sticks (geprüft mit dem Gamepad aus dem Tastenplan). Offen: Minus+Plus an einer echten Wiimote
 - Cheats (28.12.2026, `src/hle/cheats.cpp`, Seite MODS), geprüft unter Linux im Bahnhof mit Gegenlauf ohne Cheats: Leben 20 wird wieder 100, Tank 10 wieder 240, Versuche 0 wieder 2,
   Gegner stehen auf 1 Leben und fallen beim ersten Treffer (ohne Cheat 120 und 150), 100.000 Punkte je Druck, "Direkt zum Boss" setzt Punkte und wartet aufs Tor. Yokozuna behält 1600 Leben.
   Seite in fünf Sprachen und in 21:9 angesehen. Offen: andere Bosse mit "erster Treffer", Motorrad, Bonusrunden, Cheats im Windows-Programm
@@ -95,7 +101,7 @@
 - Offen: echte SD-Karte; steht `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS` in der Umgebung, bricht Aurora beim Fensteröffnen ab (`window.cpp:705`), nur im Test aufgefallen
 - Zwischenbilder bei 240 Hz (Testbildschirm, Asian Town, 720p): 234 bis 237 FPS ohne Nebenlast, weiter 300 Spielbilder in 10 s, Mitte 33,3 ms, 99 % unter 44 ms, einzelne bis 81 ms beim Laden.
   Sechs gleiche Augenblicke mit und ohne Zwischenbilder verglichen, keine Bildfehler
-- Offen gegenüber der Vorgabe: macOS, Menüseite "Spieldateien", HD-Paket mit getrennter Behandlung von Schrift und Anzeige
+- Offen gegenüber der Vorgabe: macOS, HD-Paket mit getrennter Behandlung von Schrift und Anzeige
 
 ### Nach der Abnahme von M3
 - Der Wiimote-Hinweis vor den Logos wird übersprungen (`strap_screen.cpp`, `[video] skip_strap_screen`, Vorgabe an; Schalter unter Grafik, "Start und Leistung"). Geprüft: Logos beginnen nach etwa 4 s

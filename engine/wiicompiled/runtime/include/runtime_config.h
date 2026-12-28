@@ -169,8 +169,7 @@ inline std::string Trim(std::string_view text) {
 }
 
 inline bool IsSupportedResolutionMultiplier(float value) {
-    static constexpr std::array values{0.0f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f};
-    return std::find(values.begin(), values.end(), value) != values.end();
+    return value == 0.0f || (value >= 1.0f && value <= 8.0f); // 0: as large as the window
 }
 
 // Must stay in step with the backend table in main.cpp, which is what actually
@@ -197,7 +196,7 @@ inline bool IsSupportedDisplayMode(std::string_view value) {
 inline constexpr uint32_t kPictureFpsLikeScreen = 1;
 
 inline bool IsSupportedPictureFps(uint32_t value) {
-    return value == 0 || value == kPictureFpsLikeScreen || value == 60 || value == 120 || value == 180 || value == 240 || value == 300 || value == 360;
+    return value == 0 || value == kPictureFpsLikeScreen || (value >= 60 && value <= 360);
 }
 
 inline std::optional<std::filesystem::path> ExecutableDirectory() {
