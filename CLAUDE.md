@@ -19,7 +19,7 @@ Auftrag: `MadWorld-Recomp-Prompt.md`. Stand: `STATUS.md`. Reihenfolge: `PLAN.md`
 - `projects/rzzp8p/recomp.yml`: Eingaben, Adressen und Modulbindung für die PAL-Disc
 - Skill `wii-recomp` (Repo `Taktloss/claude-skills`, lokal `~/Projects/claude-skills`): Wii- und PowerPC-Wissen für alle Projekte. Neue allgemeine Befunde dort nachtragen, committen und hochladen
 - `tools/`: eigene Werkzeuge
-- `README.md`, `docs/bilder/`: Projektseite mit eigenen Bildschirmfotos (nur JPEG bis 250 kB, sonst lehnt `check_repo.py` ab)
+- `README.md`: Projektseite, ohne Bilder aus dem Spiel (Wunsch des Nutzers, `check_repo.py` lehnt sie ab)
 - `patches/aurora/`: eigene Änderungen an Aurora; `tools/patch_aurora.sh` wendet sie vor jedem Bau an. `ref/` selbst kommt nie ins Repo
 - Aurora wird aus `ref/aurora-wiicompiled` gebaut; `ref/aurora` ist nur zum Vergleich da und weicht ab
 - `ref/`, `work/`: nur lokal (fremde Repos, Disc-Inhalt, Ausgaben)

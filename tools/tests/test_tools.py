@@ -220,13 +220,9 @@ class CheckRepoPictures(unittest.TestCase):
         import check_repo
         return list(check_repo.problems(name, data))
 
-    def test_readme_picture_allowed(self):
-        self.assertEqual(self.funde("docs/bilder/frank.jpg", self.JPEG), [])
-
-    def test_others_rejected(self):
-        for name, data in (("docs/frank.jpg", self.JPEG), ("docs/bilder/frank.png", self.JPEG), ("docs/bilder/frank.jpg", b"\0" * 64),
-                           ("docs/bilder/frank.jpg", self.JPEG + b"\0" * 250_000), ("docs/bilder/a/frank.jpg", self.JPEG)):
-            self.assertTrue(self.funde(name, data), name)
+    def test_pictures_rejected(self):
+        for name in ("docs/bilder/frank.jpg", "docs/frank.jpg", "frank.png"):
+            self.assertTrue(self.funde(name, self.JPEG), name)
 
 
 if __name__ == "__main__":

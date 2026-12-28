@@ -15,8 +15,6 @@ Not an emulator: the code of the Wii game is translated into a real PC program.
 
 [All releases](https://github.com/Taktloss/MadWorldRecomp/releases) · [Get started](#get-started) · [Status](#status) · [Controls](#controls) · [Mods](#mods-and-hd-textures) · [Build it yourself](#build-it-yourself)
 
-![Fight against Little Eddie](docs/bilder/little_eddie.jpg)
-
 </div>
 
 > [!IMPORTANT]
@@ -35,14 +33,6 @@ Not an emulator: the code of the Wii game is translated into a real PC program.
 | **Mods** | Folders or ZIP files, switched on and off and sorted in the menu |
 | **Cheats** | Full health, endless tries and chainsaw fuel, weak enemies, points, straight to the boss (on the Game aids page) |
 | **Languages** | Menu in English, German, French, Italian and Spanish; the game itself has no German |
-
-| | |
-|---|---|
-| ![Area map](docs/bilder/karte.jpg) Area selection | ![Samurai hall](docs/bilder/samurai_halle.jpg) Samurai hall |
-| ![Shogun on the roof](docs/bilder/shogun.jpg) The Shogun on the roof | ![Elise in the church](docs/bilder/elise.jpg) Elise in the church |
-| ![Start menu](docs/bilder/startmenue.jpg) Start menu | ![Settings](docs/bilder/setup_menue.jpg) Settings (F10) |
-
-*All pictures come from our own test runs of the PC version on Linux.*
 
 ## Get started
 

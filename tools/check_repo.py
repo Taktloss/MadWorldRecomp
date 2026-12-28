@@ -20,11 +20,6 @@ SECRET = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 TRANSLATED = re.compile(rb"MKW_TRANSLATED_ENTRY\(func_8[0-9A-F]{7}\)")
 
 
-def screenshot(name, data):
-    """Bilder fuer die README: eigene Bildschirmfotos, nur JPEG bis 250 kB in docs/bilder"""
-    return bool(re.fullmatch(r"docs/bilder/[a-z0-9_]+\.jpg", name)) and data[:3] == b"\xff\xd8\xff" and len(data) <= 250_000
-
-
 def problems(name, data):
     if data and hashlib.sha1(data).hexdigest() in GAME_FILES: yield "Datei von der Disc"
     if BAD_NAME.search(name): yield "verbotener Name"
@@ -32,7 +27,7 @@ def problems(name, data):
         if data[offset:offset + len(magic)] == magic: yield f"Spielformat {magic!r}"
     if len(data) > 0x100 and data[:4] == b"\0\0\1\0" and data[0x48:0x4a] == b"\x80\0": yield "sieht aus wie ein DOL"
     if len(data) > BIG and not name.startswith(BINARY_OK): yield f"zu gross ({len(data)} Byte)"
-    if b"\0" in data[:8192] and not name.startswith(BINARY_OK) and not screenshot(name, data): yield "unbekannte Binaerdatei"
+    if b"\0" in data[:8192] and not name.startswith(BINARY_OK): yield "unbekannte Binaerdatei"
     if not name.startswith(BINARY_OK) and SECRET.search(data): yield "privater Schluessel"
     if not name.endswith((".cs", ".py")) and TRANSLATED.search(data): yield "uebersetzter Spielcode"
 
