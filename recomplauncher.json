@@ -1,0 +1,232 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "MadWorld Recomp",
+  "repo": "Taktloss/MadWorldRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your MadWorld disc for the Wii (Europe, RZZP8P, revision 0): .rvz, .iso, .wbfs, .gcz or extracted folder",
+      "help": "Other regions and revisions are not supported. RVZ, WIA and extracted folders need no key. For a Dolphin extracted folder, pick the DATA folder.",
+      "formats": [
+        { "type": "file", "extensions": ["rvz", "wia"] },
+        { "type": "file", "extensions": ["iso", "gcm", "wbfs", "ciso", "gcz", "nfs"], "requires": ["keys"] },
+        { "type": "folder" }
+      ],
+      "check": { "ids": ["RZZP8P"] },
+      "dumps": [
+        { "name": "Europe", "size": 4699979776, "crc32": "f765f13b" }
+      ]
+    },
+    {
+      "id": "keys",
+      "label": "Your Wii key file (keys.bin, common-key.bin or otp.bin), only for an encrypted ISO, WBFS, GCZ, CISO, GCM or NFS copy",
+      "help": "Not needed for an RVZ, WIA or extracted folder. RecompLauncher does not read it; the setup step does.",
+      "role": "key",
+      "optional": true,
+      "formats": [{ "type": "file", "extensions": ["bin", "keys", "txt"] }]
+    }
+  ],
+  "start": {
+    "program": ["MadWorld.exe", "MadWorld-x86_64.AppImage"],
+    "args": ["--data={data}"],
+    "opens": "game"
+  },
+  "prepare": {
+    "program": ["MadWorld.exe", "MadWorld-x86_64.AppImage"],
+    "args": ["--prepare", "--game={input:game}", "--keys={input:keys}", "--data={data}"],
+    "label": "Building the game from your disc",
+    "done": ["{data}/spiel/fassung.txt", "{data}/work/disc/sys/main.dol"],
+    "keeps_copy": true
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": [{ "path": "{data}/UserData/Config.toml" }],
+      "new": {
+        "video/graphics_api": "\"vulkan\"",
+        "video/widescreen": "true",
+        "video/vsync": "true",
+        "video/show_fps": "false",
+        "network/enabled": "false"
+      }
+    }
+  ],
+  "settings": [
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "group": "Picture",
+      "help": "What the game draws at. Auto matches the window; higher values are sharper and need a faster graphics card.",
+      "choices": [
+        { "label": "Auto (window size)", "set": { "video/resolution_multiplier": "0" } },
+        { "label": "Native (1x)", "set": { "video/resolution_multiplier": "1" } },
+        { "label": "1.5x", "set": { "video/resolution_multiplier": "1.5" } },
+        { "label": "2x", "set": { "video/resolution_multiplier": "2" } },
+        { "label": "3x", "set": { "video/resolution_multiplier": "3" } },
+        { "label": "4x", "set": { "video/resolution_multiplier": "4" } },
+        { "label": "6x", "set": { "video/resolution_multiplier": "6" } },
+        { "label": "8x", "set": { "video/resolution_multiplier": "8" } }
+      ],
+      "defaults": { "video/resolution_multiplier": "1" }
+    },
+    {
+      "id": "aspect",
+      "label": "Aspect ratio",
+      "group": "Picture",
+      "help": "Like the screen fills 16:9, 21:9 or 32:9 screens. 16:9 and 4:3 add black bars where the screen has another shape.",
+      "choices": [
+        { "label": "Like the screen", "set": { "video/widescreen": "true", "video/force_aspect": "false" } },
+        { "label": "16:9", "set": { "video/widescreen": "true", "video/force_aspect": "true" } },
+        { "label": "4:3", "set": { "video/widescreen": "false", "video/force_aspect": "true" } }
+      ],
+      "defaults": { "video/widescreen": "true", "video/force_aspect": "false" }
+    },
+    {
+      "id": "display_mode",
+      "label": "Display mode",
+      "group": "Picture",
+      "help": "Windowed, borderless fullscreen, or exclusive fullscreen that takes the screen to itself.",
+      "choices": [
+        { "label": "Windowed", "set": { "video/display_mode": "\"windowed\"" } },
+        { "label": "Borderless fullscreen", "set": { "video/display_mode": "\"borderless\"" } },
+        { "label": "Exclusive fullscreen", "set": { "video/display_mode": "\"exclusive\"" } }
+      ],
+      "defaults": { "video/display_mode": "\"windowed\"" }
+    },
+    {
+      "id": "picture_fps",
+      "label": "Pictures per second",
+      "group": "Frame rate",
+      "help": "The game always calculates 30 pictures per second. The pictures in between are added, the speed stays the same.",
+      "choices": [
+        { "label": "Like the screen", "set": { "video/picture_fps": "1" } },
+        { "label": "Original (30)", "set": { "video/picture_fps": "0" } },
+        { "label": "60 FPS", "set": { "video/picture_fps": "60" } },
+        { "label": "90 FPS", "set": { "video/picture_fps": "90" } },
+        { "label": "120 FPS", "set": { "video/picture_fps": "120" } },
+        { "label": "144 FPS", "set": { "video/picture_fps": "144" } },
+        { "label": "165 FPS", "set": { "video/picture_fps": "165" } },
+        { "label": "180 FPS", "set": { "video/picture_fps": "180" } },
+        { "label": "240 FPS", "set": { "video/picture_fps": "240" } },
+        { "label": "300 FPS", "set": { "video/picture_fps": "300" } },
+        { "label": "360 FPS", "set": { "video/picture_fps": "360" } }
+      ],
+      "defaults": { "video/picture_fps": "1" }
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "group": "Frame rate",
+      "help": "Waits for the screen to refresh between pictures.",
+      "choices": [
+        { "label": "On", "set": { "video/vsync": "true" } },
+        { "label": "Off", "set": { "video/vsync": "false" } }
+      ],
+      "defaults": { "video/vsync": "true" }
+    },
+    {
+      "id": "show_fps",
+      "label": "Show FPS",
+      "group": "Frame rate",
+      "help": "The frame rate in the top left corner of the game.",
+      "choices": [
+        { "label": "Off", "set": { "video/show_fps": "false" } },
+        { "label": "On", "set": { "video/show_fps": "true" } }
+      ],
+      "defaults": { "video/show_fps": "false" }
+    },
+    {
+      "id": "smaa",
+      "label": "SMAA edge smoothing",
+      "group": "Picture",
+      "help": "Smooths jagged edges. Only acts while the resolution is lower than the window.",
+      "choices": [
+        { "label": "Off", "set": { "video/smaa": "false" } },
+        { "label": "On", "set": { "video/smaa": "true" } }
+      ],
+      "defaults": { "video/smaa": "false" }
+    },
+    {
+      "id": "fsr1",
+      "label": "FSR 1 upscaling",
+      "group": "Picture",
+      "help": "Sharpens the picture as it is fitted to your screen. Only acts while the resolution is lower than the window.",
+      "choices": [
+        { "label": "Off", "set": { "video/fsr1": "false" } },
+        { "label": "On", "set": { "video/fsr1": "true" } }
+      ],
+      "defaults": { "video/fsr1": "false" }
+    },
+    {
+      "id": "sharpness",
+      "label": "Sharpening",
+      "group": "Picture",
+      "help": "How much the picture is sharpened.",
+      "slider": { "key": "video/sharpness", "min": 0, "max": 1, "step": 0.05, "format": "%.2f" },
+      "defaults": { "video/sharpness": "0.00" }
+    },
+    {
+      "id": "hd_textures",
+      "label": "HD textures",
+      "group": "Textures",
+      "help": "Enlarges the game's textures while it loads them. 4x takes up to 1 GB of video memory.",
+      "choices": [
+        { "label": "Off", "set": { "video/texture_upscale": "0" } },
+        { "label": "2x", "set": { "video/texture_upscale": "2" } },
+        { "label": "4x", "set": { "video/texture_upscale": "4" } }
+      ],
+      "defaults": { "video/texture_upscale": "4" }
+    },
+    {
+      "id": "menu_language",
+      "label": "Menu language",
+      "group": "Language",
+      "help": "The language of the game's own menus and settings pages.",
+      "choices": [
+        { "label": "System", "set": { "menu/language": "\"auto\"" } },
+        { "label": "English", "set": { "menu/language": "\"en\"" } },
+        { "label": "Deutsch", "set": { "menu/language": "\"de\"" } },
+        { "label": "Français", "set": { "menu/language": "\"fr\"" } },
+        { "label": "Italiano", "set": { "menu/language": "\"it\"" } },
+        { "label": "Español", "set": { "menu/language": "\"es\"" } }
+      ],
+      "defaults": { "menu/language": "\"auto\"" }
+    },
+    {
+      "id": "game_language",
+      "label": "Game language",
+      "group": "Language",
+      "help": "Texts and commentators in the game.",
+      "choices": [
+        { "label": "Like this menu", "set": { "menu/game_language": "\"auto\"" } },
+        { "label": "English", "set": { "menu/game_language": "\"en\"" } },
+        { "label": "Français", "set": { "menu/game_language": "\"fr\"" } },
+        { "label": "Italiano", "set": { "menu/game_language": "\"it\"" } },
+        { "label": "Español", "set": { "menu/game_language": "\"es\"" } }
+      ],
+      "defaults": { "menu/game_language": "\"auto\"" }
+    }
+  ],
+  "folders": {
+    "game": [{ "path": "{data}/work/disc" }],
+    "logs": [{ "path": "{data}/UserData/Logs" }],
+    "mods": [{ "path": "{data}/mods" }]
+  },
+  "saves": ["{data}/UserData/nand/title/00010004/525a5a50/data"],
+  "mods": { "loader": "folder" },
+  "actions": [
+    { "id": "mods", "label": "Open Mods Folder", "open": "mods" }
+  ],
+  "looks": {
+    "allowed": false,
+    "reason": "MadWorld Recomp builds the game on your PC and starts it from this program, so RecompLauncher can't add ReShade to it. Use the game's own SMAA and FSR 1 settings instead."
+  },
+  "handles_discord_presence": true,
+  "system": {
+    "windows": { "version": "10" },
+    "linux": { "glibc": "2.35" },
+    "minimum": { "storage": "6 GB" }
+  }
+}
