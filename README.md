@@ -15,6 +15,8 @@ Not an emulator: the code of the Wii game is translated into a real PC program.
 
 [All releases](https://github.com/Taktloss/MadWorldRecomp/releases) · [Get started](#get-started) · [Status](#status) · [Controls](#controls) · [Mods](#mods-and-hd-textures) · [Build it yourself](#build-it-yourself)
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 </div>
 
 > [!IMPORTANT]
