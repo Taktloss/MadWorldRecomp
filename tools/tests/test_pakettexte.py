@@ -12,7 +12,7 @@ def used():
     found = {m for call in re.findall(r'\bT\(((?:[^()"]|"(?:[^"\\]|\\.)*"|\(\))*)', text) for m in re.findall(r'"((?:[^"\\]|\\.)*)"', call)}
     for name in ("Programm.cs", "Disc.cs"):
         text = (PAKET / "einrichtung" / name).read_text(encoding="utf-8")
-        found |= set(re.findall(r'(?:Meldung|Abweichung|\bT)\("((?:[^"\\]|\\.)*)"|', text)) | set(re.findall(r'Say\([^"\n]*"([^"]*)"', text))
+        found |= set(re.findall(r'(?:Meldung|Abweichung|SchluesselFehler|\bT)\("((?:[^"\\]|\\.)*)"|', text)) | set(re.findall(r'Say\([^"\n]*"([^"]*)"', text))
         found |= set(re.findall(r'\bziel, "([^"]*)"\);', text))
     return found - {"", "--kerne: Zahl ab 1"}
 

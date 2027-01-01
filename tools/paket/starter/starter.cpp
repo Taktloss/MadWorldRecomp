@@ -1,17 +1,33 @@
 // Startfenster des Pakets: beim ersten Start die eigene Disc auswaehlen und das Spiel bauen lassen, danach nur noch starten.
 // Bedienbar mit Maus, Tastatur und Gamepad. Aussehen wie das Setup-Menue des Spiels.
 //
-// start [DISC]             DISC: gleich diese Datei nehmen
-// start --ordner           zeigt, wo Spiel und Spielstand liegen
-// MADWORLD_ORDNER=ORDNER   anderer Platz fuer Spiel und Spielstand, dann ohne Frage beim ersten Start
+// start [DISC]                 DISC: gleich diese Datei nehmen
+// start --game=DATEI           dasselbe als Schalter, wie RecompLauncher die Datei uebergibt
+// start --prepare --game=DATEI --keys=DATEI --data=ORDNER
+//                              Einrichtung ohne Fenster: Fortschritt als "progress 0.5 Text",
+//                              falsche Eingabe als "wrong-input ID Text"
+// start --data=ORDNER          anderer Platz fuer Spiel und Spielstand
+// start --ordner               zeigt, wo Spiel und Spielstand liegen
+// MADWORLD_ORDNER=ORDNER       anderer Platz fuer Spiel und Spielstand, dann ohne Frage beim ersten Start
+// RECOMPLAUNCHER_DATA=ORDNER   Platz von RecompLauncher, gilt vor portable.txt und dem gemerkten Platz
 //
 // Den beim ersten Start gewaehlten Platz merkt sich platz.txt im ueblichen Ordner.
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#endif
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 #include "setup_menu_fonts.inc"
 
@@ -20,6 +36,7 @@
 #include <array>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -86,7 +103,9 @@ struct Place {
     bool forced = false;  // aus MADWORLD_ORDNER, wird nicht gemerkt
 };
 
-Place FindPlace() {
+Place FindPlace(const fs::path& selected = {}) {
+    if (!selected.empty()) return {fs::absolute(selected), false, false, true};
+    if (const char* launcher = SDL_getenv("RECOMPLAUNCHER_DATA"); launcher != nullptr && *launcher != 0) return {fs::absolute(Path(launcher)), false, false, true};
     if (const char* chosen = SDL_getenv("MADWORLD_ORDNER"); chosen != nullptr && *chosen != 0) return {fs::absolute(Path(chosen)), false, false, true};
     const fs::path usual = UsualFolder();
     std::ifstream in(usual / "platz.txt");
@@ -404,6 +423,150 @@ int RunGame(const fs::path& data) {
     execl(game.c_str(), game.c_str(), nullptr); // Steam sieht so nur ein Programm
     std::perror("MadWorld");
     return 1;
+#endif
+}
+
+// ---- RECOMPLAUNCHER: einrichten ohne Fenster, mit Fortschritt auf der Ausgabe
+
+#ifdef _WIN32
+struct HiddenRun {
+    int code = -1;
+    std::string text;
+};
+
+// Unter Windows ist die Einrichtung eine Konsolenanwendung. Ohne CREATE_NO_WINDOW
+// gaebe es beim Einrichten ein schwarzes Fenster; der Start ist aber ein Fensterprogramm.
+// SDL kann den Prozess im Hintergrund starten (CREATE_NO_WINDOW); den Rueckgabewert
+// holt man dann ueber den Prozess selbst, weil SDL fuer Hintergrundprozesse 0 meldet.
+HiddenRun RunHidden(const std::vector<std::string>& arguments, bool forward) {
+    HiddenRun result;
+    std::vector<const char*> raw;
+    for (const std::string& argument : arguments) raw.push_back(argument.c_str());
+    raw.push_back(nullptr);
+    const SDL_PropertiesID properties = SDL_CreateProperties();
+    SDL_SetPointerProperty(properties, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, raw.data());
+    SDL_SetBooleanProperty(properties, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true);
+    SDL_SetBooleanProperty(properties, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
+    SDL_SetNumberProperty(properties, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, SDL_PROCESS_STDIO_NULL);
+    SDL_SetNumberProperty(properties, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
+    SDL_Process* process = SDL_CreateProcessWithProperties(properties);
+    SDL_DestroyProperties(properties);
+    if (process == nullptr) {
+        result.text = SDL_GetError();
+        return result;
+    }
+    const SDL_PropertiesID processProperties = SDL_GetProcessProperties(process);
+    const DWORD pid = static_cast<DWORD>(SDL_GetNumberProperty(processProperties, SDL_PROP_PROCESS_PID_NUMBER, 0));
+    HANDLE handle = pid != 0 ? OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid) : nullptr;
+    SDL_IOStream* output = SDL_GetProcessOutput(process);
+    char buffer[4096];
+    size_t count;
+    const auto readAvailable = [&]() {
+        while (output != nullptr && (count = SDL_ReadIO(output, buffer, sizeof(buffer))) > 0) {
+            if (forward) {
+                std::fwrite(buffer, 1, count, stdout);
+                std::fflush(stdout);
+            } else {
+                result.text.append(buffer, count);
+            }
+        }
+    };
+    for (;;) {
+        readAvailable();
+        if (handle != nullptr) {
+            if (WaitForSingleObject(handle, 0) == WAIT_OBJECT_0) break;
+        } else if (SDL_WaitProcess(process, false, nullptr)) {
+            break;
+        }
+        SDL_Delay(10);
+    }
+    readAvailable(); // was noch in der Leitung steht
+    if (handle != nullptr) {
+        WaitForSingleObject(handle, INFINITE);
+        DWORD code = 1;
+        if (GetExitCodeProcess(handle, &code)) result.code = static_cast<int>(code);
+        CloseHandle(handle);
+    } else {
+        result.text = T("Die Einrichtung wurde unerwartet beendet (Code {0}).", std::to_string(1));
+    }
+    int ignored = 0;
+    SDL_WaitProcess(process, true, &ignored); // aufraeumen; der echte Code kam oben
+    SDL_DestroyProcess(process);
+    return result;
+}
+
+std::string LastError(const std::string& text) {
+    std::istringstream lines(text);
+    std::string line, error;
+    for (; std::getline(lines, line);) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.rfind("FEHLER|", 0) == 0 || line.rfind("ABWEICHUNG|", 0) == 0) error = line.substr(line.find('|') + 1);
+    }
+    return error;
+}
+#endif
+
+int Prepare(const fs::path& package, const Place& place, const std::string& disc, const std::string& keys) {
+    std::error_code error;
+    fs::create_directories(place.data, error);
+    const std::string einrichtung = Utf8(package / "werkzeug" / (std::string("einrichtung") + kExe));
+    const std::vector<std::string> checkArguments{einrichtung, "--paket", Utf8(package), "--ziel", Utf8(place.data), "--sprache", g_language, "--pruefen"};
+    int state = 3;
+    std::string checkError;
+#ifdef _WIN32
+    const HiddenRun check = RunHidden(checkArguments, false);
+    state = check.code;
+    if (state < 0) {
+        std::printf("%s\n", check.text.c_str());
+        std::fflush(stdout);
+        return 1;
+    }
+    if (state != 0 && state != 3 && state != 4) checkError = LastError(check.text);
+#else
+    Job check;
+    if (!check.Start(checkArguments)) {
+        std::printf("%s\n", check.error.c_str());
+        std::fflush(stdout);
+        return 1;
+    }
+    while (!check.Finished(state)) SDL_Delay(5);
+    checkError = check.error;
+#endif
+    if (state == 0) {
+        std::puts("progress 1 Already built");
+        std::fflush(stdout);
+        return 0;
+    }
+    if (state != 3 && state != 4) {
+        std::printf("%s\n", checkError.empty() ? T("Die Einrichtung wurde unerwartet beendet (Code {0}).", std::to_string(state)).c_str() : checkError.c_str());
+        std::fflush(stdout);
+        return 1;
+    }
+    std::vector<std::string> arguments{einrichtung, "--paket", Utf8(package), "--ziel", Utf8(place.data), "--sprache", g_language, "--fortschritt"};
+    if (!disc.empty()) arguments.insert(arguments.end(), {"--disc", disc});
+    if (!keys.empty()) arguments.insert(arguments.end(), {"--keys", keys});
+#ifdef _WIN32
+    const HiddenRun build = RunHidden(arguments, true);
+    if (build.code < 0) {
+        std::printf("%s\n", build.text.c_str());
+        std::fflush(stdout);
+        return 1;
+    }
+    return build.code;
+#else
+    std::vector<const char*> raw;
+    for (const std::string& argument : arguments) raw.push_back(argument.c_str());
+    raw.push_back(nullptr);
+    SDL_Process* process = SDL_CreateProcess(raw.data(), false); // Ausgabe bleibt unsere, der Fortschritt kommt beim Aufrufer an
+    if (process == nullptr) {
+        std::printf("%s\n", T("Die Einrichtung lässt sich nicht starten: {0}", SDL_GetError()).c_str());
+        std::fflush(stdout);
+        return 1;
+    }
+    int code = 1;
+    SDL_WaitProcess(process, true, &code);
+    SDL_DestroyProcess(process);
+    return code;
 #endif
 }
 
@@ -875,11 +1038,17 @@ bool Window::Run(bool discNeeded, const std::string& disc) {
 
 #ifdef _WIN32
 // Die Grafikbibliothek (Dawn) braucht Microsofts Visual-C++-Laufzeit. Sie darf nicht beiliegen, fast jeder Spielerechner hat sie.
-bool HaveVisualCpp() {
+bool HaveVisualCpp(bool quiet) {
     for (const char* name : {"MSVCP140.dll", "MSVCP140_ATOMIC_WAIT.dll", "VCRUNTIME140.dll", "VCRUNTIME140_1.dll"}) {
         SDL_SharedObject* library = SDL_LoadObject(name);
         if (library != nullptr) { SDL_UnloadObject(library); continue; }
-        const std::string quit = T("Beenden"), open = T("Seite öffnen"), text = T("Auf diesem Rechner fehlt die Visual-C++-Laufzeit von Microsoft (x64).\n\nBitte von der Microsoft-Seite laden, installieren und MadWorld danach noch einmal starten.");
+        const std::string text = T("Auf diesem Rechner fehlt die Visual-C++-Laufzeit von Microsoft (x64).\n\nBitte von der Microsoft-Seite laden, installieren und MadWorld danach noch einmal starten.");
+        if (quiet) {
+            std::printf("%s\n", text.c_str());
+            std::fflush(stdout);
+            return false;
+        }
+        const std::string quit = T("Beenden"), open = T("Seite öffnen");
         const SDL_MessageBoxButtonData buttons[] = {{SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, quit.c_str()}, {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, open.c_str()}};
         const SDL_MessageBoxData box = {SDL_MESSAGEBOX_WARNING, nullptr, "MadWorld",
             text.c_str(),
@@ -894,13 +1063,31 @@ bool HaveVisualCpp() {
 
 int main(int count, char** arguments) {
     const fs::path package = Path(SDL_GetBasePath());
-    Place place = FindPlace();
-    const std::string argument = count > 1 ? arguments[1] : "";
-    if (argument == "--ordner") return std::printf("%s\n", Utf8(place.data).c_str()), 0;
+    bool prepare = false, showFolder = false;
+    fs::path data;
+    std::string argument, keys;
+    for (int i = 1; i < count; ++i) {
+        const std::string option = arguments[i];
+        const auto value = [&](const char* name) -> std::string {
+            if (option == name) return i + 1 < count ? arguments[++i] : std::string();
+            if (option.rfind(std::string(name) + "=", 0) == 0) return option.substr(std::strlen(name) + 1);
+            return {};
+        };
+        if (option == "--prepare") prepare = true;
+        else if (option == "--ordner") showFolder = true;
+        else if (option == "--data" || option.rfind("--data=", 0) == 0) data = Path(value("--data"));
+        else if (option == "--game" || option.rfind("--game=", 0) == 0) argument = value("--game");
+        else if (option == "--keys" || option.rfind("--keys=", 0) == 0) keys = value("--keys");
+        else if (option.rfind("--", 0) == 0) continue; // unbekannte Schalter sind keine Disc
+        else if (argument.empty()) argument = option;
+    }
+    Place place = FindPlace(data);
+    if (showFolder) return std::printf("%s\n", Utf8(place.data).c_str()), 0;
     LoadTexts(package);
 #ifdef _WIN32
-    if (!HaveVisualCpp()) return 1;
+    if (!HaveVisualCpp(prepare)) return 1;
 #endif
+    if (prepare) return Prepare(package, place, argument, keys);
     for (;;) {
         int state = 3;
         if (!place.missing) {

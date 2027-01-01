@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -19,10 +20,13 @@ public static class Programm
         "  --begleitet: samt Compilern aufhören, sobald die Eingabe endet (für das Startfenster)\n" +
         "  --sprache de|en|fr|it|es\n" +
         "  --nur-disc: nach dem Lesen der Disc aufhören (für Tests)\n" +
-        "  --pruefen: 0, wenn das Spiel fertig und aktuell ist, sonst 3 (Disc nötig) oder 4 (nur neu bauen)";
+        "  --pruefen: 0, wenn das Spiel fertig und aktuell ist, sonst 3 (Disc nötig) oder 4 (nur neu bauen)\n" +
+        "  --keys DATEI: Wii-Schlüsseldatei (keys.bin, common-key.bin oder otp.bin) für verschlüsselte Disc-Dateien\n" +
+        "  --fortschritt: Fortschritt als \"progress 0.4 Text\", falsche Eingabe als \"wrong-input ID Text\" (RecompLauncher)";
 
     private static readonly string Exe = OperatingSystem.IsWindows() ? ".exe" : "";
     private static StreamWriter? _log;
+    public static bool ProgressMode { get; private set; }
 
     public static int Main(string[] arguments)
     {
@@ -33,7 +37,7 @@ public static class Programm
         }
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         Console.OutputEncoding = new UTF8Encoding(false);
-        string? paket = null, ziel = null, disc = null;
+        string? paket = null, ziel = null, disc = null, keys = null;
         var kerne = 0;
         bool anyway = false, check = false, onlyDisc = false;
         try
@@ -46,12 +50,14 @@ public static class Programm
                     case "--paket": paket = Path.GetFullPath(Next()); break;
                     case "--ziel": ziel = Path.GetFullPath(Next()); break;
                     case "--disc": disc = Next(); break;
+                    case "--keys": keys = Next(); break;
                     case "--kerne": if (!int.TryParse(Next(), out kerne) || kerne < 1) throw new Meldung("--kerne: Zahl ab 1"); break;
                     case "--trotzdem": anyway = true; break;
                     case "--sprache": Texte.Load(Next()); break;
                     case "--begleitet": StopWithInput(); break;
                     case "--nur-disc": onlyDisc = true; break;
                     case "--pruefen": check = true; break;
+                    case "--fortschritt": ProgressMode = true; break;
                     default: Console.WriteLine(Hilfe); return 2;
                 }
             }
@@ -64,7 +70,7 @@ public static class Programm
             Directory.CreateDirectory(ziel);
             using var single = Lock(ziel);
             using (_log = new StreamWriter(Path.Combine(ziel, "einrichtung.log"), false) { AutoFlush = true })
-                try { Install(plan, paket, ziel, disc, haveDisc, kerne, anyway, onlyDisc, stamp); }
+                try { Install(plan, paket, ziel, disc, keys, haveDisc, kerne, anyway, onlyDisc, stamp); }
                 catch (Exception error) 
                 {
                     try { lock (_log) _log.WriteLine(error is Meldung ? error.Message : error.ToString()); } catch (IOException) { /* Platte voll: die eigentliche Meldung zaehlt */ }
@@ -74,8 +80,12 @@ public static class Programm
         }
         catch (Exception error) when (error is Meldung or IOException or UnauthorizedAccessException)
         {
-            Console.WriteLine((error is Abweichung ? "ABWEICHUNG|" : "FEHLER|") + (error is Meldung ? error.Message
-                : Texte.T("Eine Datei lässt sich nicht lesen oder schreiben. Bitte Rechte und freien Platz prüfen. Meldung des Systems: {0}", error.Message)).ReplaceLineEndings(" "));
+            var message = (error is Meldung ? error.Message
+                : Texte.T("Eine Datei lässt sich nicht lesen oder schreiben. Bitte Rechte und freien Platz prüfen. Meldung des Systems: {0}", error.Message)).ReplaceLineEndings(" ");
+            if (ProgressMode)
+                Console.WriteLine((error is FalscheEingabe wrong ? $"wrong-input {wrong.Eingabe} " : "") + message);
+            else
+                Console.WriteLine((error is Abweichung ? "ABWEICHUNG|" : "FEHLER|") + message);
             return 1;
         }
     }
@@ -104,11 +114,13 @@ public static class Programm
     private static void Say(int percent, string text, params object[] values)
     {
         text = Texte.T(text, values);
-        Console.WriteLine($"{percent}|{text}");
+        Console.WriteLine(ProgressMode
+            ? $"progress {(percent / 100.0).ToString("0.##", CultureInfo.InvariantCulture)} {text}"
+            : $"{percent}|{text}");
         lock (_log!) _log.WriteLine($"=== {percent} % {text}");
     }
 
-    private static void Install(Plan plan, string paket, string ziel, string? disc, bool haveDisc, int kerne, bool anyway, bool onlyDisc, string stamp)
+    private static void Install(Plan plan, string paket, string ziel, string? disc, string? keyFile, bool haveDisc, int kerne, bool anyway, bool onlyDisc, string stamp)
     {
         string At(params string[] parts) => Path.Combine([ziel, .. parts]);
         var drive = new DriveInfo(Path.GetPathRoot(ziel)!);
@@ -118,10 +130,19 @@ public static class Programm
 
         if (disc is not null || !haveDisc)
         {
-            if (disc is null) throw new Meldung("Es fehlt die Disc.");
+            if (disc is null)
+            {
+                if (ProgressMode) throw new FalscheEingabe("game", Texte.T("Es fehlt die Disc."));
+                throw new Meldung("Es fehlt die Disc.");
+            }
             Say(1, "Disc lesen und prüfen");
-            Disc.Read(disc, At("work", "disc"), Path.Combine(paket, "werkzeug", "nodtool" + Exe), Path.Combine(paket, "quellen", "projects", "rzzp8p", "dateien.sha1"), anyway,
-                ziel, paket, Path.GetDirectoryName(Environment.GetEnvironmentVariable("APPIMAGE")) ?? ziel); // Orte fuer die Schluesseldatei, dazu der Ordner der Disc
+            try
+            {
+                Disc.Read(disc, At("work", "disc"), Path.Combine(paket, "werkzeug", "nodtool" + Exe), Path.Combine(paket, "quellen", "projects", "rzzp8p", "dateien.sha1"), anyway, keyFile,
+                    ziel, paket, Path.GetDirectoryName(Environment.GetEnvironmentVariable("APPIMAGE")) ?? ziel); // Orte fuer die Schluesseldatei, dazu der Ordner der Disc
+            }
+            catch (SchluesselFehler error) when (ProgressMode) { throw new FalscheEingabe("keys", error.Message); }
+            catch (Meldung error) when (ProgressMode) { throw new FalscheEingabe("game", error.Message); }
         }
 
         if (onlyDisc) return;

@@ -13,6 +13,16 @@ public class Meldung(string text, params object[] values) : Exception(Texte.T(te
 /// <summary>Die Disc weicht nur vom Vorbild ab, der Spieler darf sie trotzdem nehmen</summary>
 public sealed class Abweichung(string text, params object[] values) : Meldung(text, values);
 
+/// <summary>Eine Eingabe des Spielers ist falsch. Die Einrichtung ohne Fenster meldet sie als "wrong-input".</summary>
+public sealed class FalscheEingabe : Meldung
+{
+    public string Eingabe { get; }
+    public FalscheEingabe(string eingabe, string text) : base(text) { Eingabe = eingabe; }
+}
+
+/// <summary>Der Wii-Schlüssel fehlt oder die gewählte Datei enthält keinen.</summary>
+public sealed class SchluesselFehler(string text, params object[] values) : Meldung(text, values);
+
 public static class Texte
 {
     private static readonly string[] Languages = ["de", "en", "fr", "it", "es"];
@@ -248,16 +258,23 @@ public static class Disc
     }
 
     /// <summary>nodtool kommt ohne Wii-Schluessel. Steht einer in einer Datei des Spielers, wird er in eine Kopie eingesetzt.</summary>
-    private static string WithKey(string nodtool, string source, string format, string target, string[] places)
+    private static string WithKey(string nodtool, string source, string format, string target, string? keyFile, string[] places)
     {
         if (format is "RVZ" or "WIA") return nodtool; // darin liegen die Daten unverschluesselt
         var program = File.ReadAllBytes(nodtool);
         var at = program.AsSpan().IndexOf("MadWorld-Platz-0"u8);
         if (at < 0) return nodtool; // selbst gebaut, mit Schluesseln
-        var key = places.Prepend(Path.GetDirectoryName(source)!).Where(Directory.Exists)
+        byte[]? key = keyFile is not null ? FindKey(keyFile) : null;
+        if (keyFile is not null && key is null)
+            throw new SchluesselFehler("Die gewählte Schlüsseldatei enthält keinen Wii-Schlüssel. Wähle deine keys.bin, common-key.bin oder otp.bin, oder wandle die Disc in RVZ um.");
+        key ??= places.Prepend(Path.GetDirectoryName(source)!).Where(Directory.Exists)
             .SelectMany(folder => new[] { "common-key.bin", "keys.bin", "otp.bin" }.Select(name => Path.Combine(folder, name)))
-            .Where(File.Exists).Select(FindKey).FirstOrDefault(found => found is not null)
-            ?? throw new Meldung("Diese Disc-Datei ({0}) ist verschlüsselt, und dieses Paket enthält keine Wii-Schlüssel. Am einfachsten: Wandle sie in Dolphin in RVZ um oder entpacke dort die ganze Disc und wähle den Ordner. Oder lege die Schlüsseldatei deiner Wii (keys.bin oder common-key.bin) daneben.", format);
+            .Where(File.Exists).Select(FindKey).FirstOrDefault(found => found is not null);
+        if (key is null)
+        {
+            if (Programm.ProgressMode) throw new SchluesselFehler("Diese Disc braucht einen Wii-Schlüssel. Wähle deine Schlüsseldatei (keys.bin, common-key.bin oder otp.bin) oder wandle die Disc in RVZ um.");
+            throw new SchluesselFehler("Diese Disc-Datei ({0}) ist verschlüsselt, und dieses Paket enthält keine Wii-Schlüssel. Am einfachsten: Wandle sie in Dolphin in RVZ um oder entpacke dort die ganze Disc und wähle den Ordner. Oder lege die Schlüsseldatei deiner Wii (keys.bin oder common-key.bin) daneben.", format);
+        }
         key.CopyTo(program, at);
         var copy = Path.Combine(target, Path.GetFileName(nodtool));
         Directory.CreateDirectory(target);
@@ -298,7 +315,7 @@ public static class Disc
     }
 
     /// <summary>Entpackt nach target, das erst erscheint, wenn alles gelesen und geprueft ist.</summary>
-    public static void Read(string source, string target, string nodtool, string checksums, bool anyway, params string[] places)
+    public static void Read(string source, string target, string nodtool, string checksums, bool anyway, string? keyFile, params string[] places)
     {
         source = Path.GetFullPath(source);
         if (!File.Exists(source) && !Directory.Exists(source)) throw new Meldung("Nicht gefunden: {0}", source);
@@ -306,8 +323,9 @@ public static class Disc
         var format = Format(source);
         var work = target + ".neu";
         if (Directory.Exists(work)) Directory.Delete(work, true);
+        if (Directory.Exists(work + "-werkzeug")) Directory.Delete(work + "-werkzeug", true); // Rest eines abgebrochenen Laufs, darin kann ein Schluessel stehen
         Directory.CreateDirectory(Path.GetDirectoryName(work)!);
-        try { ReadAndCheck(source, format, work, nodtool, checksums, anyway, places); }
+        try { ReadAndCheck(source, format, work, nodtool, checksums, anyway, keyFile, places); }
         catch
         {
             try { Directory.Delete(work, true); } catch (IOException) { /* die eigentliche Meldung zaehlt */ }
@@ -317,14 +335,14 @@ public static class Disc
         Directory.Move(work, target);
     }
 
-    private static void ReadAndCheck(string source, string format, string work, string nodtool, string checksums, bool anyway, string[] places)
+    private static void ReadAndCheck(string source, string format, string work, string nodtool, string checksums, bool anyway, string? keyFile, string[] places)
     {
         if (format == "Ordner") CopyFolder(source, work);
         else if (format == "NKit 1") ReadNkit(source, work);
         else
         {
             var tool = work + "-werkzeug";
-            try { ReadNod(WithKey(nodtool, source, format, tool, places), source, work); }
+            try { ReadNod(WithKey(nodtool, source, format, tool, keyFile, places), source, work); }
             finally { if (Directory.Exists(tool)) Directory.Delete(tool, true); } // darin steht der Schluessel des Spielers
         }
 
