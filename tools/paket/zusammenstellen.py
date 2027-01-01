@@ -158,6 +158,7 @@ def main(system, build, tools, nodtool, target, *llvm):
     shutil.copytree(f"{build}/wii_bootstrap", target / "beilagen/wii_bootstrap")
     shutil.copytree(tools, target / "werkzeug")
     copy("tools/paket/texte.tsv", target / "werkzeug/texte.tsv")
+    copy("recomplauncher.json", target / "recomplauncher.json")
     tool = target / f"werkzeug/nodtool{exe}"
     tool.write_bytes(schluessel.strip(Path(nodtool).read_bytes())); tool.chmod(0o755)   # ohne die Wii-Schluessel
     if windows:
