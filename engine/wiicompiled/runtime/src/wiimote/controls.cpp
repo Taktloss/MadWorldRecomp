@@ -25,7 +25,7 @@ constexpr int kAxisCaptured = 20000;
 constexpr const char* kMouseNames[] = {"", "Mouse Left", "Mouse Middle", "Mouse Right", "Mouse 4", "Mouse 5"};
 
 struct Input {
-    enum Kind { Button, Axis, Key, Mouse } kind;
+    enum Kind { Button, Axis, Key, Mouse, Wheel } kind;
     int code;
     int sign = 1;
 };
@@ -37,6 +37,7 @@ bool g_loaded = false, g_modern = false, g_mouse = true;
 float g_sensitivity = 1.0f;
 std::atomic<int> g_padType{SDL_GAMEPAD_TYPE_UNKNOWN};
 std::atomic<uint32_t> g_changes{0};
+std::atomic<int> g_wheel{0}; // one wheel notch for the next HeldKeyboard, -1 up, +1 down
 std::atomic<bool> g_captured{false}, g_capturing{false};
 Device g_captureDevice{};
 size_t g_captureAction = 0;
@@ -45,16 +46,28 @@ float g_motionX = 0, g_motionY = 0;
 uint64_t g_motionFrom = 0; // SDL event thread only
 
 std::optional<Input> Parse(Device device, const std::string& name) {
-    if (device == Device::Keyboard) {
-        for (int i = 1; i <= 5; ++i) if (name == kMouseNames[i]) return Input{Input::Mouse, i};
+    for (int i = 1; i <= 5; ++i) if (name == kMouseNames[i]) return Input{Input::Mouse, i};
+    if (name == "Wheel Up") return Input{Input::Wheel, -1};
+    if (name == "Wheel Down") return Input{Input::Wheel, 1};
+    const auto key = [&]() -> std::optional<Input> {
         const SDL_Scancode code = SDL_GetScancodeFromName(name.c_str());
         return code != SDL_SCANCODE_UNKNOWN ? std::optional(Input{Input::Key, code}) : std::nullopt;
+    };
+    const auto pad = [&]() -> std::optional<Input> {
+        const bool negative = !name.empty() && name[0] == '-';
+        const std::string plain = negative || (!name.empty() && name[0] == '+') ? name.substr(1) : name;
+        if (const auto axis = SDL_GetGamepadAxisFromString(plain.c_str()); axis != SDL_GAMEPAD_AXIS_INVALID) return Input{Input::Axis, axis, negative ? -1 : 1};
+        if (const auto button = SDL_GetGamepadButtonFromString(plain.c_str()); button != SDL_GAMEPAD_BUTTON_INVALID) return Input{Input::Button, button};
+        return std::nullopt;
+    };
+    // The launcher's bindings may put a key in a pad list or a pad button in a key list.
+    // The list's own device wins where a name means both (A is the key A, a is the pad's A).
+    if (device == Device::Keyboard) {
+        if (const auto input = key()) return input;
+        return pad();
     }
-    const bool negative = !name.empty() && name[0] == '-';
-    const std::string plain = negative || (!name.empty() && name[0] == '+') ? name.substr(1) : name;
-    if (const auto axis = SDL_GetGamepadAxisFromString(plain.c_str()); axis != SDL_GAMEPAD_AXIS_INVALID) return Input{Input::Axis, axis, negative ? -1 : 1};
-    if (const auto button = SDL_GetGamepadButtonFromString(plain.c_str()); button != SDL_GAMEPAD_BUTTON_INVALID) return Input{Input::Button, button};
-    return std::nullopt;
+    if (const auto input = pad()) return input;
+    return key();
 }
 
 std::string Name(const Input& input) {
@@ -62,6 +75,7 @@ std::string Name(const Input& input) {
     case Input::Mouse: return kMouseNames[input.code];
     case Input::Key: return SDL_GetScancodeName(static_cast<SDL_Scancode>(input.code));
     case Input::Button: return SDL_GetGamepadStringForButton(static_cast<SDL_GamepadButton>(input.code));
+    case Input::Wheel: return input.code < 0 ? "Wheel Up" : "Wheel Down";
     case Input::Axis: break;
     }
     const auto axis = static_cast<SDL_GamepadAxis>(input.code);
@@ -130,6 +144,7 @@ std::string PadSymbol(const Input& input) {
 }
 
 std::string KeySymbol(const Input& input) {
+    if (input.kind == Input::Wheel) return {};
     if (input.kind == Input::Mouse) {
         static constexpr const char* kButtons[] = {"", "mouse:left", "mouse:middle", "mouse:right", "mouse:4", "mouse:5"};
         return kButtons[input.code];
@@ -218,10 +233,11 @@ void FinishCapture(const Input& input) {
 
 bool Held(const Input& input, SDL_Gamepad* pad, const bool* keys, int keyCount, SDL_MouseButtonFlags mouse) {
     switch (input.kind) {
-    case Input::Button: return SDL_GetGamepadButton(pad, static_cast<SDL_GamepadButton>(input.code));
-    case Input::Axis: return SDL_GetGamepadAxis(pad, static_cast<SDL_GamepadAxis>(input.code)) * input.sign / 32767.0f > kAxisPressed;
+    case Input::Button: return pad != nullptr && SDL_GetGamepadButton(pad, static_cast<SDL_GamepadButton>(input.code));
+    case Input::Axis: return pad != nullptr && SDL_GetGamepadAxis(pad, static_cast<SDL_GamepadAxis>(input.code)) * input.sign / 32767.0f > kAxisPressed;
     case Input::Key: return keys != nullptr && input.code < keyCount && keys[input.code];
     case Input::Mouse: return (mouse & SDL_BUTTON_MASK(input.code)) != 0;
+    case Input::Wheel: return false;
     }
     return false;
 }
@@ -232,7 +248,8 @@ uint32_t HeldGamepad(SDL_Gamepad* pad) {
     LoadLocked();
     uint32_t controls = 0;
     for (size_t i = 0; i < kActions.size(); ++i) {
-        for (const Input& input : g_pad[i]) if (Held(input, pad, nullptr, 0, 0)) controls |= kActions[i].control;
+        for (const Bindings* list : {&g_pad, &g_keys})
+            for (const Input& input : (*list)[i]) if (Held(input, pad, nullptr, 0, 0)) controls |= kActions[i].control;
     }
     return controls;
 }
@@ -243,9 +260,17 @@ uint32_t HeldKeyboard() {
     int count = 0;
     const bool* keys = SDL_GetKeyboardState(&count);
     const SDL_MouseButtonFlags mouse = g_captured ? SDL_GetMouseState(nullptr, nullptr) : 0;
+    const int wheel = g_wheel.exchange(0);
     uint32_t controls = 0;
     for (size_t i = 0; i < kActions.size(); ++i) {
-        for (const Input& input : g_keys[i]) if (Held(input, nullptr, keys, count, mouse)) controls |= kActions[i].control;
+        for (const Bindings* list : {&g_keys, &g_pad})
+            for (const Input& input : (*list)[i]) {
+                if (input.kind == Input::Wheel) {
+                    if (wheel == input.code) controls |= kActions[i].control;
+                } else if (Held(input, nullptr, keys, count, mouse)) {
+                    controls |= kActions[i].control;
+                }
+            }
     }
     return controls;
 }
@@ -301,9 +326,17 @@ std::string PromptSymbol(Device device, uint32_t control) {
     LoadLocked();
     for (size_t i = 0; i < kActions.size(); ++i) {
         if (kActions[i].control != control) continue;
-        for (const Input& input : Of(device)[i]) {
-            if (input.kind == Input::Mouse && !g_mouse) continue;
-            return device == Device::Gamepad ? PadSymbol(input) : KeySymbol(input);
+        for (const Bindings* list : {&Of(device), &Of(device == Device::Gamepad ? Device::Keyboard : Device::Gamepad)}) {
+            for (const Input& input : (*list)[i]) {
+                if (device == Device::Gamepad) {
+                    if (input.kind != Input::Button && input.kind != Input::Axis) continue;
+                } else {
+                    if (input.kind != Input::Key && input.kind != Input::Mouse) continue;
+                    if (input.kind == Input::Mouse && !g_mouse) continue;
+                }
+                const std::string symbol = device == Device::Gamepad ? PadSymbol(input) : KeySymbol(input);
+                if (!symbol.empty()) return symbol;
+            }
         }
     }
     return {};
@@ -350,6 +383,12 @@ void HandleEvent(const SDL_Event& event, bool menuOpen) {
         if (!pad && event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button <= 5) FinishCapture({Input::Mouse, event.button.button});
         return;
     }
+    if (event.type == SDL_EVENT_MOUSE_WHEEL) {
+        if (menuOpen) g_wheel.store(0);
+        else if (event.wheel.y > 0) g_wheel.store(-1);
+        else if (event.wheel.y < 0) g_wheel.store(1);
+        return;
+    }
     if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !menuOpen && !g_captured && MouseEnabled()) {
         if (SDL_Window* window = SDL_GetWindowFromID(event.button.windowID)) {
             g_captured = SDL_SetWindowRelativeMouseMode(window, true);
@@ -364,6 +403,7 @@ void HandleEvent(const SDL_Event& event, bool menuOpen) {
 }
 
 void UpdateMouseCapture(bool menuOpen) {
+    if (menuOpen) g_wheel.store(0);
     if (!g_captured || (!menuOpen && MouseEnabled() && SDL_GetKeyboardFocus() != nullptr)) return;
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
