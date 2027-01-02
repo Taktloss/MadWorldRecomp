@@ -79,6 +79,7 @@
 #include "runtime_config.h"
 #include "runtime_log.h"
 #include "log_paths.h"
+#include "cheats.h"
 #if defined(__linux__)
 #include "linux_graphics_retry.h"
 #endif
@@ -1639,12 +1640,23 @@ int RuntimeMain(int argc, char** argv) {
                              [](const char* arg) { return std::string_view(arg) == "--headless"; });
 
     try {
+        bool cheatHealth = false, cheatLives = false, cheatSaw = false, cheatWeak = false;
         for (int i = 1; i < argc; ++i) {
-            if (std::string_view(argv[i]) != "--headless" && !BootRace::ParseArgument(argv[i])) {
+            const std::string_view arg = argv[i];
+            if (arg == "--headless") continue;
+            if (arg == "--cheat-health") { cheatHealth = true; continue; }
+            if (arg == "--cheat-lives") { cheatLives = true; continue; }
+            if (arg == "--cheat-saw") { cheatSaw = true; continue; }
+            if (arg == "--cheat-weak") { cheatWeak = true; continue; }
+            if (!BootRace::ParseArgument(argv[i])) {
                 throw std::invalid_argument(std::string("Unknown command-line option '") + argv[i] +
-                                            "'; the game runtime only accepts --race[=<course id>], --race-cpu and --headless, use Config.toml through the installed host.");
+                                            "'; the game runtime only accepts --race[=<course id>], --race-cpu, --headless and --cheat-health/--cheat-lives/--cheat-saw/--cheat-weak, use Config.toml through the installed host.");
             }
         }
+        Cheats::g_fullHealth = cheatHealth;
+        Cheats::g_keepLives = cheatLives;
+        Cheats::g_fullSaw = cheatSaw;
+        Cheats::g_weakEnemies = cheatWeak;
         if (g_headless && !BootRace::Requested()) {
             throw std::invalid_argument("--headless needs --race[=<course id>] or --race-cpu");
         }
