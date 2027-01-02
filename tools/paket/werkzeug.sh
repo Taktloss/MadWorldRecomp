@@ -4,5 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"; W=$PWD/../../work/paket
 rm -rf "$W/werkzeug-$1"
-dotnet publish einrichtung/Einrichtung.csproj -c Release -r "$1" --self-contained -p:RuntimeFrameworkVersion=9.0.21 -p:DebugType=none \
+# VERSION aus der Umgebung waere fuer MSBuild die Version dieses Werkzeugs. Die Release-Version
+# beginnt mit "v" und ist dort ungueltig.
+env -u VERSION dotnet publish einrichtung/Einrichtung.csproj -c Release -r "$1" --self-contained -p:RuntimeFrameworkVersion=9.0.21 -p:DebugType=none \
   -p:UseArtifactsOutput=true -p:ArtifactsPath="$W/artefakte/$1" -o "$W/werkzeug-$1" -v quiet -nologo
