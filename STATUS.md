@@ -110,6 +110,10 @@
   zweimal beim Bauen abgebrochen, ein Teil beschädigt, danach fertig gebaut; kein fertiges Teil doppelt, Spielcode nicht noch einmal umgewandelt. Ein Abbruch beim Lesen der Disc oder Umwandeln beginnt von vorn
 - Pakete 0.1.3 und 0.1.4 auf echtem Windows (28.12.2026, GitHub-Rechner mit Server 2022 und 2025, Ablauf `.github/workflows/windows.yml`, nur von Hand gestartet, ohne Spieldaten): Startfenster in fünf Sprachen,
   Grafikbibliothek lädt, Einrichtung meldet fehlende und falsche Disc, beiliegender Compiler baut den echten Vorkopf und ein eigenes Programm, das läuft. **Offen:** das Spiel selbst auf echtem Windows, Ton, Gamepad und echte Grafikkarte
+- Pakete 0.1.5 auf echtem Windows (02.01.2027, GitHub-Rechner mit Server 2022 und 2025, Ablauf `.github/workflows/windows.yml`, nur von Hand gestartet, ohne Spieldaten): Startfenster in fünf Sprachen, Grafikbibliothek, Einrichtung und Compiler wie bei 0.1.3/0.1.4 bestanden.
+  Der Ablauf prüft zusätzlich das RecompLauncher-Manifest gegen das Live-Schema (30 Einstellungen, 23 Aktionen, 4 Cheats), gleicht die Belegungen mit `control_logic.h` ab, prüft die neuen Cheat-Schalter und Mausrad-Belegungen in den Laufzeitobjekten,
+  `RECOMPLAUNCHER_DATA`/`--data`, die Einrichtung ohne Fenster (`--prepare`, Fortschritt und falsche Disc) und die Weitergabe der Cheat-Schalter an ein Ersatzspiel. **Offen:** echte RecompLauncher-Oberfläche, das Spiel selbst auf echtem Windows,
+  Verhalten von Cheats und neuer Eingabe im Spiel, Ton, Gamepad und echte Grafikkarte; eine echte Disc mit Schlüsseldatei war nicht dabei
 - Windows-Programm unter Wine mit dem Stand nach 0.1.3 (28.12.2026, `tools/run_windows_test.sh`, mit Levelsprüngen und Cheats): Kampf in Level 103 mit simuliertem Gamepad (Vibration, Tastensymbole), Sprünge nach 106, 302, 401, 502, D01 und 201
   samt Boss-Sprung ohne Absturz (meist Einleitungen, nur kurz angesehen), Bildzeiten im Kampf im Mittel 33,3 ms je Spielbild. Ton über 119 s aufgezeichnet: eine Lücke von 0,3 ms im Vorspann, im Kampf keine
   - Abgebrochene Windows-Einrichtung (Abbruch bei 6 von 92 Teilen) macht weiter und wird fertig
