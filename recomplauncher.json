@@ -180,6 +180,360 @@
       "defaults": { "video/texture_upscale": "4" }
     },
     {
+      "id": "own_textures",
+      "label": "Use own texture files",
+      "group": "Textures",
+      "help": "Replacement textures in the texture_replacements folder next to Config.toml (Dolphin names, DDS or PNG).",
+      "choices": [
+        {"label": "Off", "set": {"video/texture_replacements": "false"}},
+        {"label": "On", "set": {"video/texture_replacements": "true"}}
+      ],
+      "defaults": {
+        "video/texture_replacements": "true"
+      }
+    },
+    {
+      "id": "gamepad_layout",
+      "label": "Gamepad layout",
+      "group": "Controls",
+      "help": "The game's two controller layouts. The gamepad button lists below follow this choice.",
+      "choices": [
+        {"label": "As shown in the game", "set": {"controls/layout": "\"shown\""}},
+        {"label": "Modern", "set": {"controls/layout": "\"modern\""}}
+      ],
+      "defaults": {
+        "controls/layout": "\"shown\""
+      }
+    },
+    {
+      "id": "keyboard_bindings",
+      "label": "Keyboard & mouse",
+      "group": "Controls",
+      "help": "The keys, mouse buttons and wheel for each action. The game's F10 menu has the same list.",
+      "bindings": {
+        "separator": " | ",
+        "max": 2,
+        "names": {"Ctrl": "Left Ctrl", "Control": "Left Ctrl", "Ctl": "Left Ctrl", "Shift": "Left Shift", "Alt": "Left Alt"},
+        "actions": [
+          {"label": "Attack / OK", "key": "controls/key_attack", "pad": false},
+          {"label": "Chainsaw (hold) / Back", "key": "controls/key_chainsaw", "pad": false},
+          {"label": "Grab", "key": "controls/key_grab", "pad": false},
+          {"label": "Jump", "key": "controls/key_jump", "pad": false},
+          {"label": "Backflip", "key": "controls/key_backflip", "pad": false},
+          {"label": "Lock on (hold) / reset camera", "key": "controls/key_lock_on", "pad": false},
+          {"label": "Swing up", "key": "controls/key_uppercut", "pad": false},
+          {"label": "Swing down", "key": "controls/key_swing_down", "pad": false},
+          {"label": "Swing left", "key": "controls/key_backfist_left", "pad": false},
+          {"label": "Swing right", "key": "controls/key_backfist_right", "pad": false},
+          {"label": "Thrust forward", "key": "controls/key_thrust", "pad": false},
+          {"label": "Pick up", "key": "controls/key_pick_up", "pad": false},
+          {"label": "Taunt", "key": "controls/key_taunt", "pad": false},
+          {"label": "Previous weapon", "key": "controls/key_weapon_left", "pad": false},
+          {"label": "Next weapon", "key": "controls/key_weapon_right", "pad": false},
+          {"label": "Pause / map", "key": "controls/key_pause", "pad": false},
+          {"label": "Plus button", "key": "controls/key_plus", "pad": false},
+          {"label": "Home button", "key": "controls/key_home", "pad": false},
+          {"label": "Move forward", "key": "controls/key_move_up", "pad": false},
+          {"label": "Move back", "key": "controls/key_move_down", "pad": false},
+          {"label": "Move left", "key": "controls/key_move_left", "pad": false},
+          {"label": "Move right", "key": "controls/key_move_right", "pad": false},
+          {"label": "Shake both hands (hold)", "key": "controls/key_shake", "pad": false}
+        ]
+      },
+      "defaults": {
+        "controls/key_attack": "Mouse Left | Return",
+        "controls/key_chainsaw": "Mouse Right",
+        "controls/key_grab": "E",
+        "controls/key_jump": "Space",
+        "controls/key_backflip": "Left Ctrl",
+        "controls/key_lock_on": "Left Shift",
+        "controls/key_uppercut": "Up",
+        "controls/key_swing_down": "Down",
+        "controls/key_backfist_left": "Left",
+        "controls/key_backfist_right": "Right",
+        "controls/key_thrust": "V",
+        "controls/key_pick_up": "F",
+        "controls/key_taunt": "T",
+        "controls/key_weapon_left": "Q",
+        "controls/key_weapon_right": "R",
+        "controls/key_pause": "Escape",
+        "controls/key_plus": "Backspace",
+        "controls/key_home": "Home",
+        "controls/key_move_up": "W",
+        "controls/key_move_down": "S",
+        "controls/key_move_left": "A",
+        "controls/key_move_right": "D",
+        "controls/key_shake": "C"
+      }
+    },
+    {
+      "id": "gamepad_shown",
+      "label": "Gamepad (As shown in the game)",
+      "group": "Controls",
+      "help": "Controller buttons for the game's first layout. The game's F10 menu has the same list.",
+      "bindings": {
+        "separator": " | ",
+        "max": 2,
+        "names": {"Ctrl": "Left Ctrl", "Control": "Left Ctrl", "Ctl": "Left Ctrl", "Shift": "Left Shift", "Alt": "Left Alt", "A": "a", "Cross": "a", "B": "b", "Circle": "b", "X": "x", "Square": "x", "Y": "y", "Triangle": "y", "LB": "leftshoulder", "L1": "leftshoulder", "RB": "rightshoulder", "R1": "rightshoulder", "LT": "lefttrigger", "L2": "lefttrigger", "RT": "righttrigger", "R2": "righttrigger", "LS": "leftstick", "L3": "leftstick", "RS": "rightstick", "R3": "rightstick", "Back": "back", "Select": "back", "View": "back", "Share": "back", "Create": "back", "Start": "start", "Options": "start", "Menu": "start", "D-Pad Up": "dpup", "DPad Up": "dpup", "DPadUp": "dpup", "D-Pad Down": "dpdown", "DPad Down": "dpdown", "DPadDown": "dpdown", "D-Pad Left": "dpleft", "DPad Left": "dpleft", "DPadLeft": "dpleft", "D-Pad Right": "dpright", "DPad Right": "dpright", "DPadRight": "dpright"},
+        "actions": [
+          {"label": "Attack / OK", "key": "controls/pad_attack", "pad": true},
+          {"label": "Chainsaw (hold) / Back", "key": "controls/pad_chainsaw", "pad": true},
+          {"label": "Grab", "key": "controls/pad_grab", "pad": true},
+          {"label": "Jump", "key": "controls/pad_jump", "pad": true},
+          {"label": "Backflip", "key": "controls/pad_backflip", "pad": true},
+          {"label": "Lock on (hold) / reset camera", "key": "controls/pad_lock_on", "pad": true},
+          {"label": "Swing up", "key": "controls/pad_uppercut", "pad": true},
+          {"label": "Swing down", "key": "controls/pad_swing_down", "pad": true},
+          {"label": "Swing left", "key": "controls/pad_backfist_left", "pad": true},
+          {"label": "Swing right", "key": "controls/pad_backfist_right", "pad": true},
+          {"label": "Thrust forward", "key": "controls/pad_thrust", "pad": true},
+          {"label": "Pick up", "key": "controls/pad_pick_up", "pad": true},
+          {"label": "Taunt", "key": "controls/pad_taunt", "pad": true},
+          {"label": "Previous weapon", "key": "controls/pad_weapon_left", "pad": true},
+          {"label": "Next weapon", "key": "controls/pad_weapon_right", "pad": true},
+          {"label": "Pause / map", "key": "controls/pad_pause", "pad": true},
+          {"label": "Plus button", "key": "controls/pad_plus", "pad": true},
+          {"label": "Home button", "key": "controls/pad_home", "pad": true},
+          {"label": "Move forward", "key": "controls/pad_move_up", "pad": true},
+          {"label": "Move back", "key": "controls/pad_move_down", "pad": true},
+          {"label": "Move left", "key": "controls/pad_move_left", "pad": true},
+          {"label": "Move right", "key": "controls/pad_move_right", "pad": true},
+          {"label": "Shake both hands (hold)", "key": "controls/pad_shake", "pad": true}
+        ]
+      },
+      "defaults": {
+        "controls/pad_attack": "a",
+        "controls/pad_chainsaw": "righttrigger | b",
+        "controls/pad_grab": "y",
+        "controls/pad_jump": "x",
+        "controls/pad_backflip": "leftshoulder",
+        "controls/pad_lock_on": "lefttrigger",
+        "controls/pad_uppercut": "",
+        "controls/pad_swing_down": "",
+        "controls/pad_backfist_left": "",
+        "controls/pad_backfist_right": "",
+        "controls/pad_thrust": "rightshoulder",
+        "controls/pad_pick_up": "dpup",
+        "controls/pad_taunt": "dpdown",
+        "controls/pad_weapon_left": "dpleft",
+        "controls/pad_weapon_right": "dpright",
+        "controls/pad_pause": "start",
+        "controls/pad_plus": "back",
+        "controls/pad_home": "guide",
+        "controls/pad_move_up": "",
+        "controls/pad_move_down": "",
+        "controls/pad_move_left": "",
+        "controls/pad_move_right": "",
+        "controls/pad_shake": "leftstick"
+      },
+      "when": {"controls/layout": "\"shown\""}
+    },
+    {
+      "id": "gamepad_modern",
+      "label": "Gamepad (Modern)",
+      "group": "Controls",
+      "help": "Controller buttons for the Modern layout. The game's F10 menu has the same list.",
+      "bindings": {
+        "separator": " | ",
+        "max": 2,
+        "names": {"Ctrl": "Left Ctrl", "Control": "Left Ctrl", "Ctl": "Left Ctrl", "Shift": "Left Shift", "Alt": "Left Alt", "A": "a", "Cross": "a", "B": "b", "Circle": "b", "X": "x", "Square": "x", "Y": "y", "Triangle": "y", "LB": "leftshoulder", "L1": "leftshoulder", "RB": "rightshoulder", "R1": "rightshoulder", "LT": "lefttrigger", "L2": "lefttrigger", "RT": "righttrigger", "R2": "righttrigger", "LS": "leftstick", "L3": "leftstick", "RS": "rightstick", "R3": "rightstick", "Back": "back", "Select": "back", "View": "back", "Share": "back", "Create": "back", "Start": "start", "Options": "start", "Menu": "start", "D-Pad Up": "dpup", "DPad Up": "dpup", "DPadUp": "dpup", "D-Pad Down": "dpdown", "DPad Down": "dpdown", "DPadDown": "dpdown", "D-Pad Left": "dpleft", "DPad Left": "dpleft", "DPadLeft": "dpleft", "D-Pad Right": "dpright", "DPad Right": "dpright", "DPadRight": "dpright"},
+        "actions": [
+          {"label": "Attack / OK", "key": "controls/pad_attack", "pad": true},
+          {"label": "Chainsaw (hold) / Back", "key": "controls/pad_chainsaw", "pad": true},
+          {"label": "Grab", "key": "controls/pad_grab", "pad": true},
+          {"label": "Jump", "key": "controls/pad_jump", "pad": true},
+          {"label": "Backflip", "key": "controls/pad_backflip", "pad": true},
+          {"label": "Lock on (hold) / reset camera", "key": "controls/pad_lock_on", "pad": true},
+          {"label": "Swing up", "key": "controls/pad_uppercut", "pad": true},
+          {"label": "Swing down", "key": "controls/pad_swing_down", "pad": true},
+          {"label": "Swing left", "key": "controls/pad_backfist_left", "pad": true},
+          {"label": "Swing right", "key": "controls/pad_backfist_right", "pad": true},
+          {"label": "Thrust forward", "key": "controls/pad_thrust", "pad": true},
+          {"label": "Pick up", "key": "controls/pad_pick_up", "pad": true},
+          {"label": "Taunt", "key": "controls/pad_taunt", "pad": true},
+          {"label": "Previous weapon", "key": "controls/pad_weapon_left", "pad": true},
+          {"label": "Next weapon", "key": "controls/pad_weapon_right", "pad": true},
+          {"label": "Pause / map", "key": "controls/pad_pause", "pad": true},
+          {"label": "Plus button", "key": "controls/pad_plus", "pad": true},
+          {"label": "Home button", "key": "controls/pad_home", "pad": true},
+          {"label": "Move forward", "key": "controls/pad_move_up", "pad": true},
+          {"label": "Move back", "key": "controls/pad_move_down", "pad": true},
+          {"label": "Move left", "key": "controls/pad_move_left", "pad": true},
+          {"label": "Move right", "key": "controls/pad_move_right", "pad": true},
+          {"label": "Shake both hands (hold)", "key": "controls/pad_shake", "pad": true}
+        ]
+      },
+      "defaults": {
+        "controls/pad_attack": "x",
+        "controls/pad_chainsaw": "righttrigger",
+        "controls/pad_grab": "y",
+        "controls/pad_jump": "a",
+        "controls/pad_backflip": "b",
+        "controls/pad_lock_on": "lefttrigger",
+        "controls/pad_uppercut": "",
+        "controls/pad_swing_down": "",
+        "controls/pad_backfist_left": "",
+        "controls/pad_backfist_right": "",
+        "controls/pad_thrust": "rightshoulder",
+        "controls/pad_pick_up": "dpup",
+        "controls/pad_taunt": "dpdown",
+        "controls/pad_weapon_left": "dpleft",
+        "controls/pad_weapon_right": "dpright",
+        "controls/pad_pause": "start",
+        "controls/pad_plus": "back",
+        "controls/pad_home": "guide",
+        "controls/pad_move_up": "",
+        "controls/pad_move_down": "",
+        "controls/pad_move_left": "",
+        "controls/pad_move_right": "",
+        "controls/pad_shake": "leftstick"
+      },
+      "when": {"controls/layout": "\"modern\""}
+    },
+    {
+      "id": "audio_master",
+      "label": "Master volume",
+      "group": "Audio",
+      "help": "All sound.",
+      "slider": {"key": "audio/volume", "min": 0, "max": 1, "step": 0.05, "format": "%.2f"},
+      "defaults": {
+        "audio/volume": "1.00"
+      }
+    },
+    {
+      "id": "audio_music",
+      "label": "Music volume",
+      "group": "Audio",
+      "help": "Music and the game's soundtrack.",
+      "slider": {"key": "audio/music_volume", "min": 0, "max": 1, "step": 0.05, "format": "%.2f"},
+      "defaults": {
+        "audio/music_volume": "1.00"
+      }
+    },
+    {
+      "id": "audio_sound_effects",
+      "label": "Sound effects volume",
+      "group": "Audio",
+      "help": "Effects, hits and the chainsaw.",
+      "slider": {"key": "audio/sound_effects_volume", "min": 0, "max": 1, "step": 0.05, "format": "%.2f"},
+      "defaults": {
+        "audio/sound_effects_volume": "1.00"
+      }
+    },
+    {
+      "id": "audio_ui",
+      "label": "UI volume",
+      "group": "Audio",
+      "help": "Menu and interface sounds.",
+      "slider": {"key": "audio/ui_volume", "min": 0, "max": 1, "step": 0.05, "format": "%.2f"},
+      "defaults": {
+        "audio/ui_volume": "1.00"
+      }
+    },
+    {
+      "id": "audio_voices",
+      "label": "Voice volume",
+      "group": "Audio",
+      "help": "Commentators and voices.",
+      "slider": {"key": "audio/voices_volume", "min": 0, "max": 1, "step": 0.05, "format": "%.2f"},
+      "defaults": {
+        "audio/voices_volume": "1.00"
+      }
+    },
+    {
+      "id": "audio_remote_speaker",
+      "label": "Wii Remote speaker",
+      "group": "Audio",
+      "help": "Sounds the game plays through the Wii Remote. With a real remote they come from it.",
+      "slider": {"key": "audio/remote_speaker_volume", "min": 0, "max": 1, "step": 0.05, "format": "%.2f"},
+      "defaults": {
+        "audio/remote_speaker_volume": "0.50"
+      }
+    },
+    {
+      "id": "audio_mute",
+      "label": "Mute",
+      "group": "Audio",
+      "help": "Turns all sound off.",
+      "choices": [
+        {"label": "Off", "set": {"audio/muted": "false"}},
+        {"label": "On", "set": {"audio/muted": "true"}}
+      ],
+      "defaults": {
+        "audio/muted": "false"
+      }
+    },
+    {
+      "id": "cheat_health",
+      "label": "Health stays full",
+      "group": "Cheats",
+      "help": "Health is refilled whenever it drops.",
+      "in": "args",
+      "choices": [
+        {"label": "Off", "args": []},
+        {"label": "On", "args": ["--cheat-health"]}
+      ]
+    },
+    {
+      "id": "cheat_lives",
+      "label": "Never run out of tries",
+      "group": "Cheats",
+      "help": "Tries never go below the starting number.",
+      "in": "args",
+      "choices": [
+        {"label": "Off", "args": []},
+        {"label": "On", "args": ["--cheat-lives"]}
+      ]
+    },
+    {
+      "id": "cheat_saw",
+      "label": "Chainsaw never runs dry",
+      "group": "Cheats",
+      "help": "The chainsaw fuel stays full.",
+      "in": "args",
+      "choices": [
+        {"label": "Off", "args": []},
+        {"label": "On", "args": ["--cheat-saw"]}
+      ]
+    },
+    {
+      "id": "cheat_weak",
+      "label": "Enemies fall at the first hit (not bosses)",
+      "group": "Cheats",
+      "help": "Enemies fall at the first hit; bosses keep their health.",
+      "in": "args",
+      "choices": [
+        {"label": "Off", "args": []},
+        {"label": "On", "args": ["--cheat-weak"]}
+      ]
+    },
+    {
+      "id": "start_menu",
+      "label": "Show the start menu",
+      "group": "Startup",
+      "help": "The game's own menu before a level starts.",
+      "choices": [
+        {"label": "Off", "set": {"video/start_menu": "false"}},
+        {"label": "On", "set": {"video/start_menu": "true"}}
+      ],
+      "defaults": {
+        "video/start_menu": "true"
+      }
+    },
+    {
+      "id": "skip_strap_screen",
+      "label": "Skip the Wii Remote notice at startup",
+      "group": "Startup",
+      "help": "The notice about the Wii Remote's wrist strap when the game starts.",
+      "choices": [
+        {"label": "Off", "set": {"video/skip_strap_screen": "false"}},
+        {"label": "On", "set": {"video/skip_strap_screen": "true"}}
+      ],
+      "defaults": {
+        "video/skip_strap_screen": "true"
+      }
+    },
+    {
       "id": "menu_language",
       "label": "Menu language",
       "group": "Language",
@@ -212,12 +566,14 @@
   "folders": {
     "game": [{ "path": "{data}/work/disc" }],
     "logs": [{ "path": "{data}/UserData/Logs" }],
-    "mods": [{ "path": "{data}/mods" }]
+    "mods": [{ "path": "{data}/mods" }],
+    "textures": [{ "path": "{data}/UserData/texture_replacements" }]
   },
   "saves": ["{data}/UserData/nand/title/00010004/525a5a50/data"],
   "mods": { "loader": "folder" },
   "actions": [
-    { "id": "mods", "label": "Open Mods Folder", "open": "mods" }
+    { "id": "mods", "label": "Open Mods Folder", "open": "mods" },
+    { "id": "textures", "label": "Open Texture Folder", "open": "textures" }
   ],
   "looks": {
     "allowed": false,
