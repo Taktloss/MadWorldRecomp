@@ -1,11 +1,11 @@
 # Prueft das veroeffentlichte Windows-Paket auf echtem Windows, nur von Hand gestartet. Ohne Disc und ohne Spielcode:
-# Startfenster, Einrichtung, mitgelieferter Compiler, Grafikschnittstelle.
+# Startfenster, Einrichtung, RecompLauncher-Schnittstelle, mitgelieferter Compiler, Grafikschnittstelle.
 name: Windows-Paket
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Ausgabe, zum Beispiel v0.1.3
+        description: Ausgabe, zum Beispiel v0.1.5
         required: true
 permissions:
   contents: read
@@ -19,6 +19,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Paket laden
         shell: pwsh
         env:
@@ -30,9 +33,20 @@ jobs:
           $soll = (Select-String -Path "$env:RUNNER_TEMP/SHA256SUMS.txt" -Pattern ([regex]::Escape($Name))).Line.Split(' ')[0]
           if ((Get-FileHash "$env:RUNNER_TEMP/$Name").Hash.ToLower() -ne $soll) { throw 'Prüfsumme falsch' }
           Expand-Archive "$env:RUNNER_TEMP/$Name" "$env:RUNNER_TEMP/Neuer Ordner ä"
+      - name: RecompLauncher-Manifest prüfen
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python -m pip install --disable-pip-version-check --quiet jsonschema
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/paket/test_recomplauncher.py "$env:RUNNER_TEMP/Neuer Ordner ä/MadWorld" --version "$env:VERSION"
+          exit $LASTEXITCODE
       - name: Pruefen
         shell: pwsh
-        run: tools/paket/test_windows_echt.ps1 "$env:RUNNER_TEMP/Neuer Ordner ä/MadWorld"
+        env:
+          VERSION: ${{ inputs.version }}
+        run: tools/paket/test_windows_echt.ps1 "$env:RUNNER_TEMP/Neuer Ordner ä/MadWorld" -Version "$env:VERSION"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
