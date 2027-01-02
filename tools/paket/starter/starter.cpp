@@ -406,13 +406,16 @@ void WriteConfig(const fs::path& data) {
     fs::rename(fresh, file);
 }
 
-int RunGame(const fs::path& data) {
+int RunGame(const fs::path& data, const std::vector<std::string>& extra) {
     WriteConfig(data);
     const std::string game = Utf8(data / "spiel" / (std::string("WiiCompiled") + kExe));
 #ifdef _WIN32
     SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "WIICOMPILED_MODS", Utf8(data / "mods").c_str(), false);
-    const char* arguments[] = {game.c_str(), nullptr};
-    SDL_Process* process = SDL_CreateProcess(arguments, false);
+    std::vector<const char*> arguments;
+    arguments.push_back(game.c_str());
+    for (const std::string& argument : extra) arguments.push_back(argument.c_str());
+    arguments.push_back(nullptr);
+    SDL_Process* process = SDL_CreateProcess(arguments.data(), false);
     if (process == nullptr) return SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MadWorld", SDL_GetError(), nullptr), 1;
     int code = 0;
     SDL_WaitProcess(process, true, &code);
@@ -420,7 +423,11 @@ int RunGame(const fs::path& data) {
     return code;
 #else
     setenv("WIICOMPILED_MODS", Utf8(data / "mods").c_str(), 0);
-    execl(game.c_str(), game.c_str(), nullptr); // Steam sieht so nur ein Programm
+    std::vector<char*> arguments;
+    arguments.push_back(const_cast<char*>(game.c_str()));
+    for (const std::string& argument : extra) arguments.push_back(const_cast<char*>(argument.c_str()));
+    arguments.push_back(nullptr);
+    execv(game.c_str(), arguments.data()); // Steam sieht so nur ein Programm
     std::perror("MadWorld");
     return 1;
 #endif
@@ -1066,6 +1073,7 @@ int main(int count, char** arguments) {
     bool prepare = false, showFolder = false;
     fs::path data;
     std::string argument, keys;
+    std::vector<std::string> gameArguments;
     for (int i = 1; i < count; ++i) {
         const std::string option = arguments[i];
         const auto value = [&](const char* name) -> std::string {
@@ -1078,7 +1086,7 @@ int main(int count, char** arguments) {
         else if (option == "--data" || option.rfind("--data=", 0) == 0) data = Path(value("--data"));
         else if (option == "--game" || option.rfind("--game=", 0) == 0) argument = value("--game");
         else if (option == "--keys" || option.rfind("--keys=", 0) == 0) keys = value("--keys");
-        else if (option.rfind("--", 0) == 0) continue; // unbekannte Schalter sind keine Disc
+        else if (option.rfind("--", 0) == 0) gameArguments.push_back(option); // Schalter fuer das gebaute Spiel (z. B. Cheats aus dem Launcher)
         else if (argument.empty()) argument = option;
     }
     Place place = FindPlace(data);
@@ -1101,12 +1109,12 @@ int main(int count, char** arguments) {
                 std::fprintf(stderr, "%s\n", check.error.c_str());
                 return 1;
             }
-            if (state == 0) return RunGame(place.data);
+            if (state == 0) return RunGame(place.data, gameArguments);
         }
         Window window(package, place);
         if (!window.Run(state == 3, argument)) return 1;
         place = window.Chosen();
         Remember(place);
-        if (window.Installed()) return RunGame(place.data);
+        if (window.Installed()) return RunGame(place.data, gameArguments);
     }
 }
