@@ -6,10 +6,10 @@
 #   LLVM          llvm-mingw fuer Linux (github.com/mstorsjo/llvm-mingw, llvm-mingw-20261006-ucrt-ubuntu-22.04-x86_64), baut auch fuer Linux
 #   work/paket/gcc13   aus dem Ubuntu-PPA ubuntu-toolchain-r: /usr/include/c++/13, /usr/include/x86_64-linux-gnu/c++/13, /usr/lib/gcc/x86_64-linux-gnu/13
 #   LAUFZEIT      runtime-x86_64 von github.com/AppImage/type2-runtime
-# linux.sh [Kerne], ohne Angabe 4. Dauer beim ersten Mal etwa 5 min.
+# linux.sh [Kerne] [Version], ohne Angabe 4 und v0.1.5. Dauer beim ersten Mal etwa 5 min.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-KERNE=${1:-4} ROOT=$PWD P=$PWD/work/paket
+KERNE=${1:-4} VERSION=${2:-${VERSION:-v0.1.5}} ROOT=$PWD P=$PWD/work/paket
 BAUCONTAINER=${BAUCONTAINER:-localhost/rentahero-appimage-build:22.04}
 LLVM=${LLVM:-$HOME/.local/opt/llvm-mingw-20261006-ucrt-ubuntu-22.04-x86_64}
 LAUFZEIT=${LAUFZEIT:-$P/runtime-x86_64}
@@ -42,7 +42,7 @@ container bash -c 'mkdir -p work/paket/systemlizenzen; cp /usr/share/doc/libc6-d
 python3 tools/paket/lizenzen.py linux work/paket/linux work/paket/systemlizenzen
 cp tools/paket/anleitung/*.txt work/paket/linux/
 mkdir -p "$P/Anleitung"; cp tools/paket/anleitung/*.txt "$P/Anleitung/"
-tools/paket/quellen.sh
+tools/paket/quellen.sh "$VERSION"
 echo "== Prüfen, dass nichts aus dem Spiel darin ist"
 python3 tools/paket/pruefen.py work/paket/linux work/disc work/rzzp8p/generated
 
@@ -64,7 +64,8 @@ Terminal=false
 T
 cp engine/wiicompiled/runtime/resources/WiiCompiled.png work/paket/linux/madworld.png
 ln -sf madworld.png work/paket/linux/.DirIcon
-OUT=$P/MadWorld-x86_64.AppImage; rm -f "$P/linux.squashfs"
+OUT=$P/MadWorld-$VERSION-Linux-x86_64.AppImage; rm -f "$P/linux.squashfs"
 mksquashfs work/paket/linux "$P/linux.squashfs" -root-owned -noappend -comp zstd -Xcompression-level 19 -b 512K -processors "$KERNE" -quiet -no-progress
 cat "$LAUFZEIT" "$P/linux.squashfs" > "$OUT.neu"; rm "$P/linux.squashfs"; chmod +x "$OUT.neu"; mv "$OUT.neu" "$OUT"
-ls -la "$OUT"; sha256sum "$OUT"
+cp "$OUT" "$P/MadWorld-x86_64.AppImage"
+ls -la "$OUT" "$P/MadWorld-x86_64.AppImage"; sha256sum "$OUT" "$P/MadWorld-x86_64.AppImage"

@@ -45,7 +45,7 @@ Deutsch gibt es im Spiel selbst nicht, dann ist es Englisch. Die Spielsprache l√
 
 Das gebaute Spiel enth√§lt Teile deiner Disc. Gib es nicht weiter.
 
-Quelltext: MadWorld-Quellen.tar.xz, liegt neben dem Paket.
+Quelltext: die Datei mit der Endung -source.tar.xz, liegt neben dem Paket.
 Linux: Diese Anleitung und die Lizenzen stecken im AppImage, auspacken mit  ./MadWorld-x86_64.AppImage --appimage-extract
 
 Lizenzen: siehe Ordner "lizenzen" (Laufzeit GPL-3.0). Kein Produkt von SEGA, PlatinumGames oder Nintendo.

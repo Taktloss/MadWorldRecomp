@@ -25,10 +25,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
-          gh release download $env:VERSION -p MadWorld-Windows.zip -p SHA256SUMS.txt -D "$env:RUNNER_TEMP"
-          $soll = (Select-String -Path "$env:RUNNER_TEMP/SHA256SUMS.txt" -Pattern 'MadWorld-Windows.zip').Line.Split(' ')[0]
-          if ((Get-FileHash "$env:RUNNER_TEMP/MadWorld-Windows.zip").Hash.ToLower() -ne $soll) { throw 'Prüfsumme falsch' }
-          Expand-Archive "$env:RUNNER_TEMP/MadWorld-Windows.zip" "$env:RUNNER_TEMP/Neuer Ordner ä"
+          $Name = "MadWorld-$env:VERSION-Windows-x64.zip"
+          gh release download $env:VERSION -p $Name -p SHA256SUMS.txt -D "$env:RUNNER_TEMP"
+          $soll = (Select-String -Path "$env:RUNNER_TEMP/SHA256SUMS.txt" -Pattern ([regex]::Escape($Name))).Line.Split(' ')[0]
+          if ((Get-FileHash "$env:RUNNER_TEMP/$Name").Hash.ToLower() -ne $soll) { throw 'Prüfsumme falsch' }
+          Expand-Archive "$env:RUNNER_TEMP/$Name" "$env:RUNNER_TEMP/Neuer Ordner ä"
       - name: Pruefen
         shell: pwsh
         run: tools/paket/test_windows_echt.ps1 "$env:RUNNER_TEMP/Neuer Ordner ä/MadWorld"

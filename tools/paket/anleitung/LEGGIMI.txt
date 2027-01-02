@@ -45,7 +45,7 @@ Il gioco non contiene il tedesco: con il computer in tedesco parte in inglese.
 
 Il gioco costruito contiene parti del tuo disco. Non condividerlo.
 
-Codice sorgente: MadWorld-Quellen.tar.xz, accanto al pacchetto.
+Codice sorgente: il file che termina in -source.tar.xz, accanto al pacchetto.
 Linux: questa guida e le licenze sono dentro l'AppImage, per estrarle:  ./MadWorld-x86_64.AppImage --appimage-extract
 
 Licenze: vedi la cartella "lizenzen" (runtime GPL-3.0). Non è un prodotto di SEGA, PlatinumGames o Nintendo.

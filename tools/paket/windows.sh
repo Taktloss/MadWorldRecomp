@@ -7,10 +7,10 @@
 #   work/win/laden/nodtool.exe  nodtool-windows-x86_64.exe v2.0.0-alpha.12 (github.com/encounter/nod)
 #                             f65de62c44f0ad5d179eff85bd1e92099713ffacbf717f651fb761129a25c7bc
 #   work/win/dawn             siehe tools/build_windows.sh
-# windows.sh [Kerne], ohne Angabe 4
+# windows.sh [Kerne] [Version], ohne Angabe 4 und v0.1.5
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-KERNE=${1:-4} P=$PWD/work/paket
+KERNE=${1:-4} VERSION=${2:-${VERSION:-v0.1.5}} P=$PWD/work/paket
 LLVM=${LLVM:-$HOME/.local/opt/llvm-mingw-20261006-ucrt-ubuntu-22.04-x86_64}
 HOST=work/win/llvm-host/llvm-mingw-20261006-ucrt-x86_64
 for f in "$LLVM/bin/x86_64-w64-mingw32-clang++" $HOST/bin/clang-23.exe work/win/laden/nodtool.exe work/win/dawn/lib work/rzzp8p/MAP.txt work/rzzp8p/generated/build_shards/shards.cmake; do
@@ -28,11 +28,12 @@ tools/paket/werkzeug.sh win-x64
 echo "== Paket zusammenstellen"
 python3 tools/paket/zusammenstellen.py windows work/paket/build-win work/paket/werkzeug-win-x64 work/win/laden/nodtool.exe work/paket/MadWorld "$LLVM" $HOST
 python3 tools/paket/lizenzen.py windows work/paket/MadWorld "$LLVM/x86_64-w64-mingw32/share/mingw32"
-tools/paket/quellen.sh
+tools/paket/quellen.sh "$VERSION"
 cp tools/paket/anleitung/*.txt work/paket/MadWorld/; sed -i 's/$/\r/; 1s/^/\xEF\xBB\xBF/' work/paket/MadWorld/*.txt  # Editor in Windows: Zeilenenden, UTF-8
 echo "== Prüfen, dass nichts aus dem Spiel darin ist"
 python3 tools/paket/pruefen.py work/paket/MadWorld work/disc work/rzzp8p/generated
 echo "== ZIP"
-OUT=$P/MadWorld-Windows.zip; rm -f "$OUT"
+OUT=$P/MadWorld-$VERSION-Windows-x64.zip; rm -f "$OUT"
 (cd "$P" && zip -q -9 -r -X "$OUT" MadWorld)
-ls -la "$OUT"; sha256sum "$OUT"
+cp "$OUT" "$P/MadWorld-Windows.zip"
+ls -la "$OUT" "$P/MadWorld-Windows.zip"; sha256sum "$OUT" "$P/MadWorld-Windows.zip"
